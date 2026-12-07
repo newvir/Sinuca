@@ -1,0 +1,34 @@
+SINUCA ONLINE - por Derivan
+==========================
+
+index.html      -> versão 2D (8 Ball e 9 Ball), funciona no PC e no celular
+sinuca3d.html   -> modo 3D "Sinuca da Roleta" (só PC): 9/6/4 bolas, roleta, itens e dardos
+sons/           -> efeitos sonoros (tacada, bola, tabela, caçapa, abertura)
+modelos/        -> mesa, taco, revólver e bolas em 3D (já otimizados)
+test_bot.py     -> bot de testes da versão 2D
+test_bot3d.py   -> bot de testes do modo 3D
+
+COMO JOGAR COM AMIGOS
+1. Suba a pasta inteira num repositório do GitHub e ative o GitHub Pages.
+2. Abra o link, clique em "Criar sala" e mande o código ou o link pro amigo.
+   (Abrir o HTML com dois cliques não carrega sons nem modelos 3D: use o
+   GitHub Pages ou rode "python -m http.server" dentro da pasta.)
+
+PERSONAGEM CJ (opcional)
+O modelo do CJ veio dentro de um .rar. Extraia com WinRAR ou 7-Zip e coloque
+o arquivo assim:  modelos/cj/CarlJohnson-GTASA.FBX
+As texturas já estão em modelos/cj/textures/. Depois escolha "CJ" no lobby.
+Se o arquivo não estiver lá, o jogo usa o personagem de terno.
+
+SONS
+Para trocar um som, substitua o arquivo em sons/ mantendo o nome.
+Variações: bola.mp3, bola2.mp3, bola3.mp3... o jogo sorteia entre elas.
+Sons do modo 3D que podem ser adicionados: clique.mp3, tiro.mp3, impacto.mp3,
+vidro.mp3, aplauso.mp3, tambor.mp3 (sem eles, o jogo usa som sintético).
+
+BOTS DE TESTE
+pip install playwright
+playwright install chromium
+python test_bot.py              (2D)
+python test_bot3d.py            (3D com visual de verdade, precisa de internet)
+python test_bot3d.py --mock     (3D só lógica, sem internet)
