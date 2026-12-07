@@ -96,3 +96,16 @@ BOTS
   Os bots andam pelo bar, fazem gestos, jogam objetos e jogam a sinuca (com roleta russa).
 - O nível impossível simula as tacadas no próprio motor do jogo e quase não erra.
 - Menu (Esc) do 3D: "Mostrar FPS e consumo de memória".
+
+FACA NOS DEDOS E ZOOM DOS DARDOS
+- Mesinha com vela perto da parede direita do bar: chegue perto e aperte E.
+  Aperte Espaço (ou clique) no ritmo, quando o anel branco encostar no amarelo. Em TRUQUE,
+  aperte a letra mostrada (A, S, D ou F). Fica mais rápido a cada facada; errar é facada no dedo.
+  O recorde fica salvo e os amigos veem o resultado no log.
+- Dardos: quando o seu dardo chega perto do alvo, a câmera dá um zoom e volta logo depois.
+
+BOT DE QA (testa tudo)
+- python qa_bot.py   (precisa de: pip install playwright pillow && playwright install chromium)
+  Joga o 2D e o 3D inteiros: regras, bots, movimentação/colisão, câmera, animações, vistas
+  (escuro/estourado), textos sobrepostos em vários tamanhos de tela, minigames e sala online.
+  Gera qa_relatorio.md com o que passou e o que falhou, e prints das falhas em qa_prints/.
