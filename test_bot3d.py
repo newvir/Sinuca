@@ -181,7 +181,7 @@ def main():
         ok(st["pk"]["handNo"] >= 6 or (quebrou and st["pk"]["handNo"] >= 2), "poker: várias mãos jogadas contra os bots (ou ficou sem fichas)", str(st)[:500])
         ok(acted > 0, "poker: o jogador age nas mãos")
         ok(st["dyn"] > 0, "poker: cartas e fichas aparecem na mesa 3D", str(st["dyn"]))
-        ok(page.is_visible("#cdTurn"), "aviso de 'sua vez na sinuca' aparece na mesa de cartas")
+        ok(not page.is_visible("#cdTurn"), "no treino livre o aviso de 'sua vez na sinuca' não fica piscando na mesa de cartas")
         for k in range(300):
             st = page.evaluate("window.__g.cardsState()")
             if st["pk"]["street"] == "done": break

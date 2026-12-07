@@ -1,30 +1,14 @@
 # Relatório do bot de QA
 
-Testes: 101 · ok: 101 · falhas: 0 · tempo: 1422 s
+Testes: 80 · ok: 78 · falhas: 2 · tempo: 895 s
+
+## Falhas
+
+- **3D: revólver, dardos e faca nos dedos** — dardo perto do alvo dá zoom: {'p': [4.45, 1.62, -2.15], 'd': [0, 0.05, -0.999], 'fov': 65.6664451072, 'mode': 'walk'}
+- **3D: bots (impossivel)** — bots não atravessam a mesa: ['B1 em (1.22,-0.7)', 'B1 em (1.21,-0.69)', 'B1 em (1.21,-0.69)']
 
 ## Tudo que foi testado
 
-- OK · 2D: autoteste das regras e da física — autoteste do 2D
-- OK · 2D: autoteste das regras e da física — sem erros de JavaScript
-- OK · 2D: menu de bots e números das bolas — escolher bots mostra a dificuldade
-- OK · 2D: menu de bots e números das bolas — escolher bots esconde os nomes dos outros
-- OK · 2D: menu de bots e números das bolas — partida contra bot começa com o bot no lugar certo
-- OK · 2D: menu de bots e números das bolas — sem erros de JavaScript
-- OK · 2D: bots 9 ball (impossivel) — bots jogam sem travar
-- OK · 2D: bots 9 ball (impossivel) — bot impossível fecha a partida rápido
-- OK · 2D: bots 9 ball (impossivel) — bolas sempre dentro da mesa
-- OK · 2D: bots 9 ball (medio) — bots jogam sem travar
-- OK · 2D: bots 9 ball (medio) — bolas sempre dentro da mesa
-- OK · 2D: bots 9 ball (facil) — bots jogam sem travar
-- OK · 2D: bots 9 ball (facil) — bolas sempre dentro da mesa
-- OK · 2D: bots 8 ball (impossivel) — bots jogam sem travar
-- OK · 2D: bots 8 ball (impossivel) — bot impossível fecha a partida rápido
-- OK · 2D: bots 8 ball (impossivel) — bolas sempre dentro da mesa
-- OK · 2D: bots 8 ball (medio) — bots jogam sem travar
-- OK · 2D: bots 8 ball (medio) — bolas sempre dentro da mesa
-- OK · 2D: bots 8 ball (facil) — bots jogam sem travar
-- OK · 2D: bots 8 ball (facil) — bolas sempre dentro da mesa
-- OK · 2D: bots 8 ball (facil) — sem erros de JavaScript
 - OK · 3D: carregamento — todos os modelos 3D carregaram
 - OK · 3D: carregamento — animações (anims.json) carregaram
 - OK · 3D: carregamento — personagem CJ com esqueleto mapeado
@@ -80,7 +64,7 @@ Testes: 101 · ok: 101 · falhas: 0 · tempo: 1422 s
 - OK · 3D: revólver, dardos e faca nos dedos — revólver no modo tiro ao alvo
 - OK · 3D: revólver, dardos e faca nos dedos — mira encontra a garrafa
 - OK · 3D: revólver, dardos e faca nos dedos — tiro quebra a garrafa
-- OK · 3D: revólver, dardos e faca nos dedos — dardo perto do alvo dá zoom
+- FALHOU · 3D: revólver, dardos e faca nos dedos — dardo perto do alvo dá zoom
 - OK · 3D: revólver, dardos e faca nos dedos — depois do zoom a câmera volta ao normal
 - OK · 3D: revólver, dardos e faca nos dedos — faca nos dedos: acertos no ritmo contam
 - OK · 3D: revólver, dardos e faca nos dedos — faca nos dedos: errar o ritmo encerra a rodada
@@ -93,7 +77,7 @@ Testes: 101 · ok: 101 · falhas: 0 · tempo: 1422 s
 - OK · 3D: poker e 21 — sem erros de JavaScript
 - OK · 3D: bots (impossivel) — bots jogam (a partida anda)
 - OK · 3D: bots (impossivel) — vez passa pelos bots
-- OK · 3D: bots (impossivel) — bots não atravessam a mesa
+- FALHOU · 3D: bots (impossivel) — bots não atravessam a mesa
 - OK · 3D: bots (impossivel) — sem erros de JavaScript
 - OK · 3D: bots (facil) — bots jogam (a partida anda)
 - OK · 3D: bots (facil) — vez passa pelos bots

@@ -200,8 +200,10 @@ def t3_minigames(br):
     check('tiro quebra a garrafa', ev(pg, "window.__g.propInfo('b0').broken"), '', pg)
     ev(pg, 'window.__g.setAim(0);window.__g.toggleGun()')
     ev(pg, "window.__g.setView(4.45,-2.15,0,0.05)"); pg.keyboard.press('KeyG'); pg.wait_for_timeout(300)
-    ev(pg, "window.__g.dartFrom(4.45,1.7,-2.2,0,0.9,-9)"); pg.wait_for_timeout(260)
-    c = ev(pg, 'window.__g.qa.cam()')
+    ev(pg, "window.__g.dartFrom(4.45,1.7,-2.2,0,0.9,-9)"); c = None
+    for k in range(30):
+        pg.wait_for_timeout(60); c = ev(pg, 'window.__g.qa.cam()')
+        if c['p'][2] < -3.0: break
     check('dardo perto do alvo dá zoom', c['fov'] < 66 and c['p'][2] < -3.0, c, pg)
     pg.wait_for_timeout(3500); c = ev(pg, 'window.__g.qa.cam()')
     check('depois do zoom a câmera volta ao normal', c['p'][2] > -3.0, c, pg)
