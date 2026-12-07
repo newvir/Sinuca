@@ -7,6 +7,7 @@
 <title>Sinuca Online - 8 Ball e 9 Ball</title>
 <!-- Ícones: Font Awesome Free (fontawesome.com), licença CC BY 4.0, embutidos como SVG -->
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="ia.js"></script>
 <style>
 .fa{width:1em;height:1em;fill:currentColor;vertical-align:-.125em;flex:0 0 auto}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -119,6 +120,9 @@ input:focus,select:focus{border-color:#3be06b}
     <label>Jogadores no modo local</label>
     <div class="seg" id="segN"><button data-n="2" class="on">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
     <div class="row"><input id="iName2" maxlength="16" placeholder="Jogador 2" style="margin-top:8px"><input id="iName3" class="hidden" maxlength="16" placeholder="Jogador 3" style="margin-top:8px"><input id="iName4" class="hidden" maxlength="16" placeholder="Jogador 4" style="margin-top:8px"></div>
+    <label>Os outros jogadores são</label>
+    <div class="seg" id="segVs"><button data-v="gente" class="on">Pessoas (mesmo aparelho)</button><button data-v="bot">Bots</button></div>
+    <select id="iBotLv" class="hidden" style="margin-top:8px"><option value="facil">Bot fácil</option><option value="medio" selected>Bot médio</option><option value="dificil">Bot difícil</option><option value="impossivel">Bot impossível (quase não erra)</option></select>
     <p style="margin-top:6px">Com 3 ou 4 no 8 Ball jogam em times (1 e 3 contra 2 e 4). No 9 Ball é cada um por si.</p>
     <label>Tempo por tacada</label>
     <select id="iTimer"><option value="0">Sem limite</option><option value="60">60 segundos</option><option value="30">30 segundos</option><option value="15">15 segundos</option></select>
@@ -138,6 +142,7 @@ input:focus,select:focus{border-color:#3be06b}
     <button class="btn" id="bCopy"><svg class="fa" viewBox="0 0 576 512" aria-hidden="true"><path d="M419.5 96c-16.6 0-32.7 4.5-46.8 12.7-15.8-16-34.2-29.4-54.5-39.5 28.2-24 64.1-37.2 101.3-37.2C505.9 32 576 102 576 188.5c0 41.5-16.5 81.3-45.8 110.6l-71.1 71.1C429.8 399.5 390 416 348.5 416 262.1 416 192 346 192 259.5c0-1.5 0-3 .1-4.5.5-17.7 15.2-31.6 32.9-31.1s31.6 15.2 31.1 32.9v2.6c0 51.1 41.4 92.5 92.5 92.5 24.5 0 48-9.7 65.4-27.1l71.1-71.1c17.3-17.3 27.1-40.9 27.1-65.4 0-51.1-41.4-92.5-92.5-92.5zm-144.3 77.3c-1.9-.8-3.8-1.9-5.5-3.1-12.6-6.5-27-10.2-42.1-10.2-24.5 0-48 9.7-65.4 27.1l-71.1 71.1C73.8 275.5 64 299.1 64 323.6c0 51.1 41.4 92.5 92.5 92.5 16.5 0 32.6-4.4 46.7-12.6 15.8 16 34.2 29.4 54.6 39.5-28.2 23.9-64 37.2-101.3 37.2C70.1 480.2 0 410.2 0 323.7c0-41.5 16.5-81.3 45.8-110.6l71.1-71.1c29.3-29.3 69.1-45.8 110.6-45.8 86.6 0 156.5 70.6 156.5 156.9v3.9c-.4 17.7-15.1 31.6-32.8 31.2s-31.6-15.1-31.2-32.8v-2.3c0-33.7-18-63.3-44.8-79.6z"/></svg> Copiar link de convite</button>
     <button class="btn d" id="bCancel"><svg class="fa" viewBox="0 0 384 512" aria-hidden="true"><path d="M55.1 73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L147.2 256 9.9 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l137.3-137.4 137.4 137.3c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.8 256l137.3-137.4c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192.5 210.7z"/></svg> Cancelar</button>
     <div id="wPlayers" style="margin-top:10px"></div>
+    <div class="row hidden" id="wBots" style="margin-top:8px"><select id="wBotLv"><option value="facil">Bot fácil</option><option value="medio" selected>Bot médio</option><option value="dificil">Bot difícil</option><option value="impossivel">Bot impossível</option></select><button class="btn" id="bAddBot" style="flex:0 0 auto;width:auto;padding:10px 14px;margin:0">+ Bot</button><button class="btn d" id="bDelBot" style="flex:0 0 auto;width:auto;padding:10px 14px;margin:0">- Bot</button></div>
     <button class="btn g hidden" id="bStartRoom"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M91.2 36.9c-12.4-6.8-27.4-6.5-39.6.7S32 57.9 32 72v368c0 14.1 7.5 27.2 19.6 34.4s27.2 7.5 39.6.7l336-184c12.8-7 20.8-20.5 20.8-35.1s-8-28.1-20.8-35.1z"/></svg> Começar partida</button>
     <p id="wGuest" class="hidden" style="text-align:center;margin-top:10px">Aguardando o host começar...</p>
     <div class="err" id="waitErr"></div>
@@ -657,7 +662,8 @@ function draw(){
   if(!moving&&S.winner===null&&!cue.in){
     if(S.ballInHand){ctx.beginPath();ctx.arc(cue.x,cue.y,R+5+Math.sin(tPulse)*2,0,Math.PI*2);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.setLineDash([4,4]);ctx.lineWidth=1.5;ctx.stroke();ctx.setLineDash([])}
     const mine=canAct();
-    const a=mine?aimA:(remoteAim?remoteAim.a:null),pw=mine?power:(remoteAim?remoteAim.p:0);
+    const botNow=!!(botJob&&botJob.done&&S.bots&&S.bots[S.turn]);
+    const a=mine||botNow?aimA:(remoteAim?remoteAim.a:null),pw=mine||botNow?power:(remoteAim?remoteAim.p:0);
     if(a!==null&&!(mine&&needPlace())){if(mine||remoteAim)drawGuide(ctx,cue.x,cue.y,a);drawCue(ctx,cue.x,cue.y,a,pw)}
   }
   ctx.restore();
@@ -713,7 +719,7 @@ function esc2(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','
 function toast(t,ms){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast._t);toast._t=setTimeout(()=>el.style.opacity=0,ms||2200)}
 
 /* =================== CONTROLE =================== */
-function canAct(){return !!S&&!moving&&S.winner===null&&(!online||S.turn===myIdx)}
+function canAct(){return !!S&&!moving&&S.winner===null&&!(S.bots&&S.bots[S.turn])&&(!online||S.turn===myIdx)}
 let ptr=null,placing=false,lastAimSend=0;
 function setAim(p){const c=getBall(0);const dx=p.x-c.x,dy=p.y-c.y;if(dx*dx+dy*dy<9)return;aimA=Math.atan2(dy,dx);sendAim()}
 function sendAim(force){if(!online||!net||!canAct())return;const t=performance.now();if(!force&&t-lastAimSend<60)return;lastAimSend=t;netSend({t:'aim',a:aimA,p:power})}
@@ -809,6 +815,41 @@ function onStop(){
     afterState();
   }else{shot=null;S.msg='Conferindo jogada...';updateHUD()}
 }
+/* =================== BOTS =================== */
+let botJob=null;
+function snapBalls(){return S.balls.map(b=>({n:b.n,x:b.x,y:b.y,in:b.in}))}
+function targetsFor(st,i){const sv=S;S=st;try{if(S.mode==='8'){const g=grpOf(i);if(!g)return S.balls.filter(b=>!b.in&&b.n>0&&b.n!==8).map(b=>b.n);
+      if(countGroup(g)===0)return [8];return S.balls.filter(b=>!b.in&&groupOf(b.n)===g).map(b=>b.n)}
+    const l=lowestOnTable();return l?[l]:[]}finally{S=sv}}
+function adapter2d(){const me=S.turn,myTeam=S.mode==='8'?tm(me):me;
+  return {W,H,R,POCKETS,MAXV,HEAD_X,balls:snapBalls,targets:()=>targetsFor(S,me),isBreak:()=>S.isBreak,ballInHand:()=>S.ballInHand,
+    canPlace:(x,y)=>canPlace(x,y,S.kitchen),foulCost:450,
+    sim(cx,cy,vx,vy,sp){const sv={S,shot,moving,power,remoteAim,testing};
+      try{S=JSON.parse(JSON.stringify(sv.S));testing=true;startShot(cx,cy,vx,vy,sp,false);let f=0;while(physicsFrame()&&f<4000)f++;
+        const pk=shot.pocketed.length,r=evaluate(),st=S;const cue=st.balls.find(b=>b.n===0);
+        const win=r.win!==null&&r.win!==undefined?(S.mode==='8'?r.win===myTeam:r.win===me):false;
+        const lose=r.win!==null&&r.win!==undefined&&!win;
+        return {foul:r.foul,cont:r.cont,win,lose,potted:pk,cue:{x:cue.x,y:cue.y},balls:st.balls.map(b=>({n:b.n,x:b.x,y:b.y,in:b.in})),
+          myTargets:targetsFor(st,me),oppTargets:targetsFor(st,nextP(me))}}
+      catch(e){return null}
+      finally{S=sv.S;shot=sv.shot;moving=sv.moving;power=sv.power;remoteAim=sv.remoteAim;testing=sv.testing}}}}
+function botTick(){
+  if(!S||S.winner!==null||moving||!S.bots||!S.bots[S.turn]||(online&&!isHost)){if(!moving)botJob=null;return}
+  if(typeof SinucaIA==='undefined')return;
+  const key=turnKey();if(botJob&&botJob.key!==key)botJob=null;
+  if(!botJob){botJob=SinucaIA.plan(adapter2d(),S.bots[S.turn]);botJob.key=key;botJob.t0=performance.now();botJob.a0=aimA;return}
+  if(!botJob.done){botJob.step(10);return}
+  let sh=botJob.shot;const c=getBall(0);
+  if(!sh){const a=Math.random()*Math.PI*2;sh=botJob.shot={cx:c.x,cy:c.y,ang:a,power:0.5,spin:{x:0,y:0}}}
+  if(S.ballInHand&&!botJob.placed){c.in=false;c.x=sh.cx;c.y=sh.cy;botJob.placed=true;placeDone=true;if(online)netSend({t:'place',x:c.x,y:c.y,from:S.turn})}
+  const lv=SinucaIA.LEVELS[S.bots[S.turn]],el=performance.now()-botJob.t0,T=lv.think;
+  let d=sh.ang-botJob.a0;d=Math.atan2(Math.sin(d),Math.cos(d));const k=Math.min(1,el/(T*0.6));aimA=botJob.a0+d*(1-Math.pow(1-k,3));
+  if(el>T*0.6)setPower(sh.power*Math.min(1,(el-T*0.6)/(T*0.4)));
+  if(online&&el-(botJob.lastAim||0)>80){botJob.lastAim=el;netSend({t:'aim',a:aimA,p:power,from:S.turn})}
+  if(el>=T){const v=Math.max(0.8,Math.pow(sh.power,1.15)*MAXV),vx=Math.cos(sh.ang)*v,vy=Math.sin(sh.ang)*v;aimA=sh.ang;
+    if(online&&net)netSend({t:'shot',cx:c.x,cy:c.y,vx,vy,spin:sh.spin,from:S.turn});
+    startShot(c.x,c.y,vx,vy,sh.spin,true);setPower(0);power=0;botJob=null;updateHUD()}
+}
 function afterState(){
   const c=getBall(0);if(!c.in&&S.winner===null&&canAct()){/* mantém mira */}
   updateHUD();
@@ -821,7 +862,7 @@ function loop(t){
   while(acc>=STEP&&steps<6){
     if(moving&&S){const any=physicsFrame();if(!any)onStop()}
     if(spaceHeld&&canAct())setPower(power+1/75);
-    if(steps===0){checkTimer();$('bMove').classList.toggle('hidden',!(canAct()&&S.ballInHand&&placeDone))}
+    if(steps===0){botTick();checkTimer();$('bMove').classList.toggle('hidden',!(canAct()&&S.ballInHand&&placeDone))}
     acc-=STEP;steps++;
   }
   if(steps>=6)acc=0;
@@ -832,7 +873,7 @@ function loop(t){
 function randCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
 function myName(){return ($('iName').value.trim()||'Jogador').slice(0,16)}
 let myId=Math.random().toString(36).slice(2,9),lobby=[],conns={},bc=null,started=false;
-function netSend(o){if(!net)return;o.from=myIdx;net.send(o)}
+function netSend(o){if(!net)return;if(o.from===undefined)o.from=myIdx;net.send(o)}
 function mkBC(code){bc=new BroadcastChannel('sinuca-'+code);
   bc.onmessage=e=>{const m=e.data;if(!m||m.src===myId)return;
     if(isHost){if(m.to==='host')onData(m.d,m.src)}else if(m.to==='all'&&m.excl!==myId&&(!m.only||m.only===myId))onData(m.d,null)};
@@ -895,22 +936,22 @@ function onData(d,cid){
     case 'place':if(S&&S.ballInHand&&S.turn!==myIdx&&d.from===S.turn){const c=getBall(0);c.x=d.x;c.y=d.y;c.in=false}break;
     case 'shot':if(S&&S.turn!==myIdx&&d.from===S.turn&&!moving)startShot(d.cx,d.cy,d.vx,d.vy,d.spin,false);break;
     case 'sync':applySync(d.S);break;
-    case 'rematch':if(isHost&&S)startNewGame(d.mode==='9'?'9':'8',(S.breaker+1)%nP(),S.names,S.ids);break;
+    case 'rematch':if(isHost&&S)startNewGame(d.mode==='9'?'9':'8',(S.breaker+1)%nP(),S.names,S.ids,S.bots);break;
   }
 }
 function applySync(ns){S=ns;for(const b of S.balls){b.vx=0;b.vy=0}moving=false;shot=null;remoteAim=null;updateHUD();if(S.winner!==null)setTimeout(showOver,700);else $('over').classList.add('hidden')}
-function startNewGame(mode,breaker,names,ids){
-  S=newGameState(mode,breaker,names);S.ids=ids||null;started=true;S.timer=+(($('iTimer')||{}).value||0);shot=null;moving=false;remoteAim=null;aimA=0;setPower(0);
+function startNewGame(mode,breaker,names,ids,bots){
+  S=newGameState(mode,breaker,names);S.ids=ids||null;S.bots=bots&&bots.some(Boolean)?bots.slice():null;botJob=null;started=true;S.timer=+(($('iTimer')||{}).value||0);shot=null;moving=false;remoteAim=null;aimA=0;setPower(0);
   if(online&&isHost&&net)netSend({t:'start',S});
   hideAll();updateHUD();
 }
 function hideAll(){['lobby','wait','over','testBox','cfgBox'].forEach(id=>$(id).classList.add('hidden'))}
 function showWait(){$('lobby').classList.add('hidden');$('wait').classList.remove('hidden');$('wCode').textContent=roomCode;
   $('wPlayers').innerHTML=lobby.map((p,i)=>'<div class="rp">'+(i+1)+'. '+esc2(p.name)+(p.id===myId?' (você)':'')+(i===0?' <small>host</small>':'')+'</div>').join('');
-  $('bStartRoom').classList.toggle('hidden',!isHost);$('bStartRoom').disabled=lobby.length<2;$('wGuest').classList.toggle('hidden',isHost);
+  $('bStartRoom').classList.toggle('hidden',!isHost);$('wBots').classList.toggle('hidden',!isHost);$('bStartRoom').disabled=lobby.length<2;$('wGuest').classList.toggle('hidden',isHost);
   $('bStartRoom').textContent=lobby.length<2?'Aguardando jogadores...':'Começar partida ('+lobby.length+' jogadores'+(selMode==='8'&&lobby.length>2?', em times':'')+')'}
 function showOver(){if(!S||S.winner===null)return;$('oTitle').textContent=online?(iWon()?'Você venceu!':'Você perdeu'):winnerName()+' venceu!';$('oText').textContent=S.msg;$('over').classList.remove('hidden')}
-function rematch(mode){if(!S)return;const nb=(S.breaker+1)%nP();if(!online)startNewGame(mode,nb,S.names);else if(isHost)startNewGame(mode,nb,S.names,S.ids);else{net&&netSend({t:'rematch',mode});toast('Pedido de revanche enviado.')}}
+function rematch(mode){if(!S)return;const nb=(S.breaker+1)%nP();if(!online)startNewGame(mode,nb,S.names,null,S.bots);else if(isHost)startNewGame(mode,nb,S.names,S.ids,S.bots);else{net&&netSend({t:'rematch',mode});toast('Pedido de revanche enviado.')}}
 function backToMenu(){if(peer){try{peer.destroy()}catch(_){}}if(net&&net.close)try{net.close()}catch(_){}
   peer=null;conn=null;net=null;online=false;S=null;moving=false;shot=null;hideAll();$('lobby').classList.remove('hidden');$('lobbyErr').textContent='';history.replaceState(null,'',location.pathname+(NETKIND==='bc'?'?net=bc':''))}
 
@@ -927,12 +968,23 @@ $('bMenu').onclick=()=>{if(!S||confirmLeave())backToMenu()};
 function confirmLeave(){return window.confirm('Sair da partida e voltar ao menu?')}
 $('bHost').onclick=()=>{initAudio();localStorage.setItem('sinuca_name',$('iName').value.trim());hostRoom()};
 $('bJoin').onclick=()=>{initAudio();const c=$('iCode').value.trim().toUpperCase();if(c.length<4){$('lobbyErr').textContent='Digite o código da sala.';return}localStorage.setItem('sinuca_name',$('iName').value.trim());joinRoom(c)};
-let localN=2;document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{localN=+b.dataset.n;document.querySelectorAll('#segN button').forEach(x=>x.classList.toggle('on',x===b));$('iName3').classList.toggle('hidden',localN<3);$('iName4').classList.toggle('hidden',localN<4)});
-$('bLocal').onclick=()=>{initAudio();online=false;const nm=[myName()];for(let k=2;k<=localN;k++)nm.push(($('iName'+k).value.trim()||'Jogador '+k).slice(0,16));startNewGame(selMode,0,nm)};
+let localN=2;document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{localN=+b.dataset.n;document.querySelectorAll('#segN button').forEach(x=>x.classList.toggle('on',x===b));renderVs()});
+let vsBots=localStorage.getItem('sinuca_vs')==='bot';
+function renderVs(){document.querySelectorAll('#segVs button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='bot')===vsBots));$('iBotLv').classList.toggle('hidden',!vsBots);
+  ['iName2','iName3','iName4'].forEach((id,k)=>$(id).classList.toggle('hidden',vsBots||k+2>localN))}
+document.querySelectorAll('#segVs button').forEach(b=>b.onclick=()=>{vsBots=b.dataset.v==='bot';localStorage.setItem('sinuca_vs',vsBots?'bot':'gente');renderVs()});
+renderVs();
+$('iBotLv').value=localStorage.getItem('sinuca_botlv')||'medio';$('iBotLv').onchange=()=>localStorage.setItem('sinuca_botlv',$('iBotLv').value);
+function botName(lv,k){const L=SinucaIA.LEVELS[lv];return (SinucaIA.NAMES[(k*3+Math.floor(Math.random()*3))%SinucaIA.NAMES.length]).slice(0,10)+' ('+L.name+')'}
+$('bLocal').onclick=()=>{initAudio();online=false;const nm=[myName()],bots=[null];
+  for(let k=2;k<=localN;k++){if(vsBots){const lv=$('iBotLv').value;nm.push(botName(lv,k).slice(0,22));bots.push(lv)}else{nm.push(($('iName'+k).value.trim()||'Jogador '+k).slice(0,16));bots.push(null)}}
+  startNewGame(selMode,0,nm,null,bots)};
+$('bAddBot').onclick=()=>{if(!isHost||started||lobby.length>=4)return;const lv=$('wBotLv').value;lobby.push({id:'bot-'+Math.random().toString(36).slice(2,7),name:botName(lv,lobby.length+1).slice(0,22),bot:lv});net.send({t:'lobby',players:lobby});showWait()};
+$('bDelBot').onclick=()=>{if(!isHost||started)return;for(let i=lobby.length-1;i>0;i--)if(lobby[i].bot){lobby.splice(i,1);break}net.send({t:'lobby',players:lobby});showWait()};
 $('bCopy').onclick=()=>{const u=location.origin+location.pathname+'?sala='+roomCode+(NETKIND==='bc'?'&net=bc':'');
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copiado!')).catch(()=>{prompt('Copie o link:',u)})};
 $('bCancel').onclick=backToMenu;
-$('bStartRoom').onclick=()=>{if(!isHost||lobby.length<2)return;startNewGame(selMode,0,lobby.map(p=>p.name),lobby.map(p=>p.id))};
+$('bStartRoom').onclick=()=>{if(!isHost||lobby.length<2)return;startNewGame(selMode,0,lobby.map(p=>p.name),lobby.map(p=>p.id),lobby.map(p=>p.bot||null))};
 $('bOverMenu').onclick=backToMenu;
 document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>rematch(b.dataset.rm));
 $('bTest').onclick=()=>{const out=$('testOut');$('testBox').classList.remove('hidden');out.textContent='Rodando...';setTimeout(()=>{const r=runSelfTests();out.innerHTML=r.lines.join('\n')},50)};

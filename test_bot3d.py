@@ -178,7 +178,7 @@ def main():
             else: page.evaluate("window.__g.cardsTick()")
         st = page.evaluate("window.__g.cardsState()")
         me0 = st["pk"]["seats"][0]; quebrou = me0["stack"] == 0 and st.get("bank", 1) == 0
-        ok(st["pk"]["handNo"] >= 6 or (quebrou and st["pk"]["handNo"] >= 2), "poker: várias mãos jogadas contra os bots (ou ficou sem fichas)", str(st["pk"]["handNo"]))
+        ok(st["pk"]["handNo"] >= 6 or (quebrou and st["pk"]["handNo"] >= 2), "poker: várias mãos jogadas contra os bots (ou ficou sem fichas)", str(st)[:500])
         ok(acted > 0, "poker: o jogador age nas mãos")
         ok(st["dyn"] > 0, "poker: cartas e fichas aparecem na mesa 3D", str(st["dyn"]))
         ok(page.is_visible("#cdTurn"), "aviso de 'sua vez na sinuca' aparece na mesa de cartas")

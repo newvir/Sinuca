@@ -88,3 +88,11 @@ ANIMAÇÕES E REVÓLVER (atualização)
   Quem ganha a partida comemora sozinho, e quem manda mensagem no chat gesticula.
 - Revólver (R): B troca entre roleta russa (1 bala) e tiro ao alvo (6 balas, C recarrega).
   Botão direito mira com zoom, clique atira. Segure Q e clique para atirar em si mesmo.
+
+BOTS
+- 2D: no menu, em "Os outros jogadores são", escolha Bots e a dificuldade (fácil, médio, difícil,
+  impossível). Na sala online, o host pode pôr bots com "+ Bot".
+- 3D: em "Bots no treino" escolha quantos bots (1 a 5) e a dificuldade. Na sala, o host usa "+ Bot".
+  Os bots andam pelo bar, fazem gestos, jogam objetos e jogam a sinuca (com roleta russa).
+- O nível impossível simula as tacadas no próprio motor do jogo e quase não erra.
+- Menu (Esc) do 3D: "Mostrar FPS e consumo de memória".

@@ -1,0 +1,98 @@
+SINUCA ONLINE - por Derivan
+==========================
+
+index.html      -> versão 2D (8 Ball e 9 Ball), PC e celular, 2 a 4 jogadores
+sinuca3d.html   -> modo 3D "Sinuca da Roleta" (só PC), até 6 jogadores
+cartas.js       -> motor do Poker (Texas Hold'em) e do 21 da mesa de cartas do modo 3D
+sons/           -> efeitos sonoros
+modelos/        -> mesa, taco, revólver, personagem (cj.glb), animações (anims.json), bar e objetos
+test_bot.py     -> bot de testes da versão 2D
+test_bot3d.py   -> bot de testes do modo 3D
+
+COMO JOGAR COM AMIGOS
+1. Suba a pasta inteira no GitHub e ative o GitHub Pages.
+2. Abra o link, clique em "Criar sala" e mande o código ou o link.
+   (Abrir o HTML com dois cliques não carrega sons nem modelos: use o
+   GitHub Pages ou rode "python -m http.server" dentro da pasta.)
+
+2D
+- 2 a 4 jogadores (online ou no mesmo aparelho). No 8 Ball com 3 ou 4 é em times.
+- Bola na mão: toque/clique onde quer a branca, arraste para ajustar.
+- Configurações (ícone de controles): mira "apontar" ou "arrastar", sensibilidade
+  e distância para força máxima. Shift + mouse = ajuste fino.
+- Tempo por tacada no menu (sem limite, 60, 30, 15 s).
+
+3D - CONTROLES
+- WASD andar, Shift correr, mouse olhar
+- E: ir para a bola / levantar. Bola na mão: vista de cima, mova o mouse e clique.
+- Mirar: mouse. Tacar: segure o botão esquerdo, puxe o mouse para trás e empurre.
+- Shift + mouse: efeito. Roda: ajuste fino. Tab: vista de cima.
+- X (segurar): ações - aplaudir, acenar, joinha, beber, arremessar, dedo, rir, dançar
+- F: pegar/soltar objeto, clique arremessa. Objetos em cima da mesa desviam as bolas.
+- G: dardos (vá até a linha prateada perto do alvo, segure o clique e solte)
+- R: revólver (roleta russa como minigame): clique atira para frente;
+  segure o botão direito e clique para atirar em você. C gira o tambor.
+  Quem é atingido desmaia por 4 segundos. Não afeta a partida de sinuca.
+- V: primeira/terceira pessoa. T: chat. F1: ajuda. Esc: menu.
+
+3D - MESA DE CARTAS (POKER E 21)
+- Mesa redonda alta ao lado da sinuca, com luminária própria. Chegue perto e aperte E.
+- Poker: Texas Hold'em sem limite contra 3 bots (Zé do Bar, Dona Cida e Tião Blefe),
+  blinds 10/20. Os bots são de nível intermediário: calculam a força da mão,
+  comparam com o preço da aposta, levam em conta a posição e de vez em quando blefam.
+  Tem pote lateral (all-in), recompra e "próxima mão automática".
+- 21 (Blackjack): 6 baralhos, dealer para em 17, blackjack paga 3 para 2,
+  dobrar com 2 cartas e dividir uma vez (ases recebem só 1 carta).
+- É para jogar no intervalo: quando chega sua vez na sinuca aparece o aviso
+  "Sua vez na sinuca!" e E ou Esc levanta direto para a tacada. A mão de poker
+  ou a rodada de 21 fica pausada até você voltar. Se a partida tem tempo por
+  tacada, você é levantado sozinho faltando 8 segundos.
+- As fichas ficam salvas no navegador (começa com 1000; se zerar, o dono do bar
+  empresta 500). Os outros jogadores veem quem está na mesa e as vitórias grandes.
+
+3D - GRÁFICOS
+- Bolas com reflexo do próprio bar (mapa de ambiente capturado da mesa), textura
+  em alta resolução e sombra de contato (até no Baixa).
+- Luz com mais contraste: a mesa iluminada pelas luminárias e o salão na penumbra.
+  Se achar escuro, use o Brilho no menu (Esc).
+- Feltro com textura e brilho de tecido, piso de tábuas e papel de parede novos.
+- Linha guia mais grossa, bola fantasma e o caminho da branca depois do choque.
+- Qualidade Alta: brilho nas lâmpadas, oclusão de ambiente e vinheta (dá pra
+  desligar em "Efeitos de luz" no menu).
+- A resolução se ajusta sozinha se o FPS cair. Modelos 3D comprimidos
+  (KHR_mesh_quantization): ~37% menores, sem mudança visível. 
+
+2D - GRÁFICOS
+- Sombras das bolas vindas das duas luminárias, luz sobre o feltro, textura no
+  feltro e veios na madeira, tabelas com volume, brilho das bolas certo também
+  com o celular em pé, tema Clássico com fundo de bar.
+
+PERSONAGEM
+O personagem é o cj.glb, com as animações do Mixamo adaptadas ao esqueleto dele (modelos/anims.json).
+Também dá para escolher "Terno" ou "CJ" no lobby (o CJ precisa do arquivo
+modelos/cj/CarlJohnson-GTASA.FBX extraído do .rar).
+
+BOTS DE TESTE
+pip install playwright
+playwright install chromium
+python test_bot.py              (2D)
+python test_bot3d.py --mock     (3D, lógica + poker e 21; sem internet)
+node -e "console.log(require('./cartas.js').runTests())"   (só o motor das cartas)
+python test_bot3d.py            (3D com visual de verdade, precisa de internet)
+
+
+ANIMAÇÕES E REVÓLVER (atualização)
+- O personagem usa as animações do Mixamo: parado, andando, correndo, mirar com a arma,
+  arremessar, cair quando desmaia, e todas as ações da roda (X): aplaudir, acenar, joinha,
+  beber, dedo do meio, rir, dançar, dança doida, vitória, provocar, conversar, pose e pose 2.
+  Quem ganha a partida comemora sozinho, e quem manda mensagem no chat gesticula.
+- Revólver (R): B troca entre roleta russa (1 bala) e tiro ao alvo (6 balas, C recarrega).
+  Botão direito mira com zoom, clique atira. Segure Q e clique para atirar em si mesmo.
+
+BOTS
+- 2D: no menu, em "Os outros jogadores são", escolha Bots e a dificuldade (fácil, médio, difícil,
+  impossível). Na sala online, o host pode pôr bots com "+ Bot".
+- 3D: em "Bots no treino" escolha quantos bots (1 a 5) e a dificuldade. Na sala, o host usa "+ Bot".
+  Os bots andam pelo bar, fazem gestos, jogam objetos e jogam a sinuca (com roleta russa).
+- O nível impossível simula as tacadas no próprio motor do jogo e quase não erra.
+- Menu (Esc) do 3D: "Mostrar FPS e consumo de memória".
