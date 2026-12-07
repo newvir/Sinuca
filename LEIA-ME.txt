@@ -1,34 +1,47 @@
 SINUCA ONLINE - por Derivan
 ==========================
 
-index.html      -> versão 2D (8 Ball e 9 Ball), funciona no PC e no celular
-sinuca3d.html   -> modo 3D "Sinuca da Roleta" (só PC): 9/6/4 bolas, roleta, itens e dardos
-sons/           -> efeitos sonoros (tacada, bola, tabela, caçapa, abertura)
-modelos/        -> mesa, taco, revólver e bolas em 3D (já otimizados)
+index.html      -> versão 2D (8 Ball e 9 Ball), PC e celular, 2 a 4 jogadores
+sinuca3d.html   -> modo 3D "Sinuca da Roleta" (só PC), até 6 jogadores
+sons/           -> efeitos sonoros
+modelos/        -> mesa, taco, revólver, bolas, personagem, bar e objetos (já otimizados)
 test_bot.py     -> bot de testes da versão 2D
 test_bot3d.py   -> bot de testes do modo 3D
 
 COMO JOGAR COM AMIGOS
-1. Suba a pasta inteira num repositório do GitHub e ative o GitHub Pages.
-2. Abra o link, clique em "Criar sala" e mande o código ou o link pro amigo.
-   (Abrir o HTML com dois cliques não carrega sons nem modelos 3D: use o
+1. Suba a pasta inteira no GitHub e ative o GitHub Pages.
+2. Abra o link, clique em "Criar sala" e mande o código ou o link.
+   (Abrir o HTML com dois cliques não carrega sons nem modelos: use o
    GitHub Pages ou rode "python -m http.server" dentro da pasta.)
 
-PERSONAGEM CJ (opcional)
-O modelo do CJ veio dentro de um .rar. Extraia com WinRAR ou 7-Zip e coloque
-o arquivo assim:  modelos/cj/CarlJohnson-GTASA.FBX
-As texturas já estão em modelos/cj/textures/. Depois escolha "CJ" no lobby.
-Se o arquivo não estiver lá, o jogo usa o personagem de terno.
+2D
+- 2 a 4 jogadores (online ou no mesmo aparelho). No 8 Ball com 3 ou 4 é em times.
+- Bola na mão: toque/clique onde quer a branca, arraste para ajustar.
+- Configurações (ícone de controles): mira "apontar" ou "arrastar", sensibilidade
+  e distância para força máxima. Shift + mouse = ajuste fino.
+- Tempo por tacada no menu (sem limite, 60, 30, 15 s).
 
-SONS
-Para trocar um som, substitua o arquivo em sons/ mantendo o nome.
-Variações: bola.mp3, bola2.mp3, bola3.mp3... o jogo sorteia entre elas.
-Sons do modo 3D que podem ser adicionados: clique.mp3, tiro.mp3, impacto.mp3,
-vidro.mp3, aplauso.mp3, tambor.mp3 (sem eles, o jogo usa som sintético).
+3D - CONTROLES
+- WASD andar, Shift correr, mouse olhar
+- E: ir para a bola / levantar. Bola na mão: vista de cima, mova o mouse e clique.
+- Mirar: mouse. Tacar: segure o botão esquerdo, puxe o mouse para trás e empurre.
+- Shift + mouse: efeito. Roda: ajuste fino. Tab: vista de cima.
+- X (segurar): ações - aplaudir, acenar, joinha, beber, arremessar, dedo, rir, dançar
+- F: pegar/soltar objeto, clique arremessa. Objetos em cima da mesa desviam as bolas.
+- G: dardos (vá até a linha prateada perto do alvo, segure o clique e solte)
+- R: revólver (roleta russa como minigame): clique atira para frente;
+  segure o botão direito e clique para atirar em você. C gira o tambor.
+  Quem é atingido desmaia por 4 segundos. Não afeta a partida de sinuca.
+- V: primeira/terceira pessoa. T: chat. F1: ajuda. Esc: menu.
+
+PERSONAGEM
+O padrão é o personagem que você mandou, com esqueleto gerado automaticamente.
+Também dá para escolher "Terno" ou "CJ" no lobby (o CJ precisa do arquivo
+modelos/cj/CarlJohnson-GTASA.FBX extraído do .rar).
 
 BOTS DE TESTE
 pip install playwright
 playwright install chromium
 python test_bot.py              (2D)
+python test_bot3d.py --mock     (3D, lógica; sem internet)
 python test_bot3d.py            (3D com visual de verdade, precisa de internet)
-python test_bot3d.py --mock     (3D só lógica, sem internet)

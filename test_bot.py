@@ -189,65 +189,59 @@ def main():
             ctx.close()
 
         # ---------- 4) Online ----------
-        print("\n== 4. Online: duas abas sincronizadas ==")
-        ctx = br.new_context(viewport={"width": 1100, "height": 650})
-        host = ctx.new_page(); guest = ctx.new_page(); e1 = []; e2 = []
-        watch_errors(host, e1); watch_errors(guest, e2)
-        host.goto(base + "?net=bc"); guest.goto(base + "?net=bc")
-        host.fill("#iName", "Derivan"); guest.fill("#iName", "Amigo")
-        host.click("#segMode button[data-m='8']"); host.click("#bHost"); host.wait_for_timeout(200)
-        code = host.inner_text("#wCode").strip()
-        ok(len(code) == 5, "host cria sala com código", code)
-        host.screenshot(path=f"{SHOTS}/20_online_aguardando.png")
-        guest.fill("#iCode", code); guest.click("#bJoin"); guest.wait_for_timeout(600)
-        hs = host.evaluate("window.__game.S"); gs = guest.evaluate("window.__game.S")
-        ok(hs is not None and gs is not None, "os dois recebem a partida")
-        ok(hs and gs and hs["names"] == gs["names"] == ["Derivan", "Amigo"], "nomes sincronizados", str(hs and hs["names"]))
-        ok(guest.evaluate("window.__game.myIdx") == 1 and host.evaluate("window.__game.myIdx") == 0, "índices dos jogadores corretos")
-        ok(not guest.evaluate("window.__game.canAct()"), "convidado não pode jogar na vez do host")
-        maxdiff = 0; shots = 0; desync = None
-        for k in range(30):
-            hs = host.evaluate("window.__game.S")
-            if hs["winner"] is not None:
-                print(f"     partida terminou na tacada {k} (vencedor: {hs['names'][hs['winner']]})")
-                host.screenshot(path=f"{SHOTS}/22_online_fim_host.png"); guest.screenshot(path=f"{SHOTS}/23_online_fim_convidado.png")
-                break
-            pl = host if hs["turn"] == 0 else guest
-            other = guest if pl is host else host
-            ok_turn = pl.evaluate("window.__game.canAct()") and not other.evaluate("window.__game.canAct()")
-            if not ok_turn:
-                desync = f"controle de vez errado na tacada {k}"; break
-            if hs["ballInHand"]:
-                pl.evaluate("(()=>{for(let i=0;i<300;i++){const S=window.__game.S;const x=S.kitchen?12+Math.random()*200:12+Math.random()*876,y=12+Math.random()*426;if(window.__game.placeCue(x,y))return}})()")
-            # mira mais ou menos numa bola para ter jogo de verdade
-            pl.evaluate("""(()=>{const g=window.__game,S=g.S,c=S.balls[0];const t=S.balls.filter(b=>!b.in&&b.n!==0);const b=t[Math.floor(Math.random()*t.length)];
-                g.shootAt(Math.atan2(b.y-c.y,b.x-c.x)+(Math.random()-.5)*0.08,S.isBreak?1:0.35+Math.random()*0.5)})()""")
-            other.wait_for_timeout(100)
-            if k == 0:
-                other.wait_for_timeout(200); other.screenshot(path=f"{SHOTS}/21_online_espelho.png")
-            wait_still(host); wait_still(guest); host.wait_for_timeout(250)
-            a = host.evaluate("window.__game.S"); b = guest.evaluate("window.__game.S")
-            for x, y in zip(a["balls"], b["balls"]):
-                if x["n"] != y["n"] or x["in"] != y["in"]:
-                    desync = f"bola {x['n']} diferente na tacada {k}"; break
-                if not x["in"]:
-                    maxdiff = max(maxdiff, abs(x["x"] - y["x"]), abs(x["y"] - y["y"]))
-            for key in ["turn", "groups", "winner", "ballInHand", "shotNo", "potted"]:
-                if a[key] != b[key]:
-                    desync = f"campo {key} diferente na tacada {k}: {a[key]} x {b[key]}"
-            if desync: break
-            shots += 1
-        ok(desync is None, f"estado idêntico nos dois lados após {shots} tacadas", desync or "")
-        ok(maxdiff < 0.01, "posições das bolas iguais (sync final)", f"diferença máx {maxdiff}")
-        # revanche
-        hs = host.evaluate("window.__game.S")
-        if hs["winner"] is not None:
-            guest.wait_for_timeout(900)
-            guest.click("#over button[data-rm='9']"); guest.wait_for_timeout(500)
-            ok(host.evaluate("window.__game.S.mode") == "9" and guest.evaluate("window.__game.S.mode") == "9", "revanche pedida pelo convidado inicia nos dois (9 Ball)")
-            ok(host.evaluate("window.__game.S.turn") == 1, "na revanche quem abre é o outro jogador")
-        ok(not e1 and not e2, "online: sem erros no console", "; ".join((e1 + e2)[:3]))
-        ctx.close()
+        for N, MODE in [(2, "8"), (4, "8"), (3, "9")]:
+            print(f"\n== 4. Online: {N} jogadores, {MODE} Ball ==")
+            ctx = br.new_context(viewport={"width": 1100, "height": 650})
+            P = [ctx.new_page() for _ in range(N)]; errs = []
+            for i, pg in enumerate(P): watch_errors(pg, errs); pg.goto(base + "?net=bc"); pg.fill("#iName", ["Derivan", "Amigo1", "Amigo2", "Amigo3"][i])
+            P[0].click(f"#segMode button[data-m='{MODE}']"); P[0].click("#bHost"); P[0].wait_for_timeout(200)
+            code = P[0].inner_text("#wCode").strip(); ok(len(code) == 5, "host cria sala", code)
+            for pg in P[1:]: pg.fill("#iCode", code); pg.click("#bJoin"); pg.wait_for_timeout(350)
+            cnt = [pg.evaluate("document.querySelectorAll('#wPlayers .rp').length") for pg in P]
+            ok(all(c == N for c in cnt), f"os {N} aparecem na sala de todos", str(cnt))
+            if N == 4: P[0].screenshot(path=f"{SHOTS}/20_online_sala4.png")
+            P[0].click("#bStartRoom"); P[0].wait_for_timeout(500)
+            st = [pg.evaluate("window.__game.S") for pg in P]
+            ok(all(x is not None for x in st), "todos recebem a partida")
+            ok([pg.evaluate("window.__game.myIdx") for pg in P] == list(range(N)), "índices dos jogadores corretos")
+            ok(st[0]["names"][:N] == ["Derivan", "Amigo1", "Amigo2", "Amigo3"][:N], "nomes sincronizados", str(st[0]["names"]))
+            desync = None; shots = 0; maxdiff = 0; seen_turns = set()
+            for k in range(40):
+                hs = P[0].evaluate("window.__game.S")
+                if hs["winner"] is not None:
+                    print(f"     partida terminou na tacada {k}"); P[0].wait_for_timeout(900)
+                    P[1].screenshot(path=f"{SHOTS}/22_online_fim_{N}.png"); break
+                seen_turns.add(hs["turn"])
+                acts = [pg.evaluate("window.__game.canAct()") for pg in P]
+                if acts != [i == hs["turn"] for i in range(N)]: desync = f"controle de vez errado na tacada {k}: {acts}"; break
+                pl = P[hs["turn"]]
+                if hs["ballInHand"]:
+                    pl.evaluate("(()=>{for(let i=0;i<300;i++){const S=window.__game.S;const x=S.kitchen?12+Math.random()*200:12+Math.random()*876,y=12+Math.random()*426;if(window.__game.placeCue(x,y))return}})()")
+                pl.evaluate("""(()=>{const g=window.__game,S=g.S,c=S.balls[0];const t=S.balls.filter(b=>!b.in&&b.n!==0);const b=t[Math.floor(Math.random()*t.length)];
+                    g.shootAt(Math.atan2(b.y-c.y,b.x-c.x)+(Math.random()-.5)*0.08,S.isBreak?1:0.35+Math.random()*0.5)})()""")
+                if k == 0 and N == 4: P[2].wait_for_timeout(250); P[2].screenshot(path=f"{SHOTS}/21_online_espelho4.png")
+                for pg in P: wait_still(pg)
+                P[0].wait_for_timeout(250)
+                a = P[0].evaluate("window.__game.S")
+                for pg in P[1:]:
+                    b = pg.evaluate("window.__game.S")
+                    for x, y in zip(a["balls"], b["balls"]):
+                        if x["in"] != y["in"]: desync = f"bola {x['n']} diferente na tacada {k}"
+                        elif not x["in"]: maxdiff = max(maxdiff, abs(x["x"] - y["x"]), abs(x["y"] - y["y"]))
+                    for key in ["turn", "groups", "winner", "ballInHand", "shotNo", "potted"]:
+                        if a[key] != b[key]: desync = f"{key} diferente na tacada {k}: {a[key]} x {b[key]}"
+                if desync: break
+                shots += 1
+            ok(desync is None, f"estado igual nas {N} abas após {shots} tacadas", desync or "")
+            ok(maxdiff < 0.01, "posições iguais", str(maxdiff))
+            if N > 2 and shots > 6: ok(len(seen_turns) >= 3, "a vez passa por vários jogadores", str(seen_turns))
+            if N == 4:
+                P[3].evaluate("window.dispatchEvent(new Event('beforeunload'))"); P[3].wait_for_timeout(500)
+                a = P[0].evaluate("window.__game.S"); b = P[1].evaluate("window.__game.S")
+                ok(3 in a["left"] and a["left"] == b["left"], "jogador que sai é marcado para todos", str(a["left"]))
+                ok(a["turn"] != 3 or a["winner"] is not None, "vez não fica com quem saiu")
+            ok(not errs, "online: sem erros", "; ".join(errs[:3]))
+            ctx.close()
         br.close()
     srv.shutdown()
     print("\n" + ("TUDO CERTO, nenhum bug encontrado." if not fails else f"{len(fails)} FALHA(S):\n - " + "\n - ".join(fails)))

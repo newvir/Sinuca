@@ -136,6 +136,21 @@ def main():
         ok(all(d["pts"] in (50, 25) for d in ds), "dardo mirado no centro acerta o bull/mosca", str([d["label"] for d in ds]))
         page.wait_for_timeout(1900); st = page.evaluate("window.__g.dartStats")
         ok(st["dartRounds"] == 1 and st["dartsLeft"] == 3 and st["dartTotal"] >= 75, "rodada de 3 dardos soma e recolhe", json.dumps(st))
+        # revólver (minigame) e emotes
+        page.evaluate("window.__g.setView(0,2.4,0,-0.2)")
+        page.evaluate("window.__g.toggleGun()"); ok(page.evaluate("window.__g.myGun.has"), "pegar o revólver (R)")
+        page.evaluate("window.__g.myGun.self=true")
+        bangs = 0
+        for i in range(6):
+            page.evaluate("window.__g.fireGun()"); page.wait_for_timeout(50)
+            if page.evaluate("window.__g.me.ko>0"): bangs += 1; break
+        ok(bangs == 1, "roleta russa: dispara em até 6 puxadas e desmaia")
+        page.wait_for_timeout(4300)
+        ok(page.evaluate("window.__g.me.ko<=0"), "acorda depois do desmaio")
+        page.evaluate("window.__g.myGun.self=false;window.__g.toggleGun()")
+        page.evaluate("window.__g.setView(0,2.4,0,-0.2)")
+        for k in ["aplaudir","dedo","dancar","joinha","rir","beber","mao"]: page.evaluate(f"window.__g.emote('{k}')"); page.wait_for_timeout(60)
+        ok(page.evaluate("window.__g.thirdOn"), "durante a ação a câmera mostra o próprio boneco")
         page.screenshot(path=f"{SHOTS}/01_solo.png")
         ok(not errs, "solo: sem erros", "; ".join(errs[:4]))
         ctx.close()
@@ -193,6 +208,14 @@ def main():
         P[1].evaluate("window.__g.throwRandom()"); P[1].wait_for_timeout(400)
         n2 = [p.evaluate("window.__g.props()") for p in P]
         ok(all(b == a + 1 for a, b in zip(n, n2)), "objeto arremessado aparece para todos", f"{n} -> {n2}")
+        # animações vistas pelos outros
+        P[1].evaluate("window.__g.emote('dedo')"); P[1].wait_for_timeout(300)
+        seen = P[0].evaluate(f"(window.__g.rig('{ids[1]}')||{{}}).finger")
+        ok(seen is True or MOCK, "emote de um jogador aparece no boneco dele para os outros", str(seen))
+        P[2].evaluate("window.__g.toggleGun()"); P[2].wait_for_timeout(300)
+        gseen = P[0].evaluate(f"(window.__g.rig('{ids[2]}')||{{}}).gun")
+        ok(gseen is True or MOCK, "revólver na mão de outro jogador é visível", str(gseen))
+        P[2].evaluate("window.__g.toggleGun()")
         # dardos online
         P[1].evaluate("(()=>{const B=window.__g.BOARD;window.__g.dartFrom(B.x,B.y+0.0163,B.z+0.5,0,0,-10)})()"); P[1].wait_for_timeout(500)
         seen = [p.evaluate("window.__g.darts.length") for p in P]
