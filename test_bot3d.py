@@ -49,6 +49,7 @@ def setup_routes(ctx):
     ctx.route(re.compile(r".*three@.*/build/three\.module\.js"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=three))
     ctx.route(re.compile(r".*examples/jsm/loaders/.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=LOADER))
     ctx.route(re.compile(r".*examples/jsm/utils/SkeletonUtils.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=SKEL))
+    ctx.route(re.compile(r".*examples/jsm/objects/Reflector.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=ANY + "export const Reflector=mk();"))
     ctx.route(re.compile(r".*peerjs.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=""))
 
 def watch(page, bucket, tag):
@@ -142,15 +143,72 @@ def main():
         page.evaluate("window.__g.myGun.self=true")
         bangs = 0
         for i in range(6):
-            page.evaluate("window.__g.fireGun()"); page.wait_for_timeout(50)
+            page.evaluate("window.__g.fireGun()"); page.wait_for_timeout(420)
             if page.evaluate("window.__g.me.ko>0"): bangs += 1; break
         ok(bangs == 1, "roleta russa: dispara em até 6 puxadas e desmaia")
         page.wait_for_timeout(4300)
         ok(page.evaluate("window.__g.me.ko<=0"), "acorda depois do desmaio")
         page.evaluate("window.__g.myGun.self=false;window.__g.toggleGun()")
+        # tiro ao alvo: mira numa garrafa e quebra
+        page.evaluate("window.__g.setView(-2.2,-2.0,0,-0.22);window.__g.toggleGun();window.__g.gunMode()"); page.wait_for_timeout(600)
+        ok(page.evaluate("window.__g.myGun.mode")=='tiro', "revólver troca para tiro ao alvo")
+        if not MOCK:  # no modo falso do three não existe geometria de verdade
+            rt=page.evaluate("window.__g.rayTest()")
+            ok(rt['type']=='prop', "mira encontra a garrafa no balcão "+str(rt))
+        page.evaluate("window.__g.setAim(1);window.__g.fireGun()"); page.wait_for_timeout(450)
+        if not MOCK: ok(page.evaluate("window.__g.propInfo('b0').broken"), "tiro quebra a garrafa")
+        ok(page.evaluate("window.__g.myGun.ammo")==5, "tiro gasta uma bala")
+        page.evaluate("window.__g.setAim(0);window.__g.gunMode();window.__g.toggleGun()")
         page.evaluate("window.__g.setView(0,2.4,0,-0.2)")
         for k in ["aplaudir","dedo","dancar","joinha","rir","beber","mao"]: page.evaluate(f"window.__g.emote('{k}')"); page.wait_for_timeout(60)
         ok(page.evaluate("window.__g.thirdOn"), "durante a ação a câmera mostra o próprio boneco")
+        # ---------- mesa de cartas (poker e 21) ----------
+        r = page.evaluate("window.__g.cardsTests()")
+        for x in r["results"]: ok(x["ok"], "cartas: " + x["name"], x["detail"])
+        page.evaluate("window.__g.setView(1.75,4.45,0,-0.2)")
+        ok(page.evaluate("window.__g.cardsOpen('poker')"), "senta na mesa de cartas (poker)")
+        ok(page.is_visible("#cards"), "painel de cartas aparece")
+        hands = 0; acted = 0
+        for k in range(900):
+            st = page.evaluate("window.__g.cardsState()"); pkv = st["pk"]
+            if pkv and pkv["street"] == "done" and pkv["handNo"] >= 6: break
+            if pkv and pkv["legal"]:
+                a = ["call", "call", "raise", "fold", "call"][k % 5]
+                page.evaluate(f"window.__g.cardsAct('{a}')"); acted += 1
+            else: page.evaluate("window.__g.cardsTick()")
+        st = page.evaluate("window.__g.cardsState()")
+        me0 = st["pk"]["seats"][0]; quebrou = me0["stack"] == 0 and st.get("bank", 1) == 0
+        ok(st["pk"]["handNo"] >= 6 or (quebrou and st["pk"]["handNo"] >= 2), "poker: várias mãos jogadas contra os bots (ou ficou sem fichas)", str(st["pk"]["handNo"]))
+        ok(acted > 0, "poker: o jogador age nas mãos")
+        ok(st["dyn"] > 0, "poker: cartas e fichas aparecem na mesa 3D", str(st["dyn"]))
+        ok(page.is_visible("#cdTurn"), "aviso de 'sua vez na sinuca' aparece na mesa de cartas")
+        for k in range(300):
+            st = page.evaluate("window.__g.cardsState()")
+            if st["pk"]["street"] == "done": break
+            if st["pk"]["legal"]: page.evaluate("window.__g.cardsAct('fold')")
+            else: page.evaluate("window.__g.cardsTick()")
+        ok(page.evaluate("window.__g.cardsSwitch('bj')") == "bj", "troca para o 21")
+        bad = 0; rounds = 0
+        for rnd in range(8):
+            b0 = page.evaluate("window.__g.cardsState().bank")
+            page.evaluate("window.__g.cardsAct('clear')"); page.evaluate("window.__g.cardsAct('chip',25)")
+            page.evaluate("window.__g.cardsAct('deal')")
+            for k in range(40):
+                v = page.evaluate("window.__g.cardsState().bj")
+                if v["phase"] == "play": page.evaluate("window.__g.cardsAct('" + ("hit" if v["hands"][v["active"]]["total"]["total"] < 15 else "stand") + "')")
+                elif v["phase"] == "dealer": page.evaluate("window.__g.cardsTick()")
+                else: break
+            st = page.evaluate("window.__g.cardsState()"); v = st["bj"]
+            if v["phase"] != "done": bad += 1; continue
+            staked = sum(h["bet"] for h in v["hands"]); paid = sum(h["payout"] for h in v["hands"])
+            if st["bank"] != b0 - staked + paid and b0 >= 25: bad += 1
+            rounds += 1
+        ok(rounds == 8 and bad == 0, "21: 8 rodadas com fichas certas", f"{rounds} rodadas, {bad} erro(s)")
+        page.screenshot(path=f"{SHOTS}/02_cartas.png")
+        page.evaluate("window.__g.cardsClose()")
+        ok(not page.evaluate("window.__g.cardsState().on") and not page.is_visible("#cards"), "levanta da mesa de cartas")
+        ok(page.evaluate("window.__g.mode") in ("stance", "place"), "ao levantar na sua vez vai direto pra sinuca", page.evaluate("window.__g.mode"))
+        ok(int(page.evaluate("localStorage.getItem('s3d_fichas')")) == page.evaluate("window.__g.cardsState().bank"), "fichas salvas")
         page.screenshot(path=f"{SHOTS}/01_solo.png")
         ok(not errs, "solo: sem erros", "; ".join(errs[:4]))
         ctx.close()
@@ -228,6 +286,9 @@ def main():
             st0 = P[0].evaluate("window.__g.S"); st1 = P[1].evaluate("window.__g.S")
             ok(st0["players"][ids[2]]["left"] and st1["players"][ids[2]]["left"], "jogador que sai é removido para todos")
             ok(st0["over"] or st0["turn"] != ids[2], "vez não fica com quem saiu")
+        P[1].evaluate("window.__g.setView(1.75,4.45,0,-0.2)"); P[1].evaluate("window.__g.cardsOpen('poker')"); P[0].wait_for_timeout(700)
+        ok("mesa de cartas" in P[0].inner_text("#logBox") and "mesa de cartas" in P[2].inner_text("#logBox"), "os outros veem quem sentou na mesa de cartas")
+        P[1].evaluate("window.__g.cardsClose()")
         ok(not errs, "online: sem erros", "; ".join(errs[:4]))
         ctx.close(); br.close()
     srv.shutdown()
