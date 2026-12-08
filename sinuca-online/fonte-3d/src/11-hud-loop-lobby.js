@@ -18,6 +18,7 @@ function placeCue(cue,w,dx,dz,pl){const back=BR+0.012+pl*0.25;cue.position.set(w
 function updateAvatars(dt,now){
   if(!S)return;
   for(const id in avatars){const av=avatars[id],p=S.players[id];if(!p){av.root.visible=false;av.cue.visible=false;continue}
+    if(av.label){const dx=camera.position.x-av.root.position.x,dz=camera.position.z-av.root.position.z;av.label.visible=id===myId?thirdPerson:dx*dx+dz*dz>1.7*1.7;}
     if(id===myId){av.spd=window.__forceSpd||Math.hypot(me.vx,me.vz);av.x=me.x;av.z=me.z;av.yaw=me.yaw;av.pitch=me.pitch;av.mode=mode;av.aim=aimA;av.pull=pull;av.darts=dartMode;av.gun=myGun.has?(myGun.self?'self':'aim'):'';
       if(mode==='stance'&&S){const w=cueW(),dx=Math.cos(aimA),dz=Math.sin(aimA),sp=stanceSpot(w,dx,dz);av.x=sp.x;av.z=sp.z;av.yaw=Math.atan2(dx,dz)+Math.PI}}
     else{av.spd=Math.hypot(av.tx-av.x,av.tz-av.z)*8;av.ko=av.koUntil?Math.max(0,(av.koUntil-performance.now())/1000):0;const k=1-Math.exp(-dt*10);av.x+=(av.tx-av.x)*k;av.z+=(av.tz-av.z)*k;let dy=av.tyaw-av.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.yaw+=dy*k}

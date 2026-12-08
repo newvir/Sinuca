@@ -27,15 +27,14 @@ function captureEnv(){try{
   hid.forEach(o=>o.visible=true);shades.forEach((o,i)=>o.visible=sv[i]);
 }catch(e){console.warn('ambiente',e)}}
 setTimeout(()=>{if(!scene.environment)captureEnv()},7000);
-// pós-processamento (Alta): oclusão de ambiente (GTAO), brilho das lâmpadas (bloom) e vinheta
+// pós-processamento (Alta): brilho leve só nas lâmpadas (bloom) e vinheta
 async function setupFX(){if(QUAL!=='alta'||composer)return;try{
   const base='https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/'; /* não vem na pasta lib: carrega do CDN (se falhar, roda sem efeitos) */
   const [EC,RP,UB,OP,SP]=await Promise.all(['EffectComposer','RenderPass','UnrealBloomPass','OutputPass','ShaderPass'].map(n=>import(base+n+'.js')));
   const rt=new THREE.WebGLRenderTarget(window.innerWidth,window.innerHeight,{type:THREE.HalfFloatType,samples:4});
   const c=new EC.EffectComposer(renderer,rt);c.addPass(new RP.RenderPass(scene,camera));
-  try{const G=await import(base+'GTAOPass.js');const ao=new G.GTAOPass(scene,camera,window.innerWidth,window.innerHeight);
-    if(ao.updateGtaoMaterial)ao.updateGtaoMaterial({radius:0.3,distanceExponent:1.5,thickness:1,scale:1,samples:12});if('blendIntensity' in ao)ao.blendIntensity=0.7;c.addPass(ao)}catch(e){console.warn('GTAO indisponível',e)}
-  c.addPass(new UB.UnrealBloomPass(new THREE.Vector2(window.innerWidth,window.innerHeight),0.3,0.45,0.92));
+  /* sem GTAO: desenhava retângulos onde ficam os nomes dos jogadores */
+  c.addPass(new UB.UnrealBloomPass(new THREE.Vector2(window.innerWidth,window.innerHeight),0.12,0.3,0.98));
   c.addPass(new SP.ShaderPass({uniforms:{tDiffuse:{value:null},amount:{value:0.3}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'uniform sampler2D tDiffuse;uniform float amount;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);c.rgb*=1.0-amount*smoothstep(0.35,0.85,distance(vUv,vec2(0.5)));gl_FragColor=c;}'}));
@@ -90,12 +89,21 @@ gltfLoader.load('modelos/revolver.glb',g=>{
   gun=new THREE.Group();gun.add(holder);gun.position.y=0.3;gunScene.add(gun);gun.visible=false;
   holder.updateMatrixWorld(true);
   const cyl=root.getObjectByName('LP_Cylinde');
-  if(cyl){const cb=new THREE.Box3().setFromObject(cyl),cc=cb.getCenter(new THREE.Vector3());const pivot=new THREE.Group();
-    holder.worldToLocal(cc);pivot.position.copy(cc);holder.add(pivot);pivot.updateMatrixWorld(true);pivot.attach(cyl);gunCyl=pivot;
-    /* eixo do tambor: o eixo comprido da malha do cilindro, levado para o espaço do revólver */
-    /* o tambor gira em volta do eixo do cano, que é o lado mais comprido do revólver */
+  if(cyl){
+    /* o tambor gira em volta do eixo do cano (lado mais comprido do revólver). O centro do giro é achado pelo
+       contorno redondo do tambor (menor círculo que cobre a malha vista de frente), não pela caixa da malha,
+       que fica torta por causa das peças presas nele */
     const ax=new THREE.Vector3();{const k=sz.x>=sz.y&&sz.x>=sz.z?'x':sz.y>=sz.z?'y':'z';ax.set(k==='x'?1:0,k==='y'?1:0,k==='z'?1:0)}
-    {const hq=pivot.getWorldQuaternion(new THREE.Quaternion()).invert(),hw=holder.getWorldQuaternion(new THREE.Quaternion());ax.applyQuaternion(hw).applyQuaternion(hq).normalize()}
+    const P=[],v=new THREE.Vector3(),inv=new THREE.Matrix4().copy(holder.matrixWorld).invert();
+    cyl.traverse(o=>{if(!o.isMesh)return;const pa=o.geometry.attributes.position,st=Math.max(1,Math.floor(pa.count/1500));for(let i=0;i<pa.count;i+=st){v.fromBufferAttribute(pa,i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);P.push(v.clone())}});
+    const u=new THREE.Vector3(ax.y,ax.z,ax.x),w=new THREE.Vector3().crossVectors(ax,u);
+    const pts=P.map(q=>[q.dot(u),q.dot(w),q.dot(ax)]);let lo=Infinity,hi=-Infinity;for(const q of pts){lo=Math.min(lo,q[2]);hi=Math.max(hi,q[2])}
+    let cu=pts.reduce((a,q)=>a+q[0],0)/pts.length,cw=pts.reduce((a,q)=>a+q[1],0)/pts.length,step=0;
+    for(const q of pts)step=Math.max(step,Math.abs(q[0]-cu),Math.abs(q[1]-cw));step/=2;
+    const rmax=(a,b)=>{let m=0;for(const q of pts){const d=(q[0]-a)**2+(q[1]-b)**2;if(d>m)m=d}return m};
+    let best=rmax(cu,cw);for(let it=0;it<40;it++){let moved=false;for(const [da,db] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const r=rmax(cu+da*step,cw+db*step);if(r<best){best=r;cu+=da*step;cw+=db*step;moved=true}}if(!moved)step/=2}
+    const cc=u.clone().multiplyScalar(cu).add(w.clone().multiplyScalar(cw)).add(ax.clone().multiplyScalar((lo+hi)/2));
+    const pivot=new THREE.Group();pivot.position.copy(cc);holder.add(pivot);pivot.updateMatrixWorld(true);pivot.attach(cyl);gunCyl=pivot;
     pivot.userData.axis=ax;pivot.userData.q0=pivot.quaternion.clone()}
   modelsOk.revolver=true;
   vm=new THREE.Group();const vh=holder.clone();vh.rotation.y=VM_ROT;vm.add(vh);vm.scale.setScalar(0.32);vm.visible=false;gunScene.add(vm);

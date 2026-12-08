@@ -79,7 +79,7 @@ const boardCanvas=document.createElement('canvas');boardCanvas.width=boardCanvas
   const bm=new THREE.Mesh(new THREE.CircleGeometry(BOARD.r,64),mat(0xffffff,0.85,{map:t}));bm.position.set(BOARD.x,BOARD.y,BOARD.z);scene.add(bm);
   box(0.62,0.62,0.04,mat(0x2a1708,0.5),BOARD.x,BOARD.y,BOARD.z-0.025,scene,false);
   box(0.6,0.006,0.04,mat(0xb0b0b0,0.3,{metalness:0.6}),BOARD.x,0.003,OCHE_Z,scene,false);
-  const bl=new THREE.SpotLight(0xffe8c8,7,5,0.95,0.8,1.6);bl.position.set(BOARD.x,BOARD.y+0.9,BOARD.z+1.1);bl.target.position.set(BOARD.x,BOARD.y,BOARD.z);scene.add(bl,bl.target);}
+  const bl=new THREE.SpotLight(0xffe8c8,5,5,0.95,0.8,1.6);bl.position.set(BOARD.x,BOARD.y+0.9,BOARD.z+1.1);bl.target.position.set(BOARD.x,BOARD.y,BOARD.z);scene.add(bl,bl.target);}
 function dartScore(dx,dy){const r=Math.hypot(dx,dy)*1000;
   if(r<=6.35)return {pts:50,label:'Mosca (50)'};if(r<=15.9)return {pts:25,label:'Bull (25)'};if(r>170)return {pts:0,label:'Fora'};
   const deg=(Math.atan2(dx,dy)*180/Math.PI+360+9)%360,n=DART_ORDER[Math.floor(deg/18)%20];
