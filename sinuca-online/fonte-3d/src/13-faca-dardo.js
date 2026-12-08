@@ -13,7 +13,7 @@ const FF={x:3.9,z:0.9,h:0.78};
   collider(FF.x-0.42,FF.x+0.42,0,FF.h,FF.z-0.42,FF.z+0.42);
 }
 let ffOn=false;
-const ffImg={hand:new Image(),knife:new Image()};ffImg.hand.src='modelos/ff_mao.png';ffImg.knife.src='modelos/ff_faca.png';
+const ffImg={hand:new Image(),knife:new Image()};setTimeout(()=>{ffImg.hand.src='modelos/ff_mao.png';ffImg.knife.src='modelos/ff_faca.png'},8000);
 const FF_GAPS=[[48,412],[140,308],[248,198],[346,198],[437,228],[553,250]],FF_FING=[[62,326],[190,140],[300,100],[405,140],[505,200]];
 function mulb(a){a=a|0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
 function nearFF(){return Math.hypot(me.x-FF.x,me.z-FF.z)<1.3}

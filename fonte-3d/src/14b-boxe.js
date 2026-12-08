@@ -37,20 +37,31 @@ const bxGroup=new THREE.Group();scene.add(bxGroup);
   collider(GYM.x0+0.73,GYM.x0+1.07,0,1.9,2.28,2.62);
   // luzes: dois spots sobre o ringue e uma luz geral fraca
   for(const dx of [-0.9,0.9]){const sp=new THREE.SpotLight(0xfff1dc,16,7,0.75,0.6,1.4);sp.position.set(RING.x+dx,GYM.h-0.1,RING.z);sp.target.position.set(RING.x+dx*0.4,RING.y,RING.z);bxGroup.add(sp,sp.target);
+    if(Q.fx>0){sp.castShadow=true;sp.shadow.mapSize.set(Q.fx>1?2048:1024,Q.fx>1?2048:1024);sp.shadow.bias=-0.0004;sp.shadow.normalBias=0.02;sp.shadow.camera.near=0.5;sp.shadow.camera.far=4}
+    lightBeam(RING.x+dx,GYM.h-0.22,RING.z,0.2,1.15,GYM.h-0.25-RING.y,0xfff1dc,Q.fx>1?0.07:0.045,bxGroup);
     const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,0.18,16,1,true),mat(0x111111,0.5,{side:THREE.DoubleSide}));lamp.position.set(RING.x+dx,GYM.h-0.15,RING.z);bxGroup.add(lamp)}
   const gl=new THREE.PointLight(0xffd0a0,12,9,1.6);gl.position.set(cx,GYM.h-0.3,cz+2);bxGroup.add(gl);
   // ringue: plataforma bloqueia quem anda em volta
   collider(RING.x-RING.edge,RING.x+RING.edge,0,RING.y+0.05,RING.z-RING.edge,RING.z+RING.edge);
 }
-// modelo do ringue (Boxe Ring, por ARTEL_3D no Sketchfab, CC-BY 4.0; reduzido para o jogo). Sem o arquivo: ringue simples feito aqui.
-const bxProc=[];{const s=RING.s*0.41,h=RING.y;const pm=mat(0x2a4a8a,0.8),cm=mat(0xd8c9a8,0.9);
-  bxProc.push(box(s*2,h,s*2,pm,RING.x,h/2,RING.z,bxGroup),box(s*1.9,0.02,s*1.9,cm,RING.x,h+0.01,RING.z,bxGroup));
-  for(const [sx,sz] of [[-1,-1],[1,-1],[1,1],[-1,1]])bxProc.push(cyl(0.06,0.06,1.1,mat(sx*sz>0?0xb3201a:0x1d5ad6,0.5),RING.x+sx*s*0.95,h+0.55,RING.z+sz*s*0.95,bxGroup,10));
-  for(let i=0;i<3;i++)for(let k=0;k<4;k++){const a=k*Math.PI/2,L=s*1.9;const r=cyl(0.018,0.018,L,mat(0xeeeeee,0.4),RING.x+Math.cos(a)*s*0.95,h+0.35+i*0.3,RING.z+Math.sin(a)*s*0.95,bxGroup,6);r.rotation.x=Math.PI/2;r.rotation.y=a;bxProc.push(r)}}
-gltfLoader.load('modelos/ringue.glb',g=>{const m=g.scene;m.scale.setScalar(RING.s);m.position.set(RING.x,0.1739*RING.s,RING.z);
-  m.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=Q.shadow>0;if(o.material){o.material.vertexColors=true;o.material.side=THREE.FrontSide}}});
-  bxGroup.add(m);for(const o of bxProc)o.visible=false},undefined,()=>{});
-
+// ringue feito aqui mesmo (o modelo baixado ficava com a textura manchada depois de reduzido)
+const bxProc=[];{const g=new THREE.Group();g.position.set(RING.x,0,RING.z);bxGroup.add(g);const H=RING.y,S=2.12,P=2.02;
+  const lona=canvasTex(512,512,(c,w,h)=>{c.fillStyle='#e9e1cf';c.fillRect(0,0,w,h);for(let i=0;i<9000;i++){c.fillStyle='rgba(120,100,70,'+Math.random()*0.06+')';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
+    c.strokeStyle='rgba(90,70,50,.18)';c.lineWidth=3;for(let i=0;i<6;i++){c.beginPath();c.arc(w/2+(Math.random()-.5)*200,h/2+(Math.random()-.5)*200,30+Math.random()*80,0,Math.PI*2);c.stroke()}
+    c.fillStyle='rgba(179,32,26,.85)';c.beginPath();c.arc(w/2,h/2,92,0,Math.PI*2);c.fill();c.fillStyle='#f5efe0';c.font='bold 46px Impact,Arial Black';c.textAlign='center';c.textBaseline='middle';c.fillText('BAR',w/2,h/2-16);c.font='bold 26px Impact,Arial Black';c.fillText('DO DERIVAN',w/2,h/2+24)});
+  const saia=canvasTex(1024,128,(c,w,h)=>{const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#173a8c');gr.addColorStop(1,'#0c1f4d');c.fillStyle=gr;c.fillRect(0,0,w,h);
+    c.fillStyle='#f5efe0';c.fillRect(0,8,w,6);c.fillStyle='#b3201a';c.fillRect(0,16,w,5);c.fillStyle='#f5efe0';c.font='bold 64px Impact,Arial Black';c.textAlign='center';c.textBaseline='middle';c.fillText('RINGUE DO BAR',w/2,h/2+14)});
+  const lm=mat(0xffffff,0.92,{map:lona}),sm=mat(0xffffff,0.8,{map:saia}),dark=mat(0x15171c,0.6),metal=mat(0x9aa0a8,0.35,{metalness:0.6});
+  const top=new THREE.Mesh(new THREE.BoxGeometry(S*2,0.06,S*2),[dark,dark,lm,dark,dark,dark]);top.position.y=H-0.03;top.receiveShadow=true;g.add(top);
+  for(let k=0;k<4;k++){const a=k*Math.PI/2,pl=new THREE.Mesh(new THREE.PlaneGeometry(S*2,H-0.06),sm);pl.position.set(Math.sin(a)*(S+0.005),(H-0.06)/2,Math.cos(a)*(S+0.005));pl.rotation.y=a;g.add(pl)}
+  box(S*2-0.02,H-0.06,S*2-0.02,dark,0,(H-0.06)/2,0,g,false);
+  // postes, protetores e cordas (vermelho no canto do lutador A, azul no B, branco nos neutros)
+  const pad={'-1,-1':0xc0201a,'1,1':0x1d4fd0,'-1,1':0xf0f0f0,'1,-1':0xf0f0f0};
+  for(const [sx,sz] of [[-1,-1],[1,-1],[1,1],[-1,1]]){cyl(0.045,0.045,1.15,metal,sx*P,H+0.55,sz*P,g,12);
+    const pd=cyl(0.085,0.085,0.98,mat(pad[sx+','+sz],0.55),sx*P,H+0.56,sz*P,g,16);pd.castShadow=true}
+  const ropeC=[0xc0201a,0xf2f2f2,0x1d4fd0];const ropeM=ropeC.map(c=>mat(c,0.45));
+  for(let i=0;i<3;i++){const y=H+0.38+i*0.33;for(let k=0;k<4;k++){const a=k*Math.PI/2;const r=cyl(0.017,0.017,P*2-0.17,ropeM[i],0,y,0,g,8);r.rotation.z=Math.PI/2;r.rotation.y=a;r.position.set(Math.sin(a)*P,y,Math.cos(a)*P);r.castShadow=true}}
+  bxProc.push(g)}
 /* ---------- passar pela porta ---------- */
 function worldClamp(px,pr){ // px: x antes de mexer (diz de que lado da parede o jogador estava)
   const door=me.z>DOOR.z0+pr&&me.z<DOOR.z1-pr;
@@ -100,6 +111,7 @@ function bxMenu(){if(document.pointerLockElement)document.exitPointerLock();cons
   if(busy)h+='<p>Tem uma luta rolando agora. Assista daqui e entre quando acabar.</p>';
   else if(waitOther)h+=`<p><b>${esc(RG.a.name)}</b> está esperando um adversário.</p><button data-bx="join" class="gold">Entrar na luta contra ${esc(RG.a.name)}</button>`;
   else{h+='<p>Lutar contra um robô:</p><div class="bxRow">'+Object.entries(BXLV).map(([k,v])=>`<button data-bx="bot:${k}">${v.nome}<small>+${v.prize} fichas</small></button>`).join('')+'</div>';
+    h+='<button data-bx="watch">Assistir: robô contra robô (Impossível)</button>';
     if(online)h+=RG.phase==='wait'&&RG.a&&RG.a.id===myId?'<p class="mute">Você já está esperando no ringue. Escolha um robô ou espere alguém entrar.</p>':'<button data-bx="wait">Subir e esperar um amigo (+150 fichas se ganhar)</button>';}
   h+='<p class="mute">Perder custa 40 fichas. Comandos: clique esquerdo jab, direito direto, Q gancho, F uppercut, Shift+clique no corpo, R combo, espaço defende, C esquiva, Z provoca.</p><button data-bx="x">Fechar</button>';
   const el=$('bxMenu');el.innerHTML=h;el.classList.remove('hidden');
@@ -107,16 +119,19 @@ function bxMenu(){if(document.pointerLockElement)document.exitPointerLock();cons
     if(v==='x'){requestLock();return}
     if(v==='join'){netSend({t:'bxJoin',id:myId,name:myName,color:myColorIdx()});toast('Entrando no ringue...');requestLock();return}
     if(v==='wait'){bxOpen(null);requestLock();return}
+    if(v==='watch'){bxOpen('impossivel','impossivel');requestLock();return}
     if(v.startsWith('bot:')){bxOpen(v.slice(4));requestLock()}})}
 function myColorIdx(){const p=S&&S.players[myId];return p?p.color:0}
-function bxOpen(botLv){ // eu viro o dono do ringue
+function bxOpen(botLv,watchLv){ // eu viro o dono do ringue; watchLv: robô contra robô, eu só assisto
   if(RG.phase!=='idle'&&!(RG.phase==='wait'&&RG.a&&RG.a.id===myId))return;
   for(const k in BXF)delete BXF[k];
-  RG={owner:myId,a:{id:myId,name:myName,color:myColorIdx()},b:null,phase:'wait',round:1,t:0,winner:null,why:'',seq:RG.seq};
-  BXF[myId]=bxNewF(RG.a);bxEnterRing();
-  if(botLv){const id='BX_'+myId,nm=BX_BOTN[Math.floor(Math.random()*BX_BOTN.length)]+' ('+BXLV[botLv].nome+')';RG.b={id,name:nm,color:(myColorIdx()+1)%PCOL.length,bot:botLv};BXF[id]=bxNewF(RG.b);
+  if(watchLv){const id='BX2_'+myId,nm=BX_BOTN[Math.floor(Math.random()*BX_BOTN.length)];
+    RG={owner:myId,a:{id,name:nm+' ('+BXLV[watchLv].nome+')',color:2,bot:watchLv},b:null,phase:'wait',round:1,t:0,winner:null,why:'',seq:RG.seq};BXF[id]=bxNewF(RG.a)}
+  else{RG={owner:myId,a:{id:myId,name:myName,color:myColorIdx()},b:null,phase:'wait',round:1,t:0,winner:null,why:'',seq:RG.seq};
+    BXF[myId]=bxNewF(RG.a);bxEnterRing()}
+  if(botLv){const id='BX_'+myId;let nm;do{nm=BX_BOTN[Math.floor(Math.random()*BX_BOTN.length)]}while(RG.a.name.startsWith(nm));nm+=' ('+BXLV[botLv].nome+')';RG.b={id,name:nm,color:watchLv?3:(myColorIdx()+1)%PCOL.length,bot:botLv};BXF[id]=bxNewF(RG.b);
     bxSetPhase('intro',3)}else{bxSendRing();toast('Você subiu no ringue. Esperando alguém apertar E no ringue para lutar.')}}
-function bxEnterRing(){const f=BXF[myId];if(!f)return;mode='ring';document.body.classList.add('atRing');dartMode=false;myGun.has=false;if(me.held)dropHeld();me.vx=me.vz=0;f.x=RING.x+bxCorner(myId)*1.1;f.z=RING.z;camTrans=0.5;$('bxHud').classList.remove('hidden')}
+function bxEnterRing(){const f=BXF[myId];if(!f)return;bxCam.p=null;mode='ring';document.body.classList.add('atRing');dartMode=false;myGun.has=false;if(me.held)dropHeld();me.vx=me.vz=0;f.x=RING.x+bxCorner(myId)*1.1;f.z=RING.z;camTrans=0.5;$('bxHud').classList.remove('hidden')}
 function bxLeaveRing(){document.body.classList.remove('atRing');if(mode==='ring'){mode='walk';me.x=RING.x+RING.edge+0.6;me.z=Math.min(RING.z,DOOR.z1-0.4);me.yaw=-Math.PI/2;me.pitch=-0.1;camTrans=0.5}
   delete BXF[myId];const av=avatars[myId];if(av)av.bx=null}
 function bxReset(){for(const k in BXF)delete BXF[k];for(const k in BXR)delete BXR[k];for(const k in BXAV){bxGroup.remove(BXAV[k].root);delete BXAV[k]}
@@ -201,7 +216,7 @@ function bxFlash(id,dmg){const el=$('bxMsg');if(RG.phase!=='fight')return;if(dmg
 const bxKeys={};
 function bxKey(e,down){bxKeys[e.code]=down;const f=BXF[myId];if(!f||!down||e.repeat)return;const sh=e.shiftKey;
   if(e.code==='KeyE'){bxGiveUp();return}
-  if(f.down&&e.code==='Space'){bxKdMash=Math.min(110,bxKdMash+9);return}
+  if(f.down&&e.code==='Space'){bxKdMash=Math.min(110,bxKdMash+14);return}
   if(e.code==='KeyQ')bxStart(f,sh?'body':'hook');
   else if(e.code==='KeyF')bxStart(f,sh?'body':'upper');
   else if(e.code==='KeyR')bxStart(f,'combo');
@@ -236,7 +251,7 @@ function bxStep(f,dt,ix,iz,blockHeld){
   f.st=Math.min(100,f.st+dt*(f.act?2:f.block?7:14))}
 function bxBot(f,dt){const L=BXLV[f.bot],ai=f.ai,o=bxOpp(f.id),O=o&&bxState(o.id);if(!O)return [0,0,false];
   const d=Math.hypot(O.x-f.x,O.z-f.z);let ix=0,iz=0,blk=false;ai.t+=dt;
-  if(f.down){if(!ai.upAt){const [a,b]=L.up;ai.upAt=f.kd>=3?99:a+Math.random()*(b-a)}if(RG.phase==='kd'&&10-RG.t>=ai.upAt){ai.upAt=0;f.upT=1.4;f.act='bx_up';f.actT=0;f.seq++;f.hp=Math.max(18,40-f.kd*8);f.st=70}return [0,0,false]}
+  if(f.down){if(f.upT>0)return [0,0,false];if(!ai.upAt){const [a,b]=L.up;ai.upAt=f.kd>=3?99:a+Math.random()*(b-a)}if(RG.phase==='kd'&&10-RG.t>=ai.upAt){ai.upAt=0;f.upT=1.4;f.act='bx_up';f.actT=0;f.seq++;f.hp=Math.max(18,40-f.kd*8);f.st=70}return [0,0,false]}
   // defesa: viu o soco começar
   const atk=O.mv&&BXMV[O.mv];
   if(atk&&O.seq!==ai.seenSeq){ai.seenSeq=O.seq;ai.react=performance.now()+L.react*1000*(0.7+Math.random()*0.6);ai.defend=Math.random()<L.def;ai.defKind=Math.random()<(f.st>25?0.45:0)?'dodge':'block'}
@@ -261,7 +276,7 @@ function bxTick(dt,now){
   bxOwnerTick(dt);
   for(const id in BXF){const f=BXF[id];let ix=0,iz=0,blk=false;
     if(id===myId){if(f.down){
-        if(bxKdMash>=100&&RG.phase==='kd'&&f.kd<3){f.upT=1.4;f.act='bx_up';f.actT=0;f.seq++;f.hp=Math.max(18,40-f.kd*8);f.st=70;bxKdMash=0}bxKdMash=Math.max(0,bxKdMash-dt*12)}
+        if(bxKdMash>=100&&RG.phase==='kd'&&f.kd<3){f.upT=1.4;f.act='bx_up';f.actT=0;f.seq++;f.hp=Math.max(18,40-f.kd*8);f.st=70;bxKdMash=0}bxKdMash=Math.max(0,bxKdMash-dt*8)}
       else if(!chatOpen){if(bxKeys.KeyW)iz+=1;if(bxKeys.KeyS)iz-=1;if(bxKeys.KeyA)ix-=1;if(bxKeys.KeyD)ix+=1;blk=!!bxKeys.Space}}
     else if(f.bot)[ix,iz,blk]=bxBot(f,dt);
     bxStep(f,dt,ix,iz,blk);
@@ -296,7 +311,7 @@ function bxAvatars(dt,now){
   for(const info of bots){const f=bxState(info.id);if(!f)continue;const av=bxEnsureBot(info);av.bx=bxAvState(f);
     const k=BXF[info.id]?1:1-Math.exp(-dt*12);av.x+=(f.x-av.x)*k;av.z+=(f.z-av.z)*k;av.yaw=f.yaw+Math.PI;av.spd=0;
     av.root.position.set(av.x,RING.y,av.z);av.root.rotation.y=av.yaw+Math.PI;av.root.visible=true;
-    if(av.label){const dx=camera.position.x-av.x,dz=camera.position.z-av.z;av.label.visible=dx*dx+dz*dz>1.7*1.7}
+    if(av.label){const dx=camera.position.x-av.x,dz=camera.position.z-av.z;av.label.visible=!bxIn()&&dx*dx+dz*dz>1.7*1.7}
     try{animRig(av,dt,now,null)}catch(e){}
     bxGloves(av,RG.a&&RG.a.id===info.id?'#c01818':'#1d5ad6')}}
 // chamado de dentro de animMocap: monta a pose de boxe
@@ -312,10 +327,15 @@ function bxAnim(av,mc,tgt,dt){const b=av.bx;
 
 /* ---------- câmera e tela ---------- */
 function bxCam(cam){const f=BXF[myId];if(!f)return false;const o=bxOpp(myId),O=o&&bxState(o.id);
-  const fx=Math.sin(f.yaw),fz=Math.cos(f.yaw);const back=f.down?2.6:1.9;
-  cam.position.set(f.x-fx*back+fz*1.05,RING.y+(f.down?2.1:1.8),f.z-fz*back-fx*1.05);
-  const tx=O?f.x+(O.x-f.x)*0.8:f.x+fx,tz=O?f.z+(O.z-f.z)*0.8:f.z+fz;cam.lookAt(tx,RING.y+(f.down?0.4:1.25),tz);return true}
-function bxHud(now){const hud=$('bxHud');const show=RG.phase!=='idle'&&(inGym(me.x)||bxIn());hud.classList.toggle('hidden',!show);if(!show)return;
+  // câmera meio de lado (como em jogo de boxe): os dois lutadores aparecem, você mais perto e de costas
+  const fx=Math.sin(f.yaw),fz=Math.cos(f.yaw),rx=fz,rz=-fx;const mx=O?(f.x+O.x)/2:f.x+fx*0.4,mz=O?(f.z+O.z)/2:f.z+fz*0.4;
+  const side=bxCam.side||(bxCam.side=1);const back=f.down?2.2:1.75,lat=f.down?1.4:1.55;
+  let cx=mx-fx*back+rx*lat*side,cz=mz-fz*back+rz*lat*side;
+  // não deixa a câmera ir muito para fora do ringue
+  const lim=RING.in+1.1;cx=clamp(cx,RING.x-lim,RING.x+lim);cz=clamp(cz,RING.z-lim,RING.z+lim);
+  const k=bxCam.p?0.12:1;bxCam.p=bxCam.p||new THREE.Vector3(cx,0,cz);bxCam.p.x+=(cx-bxCam.p.x)*k;bxCam.p.z+=(cz-bxCam.p.z)*k;
+  cam.position.set(bxCam.p.x,RING.y+(f.down?2.0:1.75),bxCam.p.z);cam.lookAt(mx,RING.y+(f.down?0.5:1.1),mz);return true}
+function bxHud(now){const hud=$('bxHud');const show=RG.phase!=='idle'&&(inGym(me.x)||bxIn());hud.classList.toggle('hidden',!show);document.body.classList.toggle('atRing',show);if(!show)return;
   const side=(info,el)=>{const f=info&&bxState(info.id);el.querySelector('.n').textContent=info?info.name:'esperando...';
     el.querySelector('.hp i').style.width=(f?f.hp:0)+'%';el.querySelector('.st i').style.width=(f?f.st:0)+'%';el.querySelector('.kd').textContent=f&&f.kd?'quedas: '+f.kd:''};
   side(RG.a,$('bxA'));side(RG.b,$('bxB'));

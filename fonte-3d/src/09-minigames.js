@@ -63,6 +63,7 @@ function rayHit(o,d){ // primeiro alvo na direção d (jogadores, alvo de dardos
     const ox=av.x-o.x,oz=av.z-o.z,dd=d.x*d.x+d.z*d.z;if(dd<1e-6)continue;const t=(ox*d.x+oz*d.z)/dd;if(t<=0)continue;
     const px=o.x+d.x*t-av.x,pz=o.z+d.z*t-av.z,py=o.y+d.y*t;if(Math.hypot(px,pz)<0.3&&py>0&&py<1.95&&t<best.t)best={t,type:'player',id}}
   if(d.z<0){const t=(BOARD.z-o.z)/d.z;const x=o.x+d.x*t,y=o.y+d.y*t;if(t>0&&t<best.t&&Math.hypot(x-BOARD.x,y-BOARD.y)<=BOARD.r)best={t,type:'board',p:[x,y,BOARD.z+0.002]}}
+  best=canHitTest(o,d,best);
   for(const id in props){const pr=props[id];if(pr.broken)continue;const ox=pr.p.x-o.x,oy=pr.p.y-o.y,oz=pr.p.z-o.z,t=ox*d.x+oy*d.y+oz*d.z;if(t<=0||t>=best.t)continue;
     const r=Math.max(pr.rad,0.06),qx=o.x+d.x*t-pr.p.x,qy=o.y+d.y*t-pr.p.y,qz=o.z+d.z*t-pr.p.z;if(qx*qx+qy*qy+qz*qz<r*r)best={t,type:'prop',id,p:[o.x+d.x*t,o.y+d.y*t,o.z+d.z*t]}}
   for(const b of COLLIDERS){let t0=0,t1=best.t,ok=true;for(const [a,mn,mx] of [['x',b.minx,b.maxx],['y',b.miny,b.maxy],['z',b.minz,b.maxz]]){const v=d[a];
@@ -88,6 +89,7 @@ function fireGun(){
   if(myGun.self)hit={type:'self'};
   else{const o=camera.position,d=lookDir();const h=rayHit({x:o.x,y:o.y,z:o.z},{x:d.x,y:d.y,z:d.z});hit=h;
     if(h.type==='board'){const sc=dartScore(h.p[0]-BOARD.x,h.p[1]-BOARD.y);hit.label=sc.label}
+    if(h.type==='can'){canKnock(h.i,[d.x,d.y,d.z],myId);netSend({t:'can',i:h.i,d:[d.x,d.y,d.z]})}
     if(h.type==='prop'){const pr=props[h.id];
       if(pr){if(pr.holder===myId)me.held=null;
         if(ITEM_TYPES[pr.type].breaks){netSend({t:'break',id:pr.id});breakProp(pr)}

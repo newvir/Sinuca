@@ -84,8 +84,8 @@ function makeSuit(color){
 let ANIMS=null,ANIMS_FAIL=false;
 fetch('modelos/anims.json').then(r=>r.json()).then(j=>{const A={fps:j.fps,clips:{},bind:j.bind,hipY:j.hipY,footY:j.footY};
   for(const k in j.clips){const c=j.clips[k],b=atob(c.d),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
-    const a=new Int16Array(u.buffer),f=new Float32Array(a.length);for(let i=0;i<a.length;i++)f[i]=a[i]/32767*((i%c.w)<3?2:1);
-    A.clips[k]={n:c.n,w:c.w,loop:!!c.loop,f,a:c.a||0,b:c.b||c.n,dur:Math.max(1,c.n-1)/j.fps}}
+    const a=new Int16Array(u.buffer);let f=null; // descompacta só quando a animação for usada
+    A.clips[k]={n:c.n,w:c.w,loop:!!c.loop,get f(){if(!f){f=new Float32Array(a.length);for(let i=0;i<a.length;i++)f[i]=a[i]/32767*((i%c.w)<3?2:1)}return f},a:c.a||0,b:c.b||c.n,dur:Math.max(1,c.n-1)/j.fps}}
   const w=A.clips.walk;if(w)w.speed=Math.abs(w.f[(w.b-1)*w.w+2]-w.f[w.a*w.w+2])/((w.b-1-w.a)/A.fps);
   const r=A.clips.run;if(r)r.speed=Math.abs(r.f[(r.n-1)*r.w+2]-r.f[2])/((r.n-1)/A.fps);
   ANIMS=A}).catch(e=>{ANIMS_FAIL=true;console.warn('animações não carregaram',e)});
@@ -160,6 +160,7 @@ function animMocap(av,dt,now){
   if(!ko&&!dead){
     if(av.mode==='stance'){const ax=new THREE.Vector3(1,0,0).applyQuaternion(mc.Rf);if(tgt.spine)tgt.spine=new THREE.Quaternion().setFromAxisAngle(ax,0.6).multiply(tgt.spine);if(tgt.chest)tgt.chest=new THREE.Quaternion().setFromAxisAngle(ax,0.95).multiply(tgt.chest);if(tgt.neck)tgt.neck=new THREE.Quaternion().setFromAxisAngle(ax,0.75).multiply(tgt.neck);if(tgt.head)tgt.head=new THREE.Quaternion().setFromAxisAngle(ax,0.55).multiply(tgt.head)}
     if(av.darts&&!em){dirOver('upperarmN',-0.15,0.3,1);dirOver('forearmN',0,1,0.2)}
+    if(av.arm){const ax=new THREE.Vector3(1,0,0).applyQuaternion(mc.Rf);if(tgt.spine)tgt.spine=new THREE.Quaternion().setFromAxisAngle(ax,0.5).multiply(tgt.spine);if(tgt.chest)tgt.chest=new THREE.Quaternion().setFromAxisAngle(ax,0.42).multiply(tgt.chest);dirOver('upperarmP',0.3,-0.6,0.8);dirOver('forearmP',-0.6,-0.1,0.5)}
     if(av.gun==='self'){dirOver('upperarmN',-1,0.25,0.2);dirOver('forearmN',0.6,0.5,0.1);dirOver('handN',0.6,0.5,0.1)}}
   rig.gun.visible=!!av.gun;rig.finger.visible=em==='dedo';rig.thumb.visible=em==='joinha';rig.mug.visible=em==='beber';
   // suaviza e aplica na hierarquia
@@ -175,6 +176,7 @@ function animMocap(av,dt,now){
   mc.slot.hips.position.copy(mc.hipBind).add(_mv.copy(mc.hip).applyMatrix3(mc.pinv));
   if(av.mode==='stance'&&!ko&&!dead)try{stanceIK(av,mc,m)}catch(e){}
   else if(av.gun==='aim'&&!ko&&!dead&&!(av.oneT>0)&&!(av.emoteT>0))try{gunIK(av,mc,m)}catch(e){}
+  else if(av.arm&&!ko&&!dead)try{armWrestIK(av,mc,m)}catch(e){}
 }
 function armIK(mc,m,sd,Tl,poleM){ // IK de 2 ossos no espaço do modelo
   const U=mc.slot['upperarm'+sd],F=mc.slot['forearm'+sd],Hd=mc.slot['hand'+sd];if(!U||!F||!Hd||!mc.rest['upperarm'+sd]||!mc.rest['forearm'+sd])return;
@@ -271,7 +273,7 @@ function buildRigged(tpl,color){
   m.traverse(o=>{if(o.isMesh)o.castShadow=Q.shadow>0});return m;
 }
 function makeLabel(){const c=document.createElement('canvas');c.width=512;c.height=160;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(0.8,0.25,1);sp.position.y=2.12;sp.renderOrder=999;sp.userData={c,t};return sp}
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(0.8,0.25,1);sp.position.y=2.12;sp.renderOrder=999;sp.layers.set(1);sp.userData={c,t};return sp}
 function drawDrum(g,cx,cy,r,pulls,col){g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=r*0.16;g.beginPath();g.arc(cx,cy,r,0,7);g.stroke();
   for(let i=0;i<6;i++){const a=i/6*Math.PI*2-Math.PI/2;g.globalAlpha=i<pulls?0.25:1;g.beginPath();g.arc(cx+Math.cos(a)*r*0.58,cy+Math.sin(a)*r*0.58,r*0.2,0,7);g.fill()}
   g.globalAlpha=1;g.beginPath();g.arc(cx,cy,r*0.14,0,7);g.fill();g.restore()}

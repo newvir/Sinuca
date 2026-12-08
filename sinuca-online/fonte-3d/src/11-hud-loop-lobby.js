@@ -18,7 +18,7 @@ function placeCue(cue,w,dx,dz,pl){const back=BR+0.012+pl*0.25;cue.position.set(w
 function updateAvatars(dt,now){
   if(!S)return;
   for(const id in avatars){const av=avatars[id],p=S.players[id];if(!p){av.root.visible=false;av.cue.visible=false;continue}
-    if(av.label){const dx=camera.position.x-av.root.position.x,dz=camera.position.z-av.root.position.z;av.label.visible=id===myId?thirdPerson:dx*dx+dz*dz>1.7*1.7;}
+    if(av.label){const dx=camera.position.x-av.root.position.x,dz=camera.position.z-av.root.position.z;av.label.visible=(id===myId?thirdPerson:dx*dx+dz*dz>1.7*1.7)&&!(mode==='ring'&&av.bx);}
     if(id===myId){av.spd=window.__forceSpd||Math.hypot(me.vx,me.vz);av.x=me.x;av.z=me.z;av.yaw=me.yaw;av.pitch=me.pitch;av.mode=mode;av.aim=aimA;av.pull=pull;av.darts=dartMode;av.gun=myGun.has?(myGun.self?'self':'aim'):'';
       if(mode==='stance'&&S){const w=cueW(),dx=Math.cos(aimA),dz=Math.sin(aimA),sp=stanceSpot(w,dx,dz);av.x=sp.x;av.z=sp.z;av.yaw=Math.atan2(dx,dz)+Math.PI}}
     else{av.spd=Math.hypot(av.tx-av.x,av.tz-av.z)*8;av.ko=av.koUntil?Math.max(0,(av.koUntil-performance.now())/1000):0;const k=1-Math.exp(-dt*10);av.x+=(av.tx-av.x)*k;av.z+=(av.tz-av.z)*k;let dy=av.tyaw-av.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.yaw+=dy*k}
@@ -38,7 +38,7 @@ function updateAvatars(dt,now){
     if(av.mode==='stance'&&id===S.turn&&!moving&&!c.in&&id!==myId){const w=cueW();placeCue(av.cue,w,Math.cos(av.aim),Math.sin(av.aim),av.pull||0);av.cue.visible=true}
     else if(id!==myId||mode==='walk'){const r=av.yaw+Math.PI;let hx=av.x+Math.cos(r)*0.36,hz=av.z-Math.sin(r)*0.36,hy=1.5;
       const mcH=av.suit.userData.mc&&ANIMS&&av.suit.userData.mc.slot.handP;if(mcH&&!av.gun){const hp=mcH.getWorldPosition(new THREE.Vector3());hx=hp.x;hz=hp.z;hy=hp.y+0.62}
-      av.cue.position.set(hx,hy,hz);av.cue.lookAt(hx,hy+1.5,hz);av.cue.visible=p.alive&&!p.left&&!av.bx&&!(id===myId&&mode==='walk'&&!topView)}
+      av.cue.position.set(hx,hy,hz);av.cue.lookAt(hx,hy+1.5,hz);av.cue.visible=p.alive&&!p.left&&!av.bx&&!av.arm&&!(id===myId&&mode==='walk'&&!topView)}
     else av.cue.visible=false;
   }
 }
@@ -96,7 +96,7 @@ function updateHints(){
   let h='';const myTurn=S&&S.turn===myId&&alive()&&!S.over;
   if(!S||!inGame)h='';
   else if(cardsOn||ffOn||dmOn)h='';
-  else if(mode==='ring')h='';
+  else if(mode==='ring'||mode==='arm')h='';
   else if(!alive())h='Você foi eliminado. Pode andar e assistir (WASD).';
   else if(moving)h='';
   else if(rqCur||rq.length)h='';
@@ -106,7 +106,7 @@ function updateHints(){
   else if(me.ko>0)h='Você desmaiou...';
   else if(myGun.has)h=(myGun.mode==='tiro'?'Tiro ao alvo: '+myGun.ammo+'/6 balas · C recarrega':'Roleta russa: '+myGun.pulls+'/6 puxadas · C gira o tambor')+' · Botão direito: mirar · Clique: atirar · Segure Q e clique: na própria cabeça · B troca o modo · R guarda';
   else if(dartMode)h=dartsLeft>0?'Segure o clique para dar força e solte para arremessar o dardo (mire um pouco acima). G guarda os dardos.'+(myTurn?' Sua vez na sinuca: E.':''):'Buscando os dardos...';
-  else{const t=lookTarget();h=me.held?'Clique (segure para mais força) para arremessar · F para soltar':t?'F para pegar '+(ITEM_NAMES[t.type]||'objeto'):nearRing()?'E: subir no ringue (lutar contra robô ou amigo)':nearMesa()?'E: sentar e jogar '+MESAS[nearMesa()].nome+' (com os amigos da sala ou robôs)':nearFF()?'E: sentar e jogar faca nos dedos':nearCards()?'E: sentar na mesa de cartas (Poker e 21)':''}
+  else{const t=lookTarget();h=me.held?'Clique (segure para mais força) para arremessar · F para soltar':t?'F para pegar '+(ITEM_NAMES[t.type]||'objeto'):barHint()?barHint():nearMesa()?'E: sentar e jogar '+MESAS[nearMesa()].nome+' (com os amigos da sala ou robôs)':nearFF()?'E: sentar e jogar faca nos dedos':nearCards()?'E: sentar na mesa de cartas (Poker e 21)':''}
   $('hint').textContent=h;
   $('powerWrap').classList.toggle('hidden',mode!=='stance');$('powerFill').style.height=(Math.max(pull,0)*100)+'%';$('powerMax').style.bottom=(maxPull*100)+'%';
   $('spinBox').classList.toggle('hidden',mode!=='stance');
@@ -143,15 +143,18 @@ function frame(now){
     acc-=STEP;steps++}
   if(steps>=6)acc=0;
   if(inGame){
-    const sp=movePlayer(dt);try{bxTick(dt,now)}catch(e){console.warn('boxe',e)}
+    const sp=movePlayer(dt);try{bxTick(dt,now)}catch(e){console.warn('boxe',e)}try{barTick(dt,now)}catch(e){console.warn('bar',e)}
     if(me.charging)me.charge=Math.min(1,me.charge+dt*1.25);
     if(dartCharging){dartCharge=Math.min(1,dartCharge+dt*1.1);dartHold+=dt}
     updateDartPanel();
-    updateCamera(dt,sp);updateAvatars(dt,now);aimVisuals();rouletteTick(now);checkTimer();updateHints();cardsTick(now);
+    updateCamera(dt,sp);if(window.__camFix){const c=window.__camFix;camera.position.set(c[0],c[1],c[2]);camera.lookAt(c[3],c[4],c[5])}drunkCam(now);updateAvatars(dt,now);aimVisuals();rouletteTick(now);checkTimer();updateHints();cardsTick(now);
     if(online&&now-poseT>66){poseT=now;const avm=avatars[myId]||me;netSend({t:'pose',cards:cardsOn?cardGame:ffOn?'ff':dmOn?(dmKind==='domino'?'dm':dmKind):'',x:+avm.x.toFixed(3),z:+avm.z.toFixed(3),yaw:+avm.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),mode,aim:aimA,pull,darts:dartMode,gun:myGun.has?(myGun.self?'self':'aim'):'',ko:me.ko>0?me.ko:0})}
-  }else{const t=now/9000;camera.position.set(Math.cos(t)*3.4,2.1,Math.sin(t)*2.6);camera.lookAt(0,TOP,0)}
-  updateBalls(now);dynRes(dtMs);
-  if(composer&&cfg.fx)composer.render(dt);else renderer.render(scene,camera);
+  }else{const t=now/9000;camera.position.set(Math.cos(t)*3.4,2.1,Math.sin(t)*2.6);camera.lookAt(0,TOP,0);
+    // menu: só desenha o bar depois de tudo pronto, e a 30 quadros por segundo (o menu fica leve para digitar e clicar)
+    if(!assetsReady||document.hidden)return;if(now-(window.__menuR||0)<33)return;window.__menuR=now}
+  if(window.__noRender)return;
+  updateBalls(now);dynRes(dtMs);fxTick(now);dustTick(now);
+  if(composer&&cfg.fx&&inGame)composer.render(dt);else renderer.render(scene,camera);
   updateVM(Math.min(0.05,(now-(window.__lastVM||now))/1000));window.__lastVM=now;
   if((gun&&gun.visible)||(vm&&vm.visible)){renderer.autoClear=false;renderer.clearDepth();renderer.render(gunScene,gunCam);renderer.autoClear=true}
 }

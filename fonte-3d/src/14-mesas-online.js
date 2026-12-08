@@ -1,22 +1,7 @@
 /* ================= MESA DE DOMINÓ (abre o dominó online por cima do jogo) ================= */
 const DM={x:-2.7,z:2.3,h:0.76};
-{ const g=new THREE.Group();g.position.set(DM.x,0,DM.z);scene.add(g);const wood=mat(0x6a4024,0.7),dark=mat(0x2c1a0c,0.8),feltM=mat(0x1d6a43,0.95);
-  box(0.9,0.05,0.9,wood,0,DM.h-0.025,0,g);box(0.8,0.006,0.8,feltM,0,DM.h+0.003,0,g,false);
-  for(const [x,z] of [[-0.38,-0.38],[0.38,-0.38],[-0.38,0.38],[0.38,0.38]])box(0.05,DM.h-0.05,0.05,dark,x,(DM.h-0.05)/2,z,g);
-  // pedras espalhadas e uma "cobra" no meio
-  const tileM=mat(0xf3ecd8,0.45),pipM=new THREE.MeshBasicMaterial({color:0x111111});
-  const tile=(x,z,r,a,b)=>{const t=new THREE.Group();box(0.05,0.012,0.1,tileM,0,0,0,t,false);box(0.046,0.002,0.003,mat(0x8a7a60,0.6),0,0.007,0,t,false);
-    for(const [n,off] of [[a,-0.025],[b,0.025]])for(let k=0;k<n;k++){const d=new THREE.Mesh(new THREE.CircleGeometry(0.0045,8),pipM);d.rotation.x=-Math.PI/2;
-      const px=[[0,0],[-0.012,-0.012],[0.012,0.012],[-0.012,0.012],[0.012,-0.012],[-0.012,0],[0.012,0]][k%7];d.position.set(px[0],0.0065,off+px[1]*0.9);t.add(d)}
-    t.position.set(x,DM.h+0.012,z);t.rotation.y=r;g.add(t)};
-  [[0,0,0,6,6],[0,0.1,0,6,3],[0,-0.1,0,1,6],[0.1,0.15,1.57,3,5],[-0.1,-0.15,1.57,1,1]].forEach(a=>tile(...a));
-  for(let i=0;i<4;i++){const a=i*Math.PI/2;for(let k=0;k<4;k++)tile(Math.cos(a)*0.32+Math.sin(a)*(k-1.5)*0.06,Math.sin(a)*0.32-Math.cos(a)*(k-1.5)*0.06,a,(k*3+i)%7,(k+i*2)%7)}
-  // banquinhos
-  for(let i=0;i<4;i++){const a=i*Math.PI/2,s=new THREE.Group();s.position.set(Math.cos(a)*0.72,0,Math.sin(a)*0.72);g.add(s);cyl(0.17,0.17,0.05,mat(0x7a2a20,0.7),0,0.47,0,s);cyl(0.025,0.03,0.45,dark,0,0.225,0,s)}
-  collider(DM.x-0.47,DM.x+0.47,0,DM.h,DM.z-0.47,DM.z+0.47);
-}
 /* mesas de jogos online (abrem por cima do bar): dominó, truco e porrinha */
-const MESAS={poker:{x:CT.x,z:CT.z,h:CT.h,url:'poker.html',nome:'poker com os amigos',r:0},domino:{x:DM.x,z:DM.z,h:DM.h,url:'domino.html',nome:'dominó',r:1.35},truco:{x:-2.6,z:-1.35,h:0.76,url:'truco.html',nome:'truco',r:1.3},porrinha:{x:2.55,z:-1.75,h:1.0,url:'porrinha.html',nome:'porrinha',r:1.1}};
+const MESAS={}; // dominó, truco, porrinha e poker online (páginas 2D) saíram do bar
 let dmOn=false,dmKind='',dmCode='';const dmFrames={};
 function nearMesa(){let best=null,bd=9;for(const k in MESAS){const m=MESAS[k],d=Math.hypot(me.x-m.x,me.z-m.z);if(d<m.r&&d<bd){bd=d;best=k}}return best}
 function nearDM(){return nearMesa()==='domino'}
@@ -46,20 +31,6 @@ function renderTrucoPub(p){if(!p||p.kind!=='truco')return;const key=JSON.stringi
   (p.counts||[]).forEach((c,i)=>{const a=i*step*Math.PI/2+Math.PI/2;for(let j=0;j<c;j++){const s=(j-(c-1)/2)*0.05;trCard(null,Math.cos(a)*0.31-Math.sin(a)*s,Math.sin(a)*0.31+Math.cos(a)*s,-a+Math.PI/2,0.0005)}})}
 addEventListener('message',e=>{const d=e.data;if(d&&d.mesaClose&&dmOn&&Object.values(dmFrames).some(f=>f.contentWindow===e.source)){closeDomino(true);return}if(!d||!d.mesaPub)return;if(!Object.values(dmFrames).some(f=>f.contentWindow===e.source))return;
   const p=d.mesaPub;const before=trucoPubKey;renderTrucoPub(p);if(online&&trucoPubKey!==before)netSend({t:'mesaPub',p})});
-{ // mesa de truco (quadrada, pano vermelho, baralho) e mesinha alta da porrinha (palitos)
-  const T=MESAS.truco,g=new THREE.Group();g.position.set(T.x,0,T.z);scene.add(g);const wood=mat(0x5a3520,0.7),dark=mat(0x2a180c,0.8);
-  box(0.86,0.05,0.86,wood,0,T.h-0.025,0,g);box(0.76,0.006,0.76,mat(0x7a1f1a,0.95),0,T.h+0.003,0,g,false);
-  for(const [x,z] of [[-0.36,-0.36],[0.36,-0.36],[-0.36,0.36],[0.36,0.36]])box(0.05,T.h-0.05,0.05,dark,x,(T.h-0.05)/2,z,g);
-  const back=mat(0x8a2a22,0.6),face=mat(0xf5efe0,0.6);for(let k=0;k<10;k++)box(0.064,0.002,0.09,back,-0.05+k*0.0004,T.h+0.008+k*0.0022,0.02,g,false);
-  [[0.2,0.15,0.4],[-0.2,-0.12,-0.3],[0.05,-0.2,1.2]].forEach(([x,z,r])=>{const c=box(0.064,0.002,0.09,face,x,T.h+0.008,z,g,false);c.rotation.y=r;trucoDecor.push(c)});
-  trucoPubG.position.y=T.h+0.01;g.add(trucoPubG);
-  for(let i=0;i<4;i++){const a=i*Math.PI/2,st=new THREE.Group();st.position.set(Math.cos(a)*0.7,0,Math.sin(a)*0.7);g.add(st);cyl(0.17,0.17,0.05,mat(0x3a5a7a,0.7),0,0.47,0,st);cyl(0.025,0.03,0.45,dark,0,0.225,0,st)}
-  collider(T.x-0.45,T.x+0.45,0,T.h,T.z-0.45,T.z+0.45);
-  const P=MESAS.porrinha,q=new THREE.Group();q.position.set(P.x,0,P.z);scene.add(q);
-  cyl(0.36,0.36,0.04,wood,0,P.h-0.02,0,q);cyl(0.04,0.05,P.h-0.04,dark,0,(P.h-0.04)/2,0,q);cyl(0.22,0.24,0.03,dark,0,0.015,0,q);
-  const pal=mat(0xd9b27a,0.7);for(let k=0;k<9;k++){const s=cyl(0.003,0.003,0.07,pal,Math.cos(k*0.7)*0.15,P.h+0.004,Math.sin(k*0.7)*0.15,q,6);s.rotation.z=Math.PI/2;s.rotation.y=k*0.9}
-  collider(P.x-0.36,P.x+0.36,0,P.h,P.z-0.36,P.z+0.36);
-}
 
 let cardsOn=false,cardGame=localStorage.getItem('s3d_cardgame')==='bj'?'bj':'poker',pk=null,bj=null,pkNext=0,pkNextHand=0,pkAuto=true,bjNext=0,raiseTo=0,bjBet=null,turnBeeped=false;
 /* fichas: carteira única do bar (carteira.js), a mesma do truco, porrinha, dominó e poker online */
@@ -182,7 +153,7 @@ function cardsAction(a,val){if(!K)return;const now=performance.now();initAudio()
     if(a==='deal'){loan();if(!bjBet||bjBet>bank.v)bjBet=Math.min(bj.lastBet,bank.v);if(!bj.deal(bjBet,bank)){toast('Aposta inválida.');return}bjNext=now+800;onCardsChange();return}
     if(a==='hit')bj.hit();else if(a==='stand')bj.stand();else if(a==='double')bj.double();else if(a==='split')bj.split();else return;
     bjNext=now+800;onCardsChange()}}
-$('cards').addEventListener('click',e=>{if(e.target.closest('#cdOnline')){closeCards(false);openMesa('poker');return}const t=e.target.closest('[data-a],[data-g],#cdLeave');if(!t)return;
+$('cards').addEventListener('click',e=>{const t=e.target.closest('[data-a],[data-g],#cdLeave');if(!t)return;
   if(t.id==='cdLeave'){closeCards(true);return}if(t.dataset.g){switchGame(t.dataset.g);return}cardsAction(t.dataset.a,t.dataset.v)});
 $('cards').addEventListener('input',e=>{if(e.target.id==='cdRaise'){raiseTo=+e.target.value;$('cdRaiseV').textContent=raiseTo}});
 $('cards').addEventListener('change',e=>{if(e.target.id==='cdAuto')pkAuto=e.target.checked});

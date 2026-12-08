@@ -138,6 +138,8 @@ function sfx(type,v){
     case 'vidro':for(let i=0;i<5;i++){tone(t+i*0.03,0.15,3000+Math.random()*3000,2000,0.12,'triangle')}noise(t,0.4,'highpass',3000,0.7,0.25);break;
     case 'dardo':noise(t,0.35*k,'bandpass',2200,2,0.05);break;
     case 'queda':noise(t,0.6,'lowpass',300,0.7,0.25);tone(t,0.5,90,40,0.25);break;
+    case 'beber':noise(t,0.25,'lowpass',500,0.5,0.25);tone(t+0.25,0.15,300,200,0.08);break;
+    case 'lata':tone(t,0.5,2400,1800,0.08,'triangle');noise(t,0.6,'highpass',3000,0.8,0.12);tone(t+0.05,0.3,900,600,0.1,'square');break;
     case 'sino':for(let i=0;i<3;i++){tone(t+i*0.32,0.35,1320,1300,1.1,'triangle');tone(t+i*0.32,0.2,2650,2600,0.8)}break;
     case 'soco':noise(t,0.7*k+0.2,'lowpass',700,0.9,0.09);tone(t,0.35,160,70,0.09);break;
     case 'soco_forte':noise(t,1,'lowpass',550,0.8,0.16);tone(t,0.6,130,45,0.16);noise(t,0.3,'highpass',2500,0.6,0.05);break;

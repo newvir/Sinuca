@@ -61,16 +61,30 @@ html,body{height:100%;overflow:hidden;background:#0b0705;color:#eee;font-family:
 #bxHud .st i{background:#f1c40f}#bxHud .b .st i{margin-left:auto}
 #bxHud .kd{font-size:12px;color:#ffd27a;min-height:14px}
 #bxT{font-weight:800;color:#ffd27a;background:rgba(0,0,0,.6);padding:5px 12px;border-radius:8px;white-space:nowrap;font-size:14px}
-#bxMsg{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:900 clamp(30px,5vw,56px) Impact,Arial Black,sans-serif;color:#ffd27a;text-shadow:0 4px 0 #7a1d10,0 8px 18px #000;z-index:6;pointer-events:none;letter-spacing:2px;text-align:center;white-space:nowrap}
+#bxMsg{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:900 clamp(30px,5vw,56px) Impact,Arial Black,sans-serif;color:#ffd27a;text-shadow:0 4px 0 #7a1d10,0 8px 18px #000;z-index:6;pointer-events:none;letter-spacing:1px;text-align:center;width:92vw;line-height:1.1}
 #bxUp{position:fixed;left:50%;top:58%;transform:translateX(-50%);width:320px;z-index:6;text-align:center;color:#fff;font-weight:800;text-shadow:0 2px 4px #000}
 #bxUp div{height:16px;background:rgba(0,0,0,.6);border:1px solid #fff;border-radius:6px;overflow:hidden;margin-top:6px}#bxUp i{display:block;height:100%;background:#2ecc71}
 #bxHelp{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.6);color:#eee;padding:7px 14px;border-radius:10px;font:13px system-ui,Arial;pointer-events:none;max-width:88vw;text-align:center}
-body.atRing #hud,body.atRing #stats,body.atRing #fichasHud{visibility:hidden}
+body.atRing #hud,body.atRing #stats,body.atRing #fichasHud,body.atRing #hint,body.atRing #f1tip,body.atRing #logBox,body.atRing #ballNow,body.atRing #cdTurn{visibility:hidden}
 #bxMenu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;background:#151a22;border:2px solid #e9b84a;border-radius:16px;padding:18px 22px;width:min(520px,92vw);color:#eee;font:15px system-ui,Arial;box-shadow:0 20px 60px rgba(0,0,0,.7)}
 #bxMenu h3{margin:0 0 8px;color:#ffd27a;font-size:22px}#bxMenu p{margin:8px 0}#bxMenu .mute{color:#9aa3ad;font-size:13px}
 #bxMenu button{display:block;width:100%;margin:6px 0;padding:10px;border-radius:10px;border:1px solid #445;background:#232a36;color:#fff;font-weight:700;cursor:pointer;font-size:15px}
 #bxMenu button:hover{background:#2e3747}#bxMenu button.gold{background:linear-gradient(#f3c862,#d29a26);color:#2a1a04}
 #bxMenu .bxRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#bxMenu .bxRow button{margin:0}#bxMenu small{display:block;font-weight:400;color:#ffd27a;font-size:12px}
+
+/* bar: tontura, latinhas, jukebox, braço de ferro */
+#drunkHud{position:fixed;right:14px;top:132px;z-index:6;color:#ffd27a;font:700 12px system-ui,Arial;text-shadow:0 1px 3px #000;width:130px;pointer-events:none}
+#drunkHud div{height:7px;background:rgba(0,0,0,.55);border-radius:4px;overflow:hidden;margin-top:3px}#drunkHud i{display:block;height:100%;background:linear-gradient(90deg,#f1c40f,#e67e22,#c0392b)}
+#canHud{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.65);color:#ffd27a;font:800 16px system-ui,Arial;padding:6px 14px;border-radius:10px;pointer-events:none}
+#jbNow{position:fixed;left:14px;bottom:46px;z-index:6;background:rgba(0,0,0,.55);color:#f3e6c4;font:600 12px system-ui,Arial;padding:5px 10px;border-radius:8px;max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#awHud{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(620px,90vw);z-index:6;pointer-events:none;font-family:system-ui,Arial}
+#awHud .nm{display:flex;justify-content:space-between;color:#fff;font-weight:800;text-shadow:0 2px 4px #000}
+#awBar{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,#c0201a,#c0201a 50%,#1d4fd0 50%,#1d4fd0);border:2px solid rgba(255,255,255,.6);margin-top:4px}
+#awBar b{position:absolute;top:-6px;width:6px;height:26px;margin-left:-3px;background:#fff;border-radius:3px;box-shadow:0 0 8px #fff;transition:left .08s}
+#awMsg{text-align:center;font:900 46px Impact,Arial Black;color:#ffd27a;text-shadow:0 4px 0 #7a1d10,0 8px 18px #000;margin-top:14vh}
+#awRing{position:fixed;left:50%;top:62%;transform:translate(-50%,-50%);width:90px;height:90px;pointer-events:none}
+#awRingI{position:absolute;inset:0;border:6px solid #e9b84a;border-radius:50%;box-shadow:0 0 14px rgba(0,0,0,.6)}
+#awRing:after{content:'ESPAÇO';position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 14px system-ui;text-shadow:0 2px 4px #000}
 body.atMesa #hud,body.atMesa #stats,body.atMesa #fichasHud{visibility:hidden}
 #dmWrap{position:fixed;inset:0;z-index:9;overflow:hidden;background:linear-gradient(to top,rgba(0,0,0,.6),rgba(0,0,0,.1) 55%,rgba(0,0,0,0))}#dmWrap iframe{width:100%;height:100%;border:0;display:block}#dmClose{position:absolute;right:14px;top:12px;z-index:2;padding:4px 12px!important;background:#7a2a20;color:#fff;border:1px solid #c05a4a;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer}
 #wheel{position:fixed;left:50%;top:50%;width:380px;height:380px;margin:-190px 0 0 -190px;z-index:5;pointer-events:none}
@@ -172,6 +186,9 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
 <div id="bxMsg"></div><div id="bxUp" class="hidden">Aperte ESPAÇO rápido para levantar!<div><i></i></div></div>
 <div id="bxHelp" class="hidden">Clique esq.: jab · Clique dir.: direto · Q gancho · F uppercut · Shift+golpe: no corpo · R combo · Espaço: defesa · C esquiva (S+C para trás) · Z provoca · WASD anda · E desiste</div>
 <div id="bxMenu" class="hidden"></div>
+<div id="drunkHud" class="hidden">🍺 Tontura<div><i></i></div></div><div id="canHud" class="hidden"></div><div id="jbNow" class="hidden"></div>
+<div id="awHud" class="hidden"><div class="nm"><span id="awA"></span><span id="awB"></span></div><div id="awBar"><b></b></div><div id="awMsg"></div><div id="awRing" class="hidden"><div id="awRingI"></div></div></div>
+
 <div id="dmWrap" class="hidden"><div id="dmBox" style="position:absolute;inset:0"></div><button id="dmClose" type="button">Levantar (Esc)</button></div>
 <div id="wheel" class="hidden">
   <div class="opt" data-k="aplaudir" data-a="-90.0" style="left:147px;top:2px"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M344 8v64c0 13.3-10.7 24-24 24s-24-10.7-24-24V8c0-13.3 10.7-24 24-24s24 10.7 24 24m-124 2.7 32 48c7.4 11 4.4 25.9-6.7 33.3s-25.9 4.4-33.3-6.7l-32-48c-7.4-11-4.4-25.9 6.7-33.3s25.9-4.3 33.3 6.7M135 119c9.4-9.4 24.6-9.4 33.9 0l123.8 123.7c10.1 10.1 27.3 2.9 27.3-11.3V192c0-17.7 14.3-32 32-32s32 14.3 32 32v153.6c0 57.1-30 110-78.9 139.4-64 38.4-145.8 28.3-198.5-24.4L7 361c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l53 53c6.1 6.1 16 6.1 22.1 0s6.1-16 0-22.1l-93-93c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l93 93c6.1 6.1 16 6.1 22.1 0s6.1-16 0-22.1L55 185c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l117 117c6.1 6.1 16 6.1 22.1 0s6.1-16 0-22.1l-93-93c-9.4-9.4-9.4-24.6 0-33.9zm298.1 365.9c-24.2 14.5-50.9 22.1-77.7 23.1 48.1-39.6 76.6-99 76.6-162.4v-98.1c8.2-.1 16-6.4 16-16v-39.4c0-17.7 14.3-32 32-32s32 14.3 32 32v153.6c0 57.1-30 110-78.9 139.4zM453.3 4c11 7.4 14 22.3 6.7 33.3l-32 48c-7.4 11-22.3 14-33.3 6.7s-14-22.3-6.7-33.3l32-48c7.4-11 22.3-14 33.3-6.7"/></svg>Aplaudir</div>
@@ -205,8 +222,12 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     <li><kbd>F</kbd> pegar/soltar objeto · clique para arremessar (segure para mais força)</li>
     <li>Segure <kbd>X</kbd>: roda de ações (aplaudir, mão, beber, arremessar objeto)</li>
     <li><kbd>G</kbd> pegar/guardar dardos: vá até a linha no chão perto do alvo, segure o clique para força e solte. 3 dardos por rodada. Dá pra jogar enquanto os outros jogam sinuca.</li>
-    <li><b>Truco</b>: mesa de pano vermelho do lado esquerdo da sinuca. <b>Porrinha</b>: mesinha alta com palitos, perto dos dardos. Chegue perto e aperte <kbd>E</kbd>; quem está na mesma sala joga junto, e dá para completar com robôs.</li>
-    <li><b>Dominó</b>: mesinha verde com banquinhos, no canto perto dos sofás. Chegue perto e aperte <kbd>E</kbd>. Quem sentar na mesma sala joga junto (de 2 a 4, dá para completar com robôs). Para levantar, clique em "Levantar" no canto da tela.</li>
+    
+    
+    <li><b>Balcão</b>: chegue no balcão (ou no garçom, Seu Zé) e aperte <kbd>E</kbd> para pedir bebida com fichas. Bebida forte deixa tonto: a tela gira e o boneco anda torto; demais você apaga. Café e água ajudam.</li>
+    <li><b>Jukebox</b>: no canto do fundo, à esquerda. <kbd>E</kbd> abre: cole um link do YouTube e todo mundo da sala ouve. Dá para pôr na fila, pular, parar e baixar o volume só para você.</li>
+    <li><b>Tiro às latinhas</b>: pise no "ATIRE DAQUI" na frente da prateleira de latas e aperte <kbd>E</kbd>: o revólver vem no modo tiro, botão direito mira, clique atira, <kbd>C</kbd> recarrega. 30 segundos, 3 fichas por lata e +25 se derrubar todas.</li>
+    <li><b>Braço de ferro</b>: mesa alta com a placa. <kbd>E</kbd> para encarar um robô ou esperar um amigo. Aperte <kbd>Espaço</kbd> o mais rápido que puder; quando o anel fica verde vale o dobro.</li>
     <li><b>Ringue de boxe</b>: porta na parede esquerda do bar leva à academia. Chegue perto do ringue e aperte <kbd>E</kbd> para lutar contra um robô (fácil a impossível) ou esperar um amigo. Clique esquerdo: jab · direito: direto · <kbd>Q</kbd> gancho · <kbd>F</kbd> uppercut · <kbd>Shift</kbd>+golpe no corpo · <kbd>R</kbd> combo · <kbd>Espaço</kbd> defende · <kbd>C</kbd> esquiva · <kbd>Z</kbd> provoca. 3 rounds de 1 minuto; caiu, aperte Espaço rápido para levantar antes do 10. Três quedas é nocaute.</li>
     <li><b>Faca nos dedos</b>: mesinha com vela perto da parede direita. Chegue perto e aperte <kbd>E</kbd>. Aperte Espaço (ou clique) no ritmo, quando o anel branco encostar no amarelo. Fica cada vez mais rápido; errar é facada no dedo.</li>
     <li><b>Dardos</b>: quando o dardo chega perto do alvo, a câmera dá um zoom rápido para você ver onde ele cravou.</li>
@@ -252,7 +273,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
       <div><label>Bots no treino</label><select id="soloBots"><option value="0">Nenhum (treino livre)</option><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option><option value="4">4 bots</option><option value="5">5 bots</option></select></div>
       <div><label>Dificuldade dos bots</label><select id="soloBotLv"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option><option value="impossivel">Impossível</option></select></div>
     </div>
-    <label>Qualidade gráfica</label><select id="iQual"><option value="baixa">Baixa (PC fraco)</option><option value="media">Média</option><option value="alta">Alta</option></select>
+    <label>Qualidade gráfica</label><select id="iQual"><option value="baixa">Baixa (PC fraco)</option><option value="media">Média (bonita, recomendada)</option><option value="alta">Alta (máximo: PC forte)</option></select>
     <button class="btn d" id="bSolo"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240m-29.7 56C95.8 304 16 383.8 16 482.3c0 16.4 13.3 29.7 29.7 29.7h356.6c16.4 0 29.7-13.3 29.7-29.7 0-98.5-79.8-178.3-178.3-178.3z"/></svg> Treinar sozinho</button>
     <button class="btn d" id="bTest"><svg class="fa" viewBox="0 0 640 512" aria-hidden="true"><path d="M352 0c0-17.7-14.3-32-32-32s-32 14.3-32 32v64h-96c-53 0-96 43-96 96v224c0 53 43 96 96 96h256c53 0 96-43 96-96V160c0-53-43-96-96-96h-96zM160 368c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24M224 176a48 48 0 1 1 0 96 48 48 0 1 1 0-96m144 48a48 48 0 1 1 96 0 48 48 0 1 1-96 0m-304 0c0-17.7-14.3-32-32-32S0 206.3 0 224v96c0 17.7 14.3 32 32 32s32-14.3 32-32zm544-32c-17.7 0-32 14.3-32 32v96c0 17.7 14.3 32 32 32s32-14.3 32-32v-96c0-17.7-14.3-32-32-32"/></svg> Autoteste das regras</button>
     <div class="err" id="lobbyErr"></div>
@@ -292,7 +313,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     <label>Brilho</label><input type="range" id="cBright" min="0.5" max="2.5" step="0.05">
     <label>Sensibilidade do mouse</label><input type="range" id="cSens" min="0.3" max="2.5" step="0.05">
     <label>Volume</label><input type="range" id="cVol" min="0" max="1" step="0.05">
-    <label>Qualidade gráfica</label><select id="cQual"><option value="baixa">Baixa (PC fraco)</option><option value="media">Média</option><option value="alta">Alta</option></select>
+    <label>Qualidade gráfica</label><select id="cQual"><option value="baixa">Baixa (PC fraco)</option><option value="media">Média (bonita, recomendada)</option><option value="alta">Alta (máximo: PC forte)</option></select>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cStats"> Mostrar FPS e consumo de memória</label>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cMirror"> Espelho no bar (desligue se ficar pesado)</label>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cGuide"> Mostrar linha guia</label>
@@ -317,7 +338,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
 <div id="ff" class="hidden" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;border:2px solid #6a4a38;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.7)"><canvas id="ffCanvas" width="820" height="560" style="display:block;width:min(820px,96vw);height:auto;cursor:pointer"></canvas></div>
 <div id="cards" class="hidden">
   <div id="cdTurn" class="hidden">Sua vez na sinuca! Aperte <kbd>E</kbd> ou <kbd>Esc</kbd></div>
-  <div class="cdHead"><div class="cdTabs"><button data-g="poker">Poker</button><button data-g="bj">21</button><button id="cdOnline" type="button" title="Poker com quem está na sala">Poker com os amigos</button></div>
+  <div class="cdHead"><div class="cdTabs"><button data-g="poker">Poker</button><button data-g="bj">21</button></div>
     <div id="cdBank"></div><button id="cdLeave" class="cdBtn d">Levantar (Esc)</button></div>
   <div id="cdBody"></div><div id="cdLog"></div>
 </div>

@@ -17,7 +17,7 @@ function mergeStatic(obj){if(!BGU||!BGU.mergeGeometries)return;try{obj.updateMat
 let envRT=null,pmrem=null;
 function captureEnv(){try{
   if(!pmrem)pmrem=new THREE.PMREMGenerator(renderer);
-  const rt=new THREE.WebGLCubeRenderTarget(256,{type:THREE.HalfFloatType});
+  const rt=new THREE.WebGLCubeRenderTarget(Q.env||128,{type:THREE.HalfFloatType});
   const cc=new THREE.CubeCamera(0.05,30,rt);cc.position.set(0,TOP+0.45,0);scene.add(cc);
   const hid=[];for(const o of [myCue,guideLine,ghost,ghostBall,placeRing,fatGuide&&fatGuide.ln])if(o&&o.visible){o.visible=false;hid.push(o)}
   const sv=shades.map(o=>o.visible);for(const o of shades)o.visible=true;
@@ -26,20 +26,45 @@ function captureEnv(){try{
   if(envRT)envRT.dispose();envRT=env;scene.environment=env.texture;
   hid.forEach(o=>o.visible=true);shades.forEach((o,i)=>o.visible=sv[i]);
 }catch(e){console.warn('ambiente',e)}}
-setTimeout(()=>{if(!scene.environment)captureEnv()},7000);
-// pós-processamento (Alta): brilho leve só nas lâmpadas (bloom) e vinheta
-async function setupFX(){if(QUAL!=='alta'||composer)return;try{
+setTimeout(()=>{if(!scene.environment&&!warming){captureEnv();assetsReady=true}},25000);
+// pós-processamento: Média = brilho leve + cor de cinema + vinheta; Alta = isso + oclusão de ambiente (GTAO) + MSAA + granulado de filme
+let aoCam=null;
+async function setupFX(){if(!Q.fx||composer)return;try{
   const base='https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/'; /* não vem na pasta lib: carrega do CDN (se falhar, roda sem efeitos) */
-  const [EC,RP,UB,OP,SP]=await Promise.all(['EffectComposer','RenderPass','UnrealBloomPass','OutputPass','ShaderPass'].map(n=>import(base+n+'.js')));
-  const rt=new THREE.WebGLRenderTarget(window.innerWidth,window.innerHeight,{type:THREE.HalfFloatType,samples:4});
+  const names=['EffectComposer','RenderPass','UnrealBloomPass','OutputPass','ShaderPass'].concat(Q.fx>1?['GTAOPass']:[]);
+  const M=await Promise.all(names.map(n=>import(base+n+'.js')));const [EC,RP,UB,OP,SP]=M;
+  const rt=new THREE.WebGLRenderTarget(window.innerWidth,window.innerHeight,{type:THREE.HalfFloatType,samples:Q.fx>1?4:2});
   const c=new EC.EffectComposer(renderer,rt);c.addPass(new RP.RenderPass(scene,camera));
-  /* sem GTAO: desenhava retângulos onde ficam os nomes dos jogadores */
-  c.addPass(new UB.UnrealBloomPass(new THREE.Vector2(window.innerWidth,window.innerHeight),0.12,0.3,0.98));
-  c.addPass(new SP.ShaderPass({uniforms:{tDiffuse:{value:null},amount:{value:0.3}},
+  if(Q.fx>1){try{aoCam=camera.clone();aoCam.layers.set(0); // a oclusão não vê os nomes nem os feixes (eram eles que viravam retângulos)
+      const G=M[5];const ao=new G.GTAOPass(scene,aoCam,window.innerWidth,window.innerHeight);ao.output=G.GTAOPass.OUTPUT.Default;ao.blendIntensity=0.85;
+      ao.updateGtaoMaterial({radius:0.35,distanceExponent:1.4,thickness:1.2,scale:1.0,samples:16,distanceFallOff:1,screenSpaceRadius:false});ao.updatePdMaterial({lumaPhi:10,depthPhi:2,normalPhi:3,radius:6,rings:2,samples:16});c.addPass(ao)}catch(e){console.warn('GTAO',e);aoCam=null}}
+  c.addPass(new UB.UnrealBloomPass(new THREE.Vector2(window.innerWidth/2,window.innerHeight/2),Q.fx>1?0.16:0.1,0.35,0.96));
+  c.addPass(new SP.ShaderPass({uniforms:{tDiffuse:{value:null},amount:{value:0.32},grain:{value:Q.fx>1?0.035:0.0},time:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
-    fragmentShader:'uniform sampler2D tDiffuse;uniform float amount;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);c.rgb*=1.0-amount*smoothstep(0.35,0.85,distance(vUv,vec2(0.5)));gl_FragColor=c;}'}));
+    fragmentShader:`uniform sampler2D tDiffuse;uniform float amount,grain,time;varying vec2 vUv;
+      float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+time)*43758.5453);}
+      void main(){vec2 d=vUv-0.5;float ca=0.0012*length(d)*2.0;vec4 c=texture2D(tDiffuse,vUv);c.r=texture2D(tDiffuse,vUv+d*ca).r;c.b=texture2D(tDiffuse,vUv-d*ca).b;
+        vec3 x=c.rgb;x=mix(x,x*vec3(1.05,1.0,0.92),0.6);float l=dot(x,vec3(0.299,0.587,0.114));x=mix(vec3(l),x,1.08);x=x*x*(3.0-2.0*x)*0.35+x*0.65;
+        x*=1.0-amount*smoothstep(0.35,0.85,length(d)*1.2);x+=(h(vUv*vec2(1920.,1080.))-0.5)*grain;gl_FragColor=vec4(x,c.a);}`}));
+  c.passes[c.passes.length-1].uniforms&&(window.__gradePass=c.passes[c.passes.length-1]);
   c.addPass(new OP.OutputPass());c.setPixelRatio(renderer.getPixelRatio());c.setSize(window.innerWidth,window.innerHeight);composer=c;
 }catch(e){console.warn('pós-processamento indisponível',e);composer=null}}
+function fxTick(now){if(aoCam){aoCam.position.copy(camera.position);aoCam.quaternion.copy(camera.quaternion);aoCam.fov=camera.fov;aoCam.aspect=camera.aspect;aoCam.near=camera.near;aoCam.far=camera.far;aoCam.updateProjectionMatrix();aoCam.updateMatrixWorld()}
+  if(window.__gradePass)window.__gradePass.uniforms.time.value=(now%10000)/1000}
+/* feixes de luz e poeira no ar (Média e Alta) */
+const beams=[];
+function lightBeam(x,yTop,z,rTop,rBot,h,col,op,parent){const tex=canvasTex(8,128,(g,w,hh)=>{const gr=g.createLinearGradient(0,0,0,hh);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,hh)});
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(rTop,rBot,h,32,1,true),new THREE.MeshBasicMaterial({color:col,map:tex,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+  m.position.set(x,yTop-h/2,z);m.layers.set(1);m.renderOrder=5;(parent||scene).add(m);beams.push(m);return m}
+let dust=null;
+function makeDust(){const n=Q.fx>1?900:Q.fx?450:160,pos=new Float32Array(n*3),zone=[[0,0,1.5,1.0],[-8.9,0,2.0,1.6]];
+  for(let i=0;i<n;i++){const z=zone[i%2];pos[i*3]=z[0]+(Math.random()-.5)*z[2]*2;pos[i*3+1]=0.9+Math.random()*1.9;pos[i*3+2]=z[1]+(Math.random()-.5)*z[3]*2}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const t=canvasTex(32,32,(c,w,h)=>{const gr=c.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(255,240,210,1)');gr.addColorStop(1,'rgba(255,240,210,0)');c.fillStyle=gr;c.fillRect(0,0,w,h)});
+  dust=new THREE.Points(g,new THREE.PointsMaterial({size:0.012,map:t,transparent:true,opacity:0.55,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true,fog:false}));dust.layers.set(1);scene.add(dust);dust.userData.base=pos.slice()}
+function dustTick(now){if(!dust)return;const p=dust.geometry.attributes.position,b=dust.userData.base,t=now/1000;for(let i=0;i<p.count;i+=1){p.array[i*3]=b[i*3]+Math.sin(t*0.13+i)*0.05;p.array[i*3+1]=b[i*3+1]+Math.sin(t*0.09+i*1.7)*0.06;p.array[i*3+2]=b[i*3+2]+Math.cos(t*0.11+i)*0.05}p.needsUpdate=true}
+for(const lx of [-0.62,0.62])lightBeam(lx,TOP+1.24,0,0.1,0.62,1.2,0xffe2b8,Q.fx>1?0.09:Q.fx?0.07:0.06);
+makeDust();
 setupFX();
 // resolução dinâmica: se o FPS cair, reduz a resolução interna (e volta quando der)
 const dyn={pr:Q.pr,frames:0,acc:0,t0:performance.now(),good:0,lastDrop:0};
@@ -52,8 +77,18 @@ function dynRes(dtMs){if(document.hidden)return;dyn.frames++;dyn.acc+=dtMs;if(dy
 /* ================= MODELOS 3D (mesa, taco, revólver) ================= */
 const LM=new THREE.LoadingManager();
 LM.onProgress=(url,done,total)=>{const el=$('loadBar');if(!el)return;el.classList.remove('hidden');el.querySelector('i').style.width=Math.round(done/total*100)+'%';$('loadTxt').textContent='Carregando o bar: '+done+'/'+total};
-LM.onLoad=()=>{const el=$('loadBar');if(el)el.classList.add('hidden');$('loadTxt').textContent='';setTimeout(captureEnv,200);setTimeout(warmShaders,600)};
-function warmShaders(){try{const cam=camera.clone();cam.layers.enableAll();renderer.compile(scene,cam);if(gunScene)renderer.compile(gunScene,gunCam)}catch(e){}}
+/* primeira carga sem travar o menu: enquanto carrega, o fundo 3D não é desenhado; no fim os shaders são compilados
+   em segundo plano (compileAsync), as texturas sobem para a placa aos poucos e só então o bar aparece atrás do menu */
+let assetsReady=false,warming=false;
+LM.onLoad=()=>{if(warming||assetsReady)return;warming=true;$('loadTxt').textContent='Preparando o bar...';warmUp().finally(()=>{assetsReady=true;warming=false;const el=$('loadBar');if(el)el.classList.add('hidden');$('loadTxt').textContent=''})};
+const idle=ms=>new Promise(r=>(window.requestIdleCallback?requestIdleCallback(()=>r(),{timeout:ms}):setTimeout(r,ms)));
+async function warmUp(){
+  try{const tex=new Set();scene.traverse(o=>{const m=o.material;if(!m)return;for(const mm of Array.isArray(m)?m:[m])for(const k of ['map','normalMap','roughnessMap','emissiveMap','alphaMap'])if(mm[k])tex.add(mm[k])});
+    let n=0;for(const t of tex){try{renderer.initTexture(t)}catch(e){}if(++n%4===0)await idle(60)}}catch(e){}
+  await warmShaders();await idle(120);captureEnv();await idle(120)}
+async function warmShaders(){try{const cam=camera.clone();cam.layers.enableAll();
+  if(renderer.compileAsync){await renderer.compileAsync(scene,cam);if(gunScene)await renderer.compileAsync(gunScene,gunCam)}
+  else{renderer.compile(scene,cam);if(gunScene)renderer.compile(gunScene,gunCam)}}catch(e){}}
 const gltfLoader=new GLTFLoader(LM);
 const procTable=[...tableGroup.children];
 gltfLoader.load('modelos/mesa.glb',g=>{

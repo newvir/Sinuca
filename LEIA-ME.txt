@@ -163,6 +163,19 @@ RINGUE DE BOXE (dezembro)
   3 rounds de 1 minuto; sem nocaute ganha quem bateu mais.
 - Fichas: vencer o robô dá 40/80/160/320 (conforme o nível), vencer um amigo dá 150, perder custa 40.
 - Animações: as do Mixamo que o Derivan mandou, adaptadas para o CJ (modelos/anims.json).
-- Modelo do ringue: "Boxe Ring" por ARTEL_3D (https://sketchfab.com/artel_3D), licença CC-BY 4.0,
-  https://sketchfab.com/3d-models/boxe-ring-d8d753c88aa9474490da32ec2509b758 — reduzido de 500 mil para 71 mil
-  triângulos e com as cores passadas para os vértices (modelos/ringue.glb).
+- Ringue: feito no próprio código (lona com logo, saia azul "RINGUE DO BAR", postes e cordas vermelha/branca/azul).
+
+MUDANÇA (dezembro): o bar ficou só com os jogos 3D: sinuca, poker/21 da mesa redonda, dardos, faca nos dedos
+e o ringue de boxe. Dominó, truco, porrinha e o poker online (páginas 2D) foram tirados; as seções sobre eles
+acima ficaram só como histórico. O index.html (sinuca 2D) continua porque é a página inicial do site e a opção do celular.
+
+NOVIDADES NO BAR (dezembro)
+- Balcão com o garçom Seu Zé: E no balcão para pedir cerveja, caipirinha, cachaça, refri, café ou água com fichas.
+  Bebida forte deixa tonto (tela gira, fica embaçada, o boneco anda torto); passou de 100% você apaga. Café e água ajudam.
+- Jukebox no canto do fundo à esquerda: cole um link do YouTube; todo mundo da sala ouve a mesma música (fila, pular,
+  parar, volume só seu). Funciona sem servidor: usa o player do próprio YouTube. Vídeo que o dono bloqueou fora do YouTube é pulado.
+- Tiro às latinhas: pise no "ATIRE DAQUI" (perto do espelho) e aperte E. 30 segundos, 8 latas, 3 fichas por lata, +25 se derrubar todas.
+- Braço de ferro: mesa alta com placa (onde era o dominó). Contra robô (fácil a impossível) ou amigo. Espaço rápido; no anel verde vale o dobro.
+- Gráficos: Baixa ganhou sombras simples, feixes de luz e poeira; Média ganhou sombras 2048, MSAA, brilho e cor de cinema;
+  Alta: resolução acima da tela, sombras 4096 (também no ringue), oclusão de ambiente (GTAO), granulado de filme e reflexo do ambiente em 512.
+- Primeira carga: o bar só aparece atrás do menu quando está pronto, sem travar.

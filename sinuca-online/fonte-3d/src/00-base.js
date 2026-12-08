@@ -25,11 +25,16 @@ let cueTpl=null; // modelo do taco (carregado depois)
 /* ================= RENDER BASE ================= */
 const canvas=$('c3d');
 const QUAL=localStorage.getItem('s3d_qual')||'media';
-const Q={baixa:{pr:Math.min(window.devicePixelRatio||1,1),aa:false,shadow:0,seg:[16,12],points:1},media:{pr:1,aa:false,shadow:1024,seg:[24,16],points:2},alta:{pr:Math.min(window.devicePixelRatio||1,1.5),aa:true,shadow:2048,seg:[32,20],points:3}}[QUAL]||{pr:1,aa:false,shadow:1024,seg:[24,16],points:2};
+const DPR=window.devicePixelRatio||1;
+/* Baixa: leve. Média: sombras melhores, brilho e cor de cinema. Alta: tudo no máximo (sombra 4096, resolução acima da tela,
+   oclusão de ambiente, feixes de luz com poeira, mais luzes com sombra, reflexo do ambiente em 512) */
+const Q={baixa:{pr:Math.min(DPR,1),aa:false,shadow:512,seg:[20,14],points:2,env:128,fx:0},
+  media:{pr:Math.min(DPR,1.25),aa:true,shadow:2048,seg:[32,20],points:3,env:256,fx:1},
+  alta:{pr:Math.min(Math.max(DPR,1.35),2),aa:true,shadow:4096,seg:[48,32],points:4,env:512,fx:2}}[QUAL]||{pr:1,aa:false,shadow:1024,seg:[24,16],points:2,env:256,fx:1};
 const renderer=new THREE.WebGLRenderer({canvas,antialias:Q.aa,powerPreference:'high-performance'});
 renderer.setPixelRatio(Q.pr);
 renderer.setSize(window.innerWidth,window.innerHeight);
-renderer.shadowMap.enabled=Q.shadow>0;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=Q.shadow>0;renderer.shadowMap.type=Q.fx?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 const cfg={mirror:localStorage.getItem('s3d_mirror')!=null?localStorage.getItem('s3d_mirror')==='1':QUAL!=='baixa',bright:+(localStorage.getItem('s3d_bright')||1),sens:+(localStorage.getItem('s3d_sens')||1),vol:+(localStorage.getItem('s3d_vol')||0.8),guide:localStorage.getItem('s3d_guide')!=='0'};
 renderer.toneMappingExposure=cfg.bright;
@@ -37,7 +42,7 @@ cfg.fx=localStorage.getItem('s3d_fx')!=='0';
 const MAXANI=Math.max(1,+renderer.capabilities.getMaxAnisotropy()||1),ANI=QUAL==='alta'?Math.min(16,MAXANI):QUAL==='baixa'?Math.min(2,MAXANI):Math.min(8,MAXANI);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b0705);scene.fog=new THREE.Fog(0x0b0705,8,19);
 const camera=new THREE.PerspectiveCamera(70,window.innerWidth/window.innerHeight,0.02,60);
-camera.position.set(0,EYE,3);
+camera.position.set(0,EYE,3);camera.layers.enable(1); // camada 1: nomes, feixes de luz e poeira (fora da oclusão de ambiente)
 window.addEventListener('resize',()=>{renderer.setSize(window.innerWidth,window.innerHeight);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
   if(composer)composer.setSize(window.innerWidth,window.innerHeight);if(fatGuide)fatGuide.mt.resolution.set(window.innerWidth,window.innerHeight)});
 let composer=null,fatGuide=null; // pós-processamento (só no Alta) e linha guia grossa: carregados depois
@@ -55,7 +60,7 @@ scene.add(new THREE.HemisphereLight(0xd0a080,0x2a1408,0.45));
 const lamps=[],shades=[];
 for(const lx of [-0.62,0.62]){
   const sp=new THREE.SpotLight(0xffe2b8,10,6,0.95,0.6,1.6);sp.position.set(lx,TOP+1.25,0);sp.target.position.set(lx,TOP,0);
-  sp.castShadow=Q.shadow>0;sp.shadow.mapSize.set(Q.shadow||512,Q.shadow||512);sp.shadow.bias=-0.0005;sp.shadow.camera.near=0.2;sp.shadow.camera.far=4;
+  sp.castShadow=Q.shadow>0;sp.shadow.mapSize.set(Q.shadow||512,Q.shadow||512);sp.shadow.bias=-0.0005;sp.shadow.radius=Q.fx>1?3:2;sp.shadow.normalBias=0.01;sp.shadow.camera.near=0.2;sp.shadow.camera.far=4;
   scene.add(sp,sp.target);lamps.push(sp);
   const shade=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.32,0.2,24,1,true),mat(0x1d3a24,0.5,{side:THREE.DoubleSide}));shade.position.set(lx,TOP+1.32,0);scene.add(shade);shades.push(shade);
   const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.05,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(0xfff1cc).multiplyScalar(6)}));bulb.position.set(lx,TOP+1.27,0);scene.add(bulb);shades.push(bulb);

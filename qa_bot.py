@@ -269,8 +269,11 @@ def t3_bots(br):
 def t3_boxe(br):
     section('3D: academia e ringue de boxe')
     ctx, pg, errs = start3d(br); pg.wait_for_timeout(3000)
-    ev(pg, 'window.__g.setView(-4.4,0.9,1.5708,0)'); pg.keyboard.down('KeyW'); pg.wait_for_timeout(3500); pg.keyboard.up('KeyW')
-    x = ev(pg, 'window.__g.bx.pos()')[0]
+    ev(pg, 'window.__g.setView(-4.4,0.9,1.5708,0)'); pg.keyboard.down('KeyW')
+    for i in range(40):
+        pg.wait_for_timeout(250)
+        if ev(pg, 'window.__g.bx.pos()')[0] < -6.0: break
+    pg.keyboard.up('KeyW'); x = ev(pg, 'window.__g.bx.pos()')[0]
     check('passa pela porta para a academia', x < -5.65, x, pg)
     ev(pg, 'window.__g.setView(-4.4,-0.2,1.5708,0)'); pg.keyboard.down('KeyW'); pg.wait_for_timeout(1500); pg.keyboard.up('KeyW')
     x = ev(pg, 'window.__g.bx.pos()')[0]

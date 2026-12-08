@@ -15,10 +15,11 @@ window.addEventListener('keydown',e=>{
     if(e.code==='Escape'||(e.code==='KeyE'&&!inp)){e.preventDefault();closeCards(true)}else if(e.code==='KeyT'&&!inp){e.preventDefault();openChat()}else if(e.code==='F1'){e.preventDefault();toggleHelp()}return}
   if(!inGame||e.target.tagName==='INPUT')return;
   if(mode==='ring'){if(['Space','Tab','KeyQ','KeyF','KeyR','KeyC','KeyZ'].includes(e.code))e.preventDefault();bxKey(e,true);return}
+  if(mode==='arm'){awKey(e);return}
   if(e.code==='F1'){e.preventDefault();toggleHelp();return}
   if(e.code==='Tab'){e.preventDefault();topView=true;return}
   keys[e.code]=true;
-  if(e.code==='KeyE'&&!e.repeat&&me.ko<=0&&mode==='walk'&&nearRing()){bxMenu();return}
+  if(e.code==='KeyE'&&!e.repeat&&me.ko<=0&&mode==='walk'){const h=barE();if(h){h();return}}
   if(e.code==='KeyE'&&!e.repeat&&me.ko<=0){if(mode==='stance'||mode==='place'){mode='walk';camTrans=0.3}else if(mode==='walk'&&nearMesa())openMesa(nearMesa());else if(mode==='walk'&&nearCards())openCards();else if(mode==='walk'&&nearFF())openFF();else if(myTurnReady()){dartMode=false;myGun.has=false;autoStance()}}
   if(e.code==='KeyF'&&!e.repeat&&mode==='walk'&&!dartMode)tryGrab();
   if(e.code==='KeyG'&&!e.repeat&&mode==='walk'){dartMode=!dartMode;if(dartMode)myGun.has=false;if(dartMode&&me.held)dropHeld();toast(dartMode?'Dardos na mão. Vá até a linha no chão perto do alvo.':'Dardos guardados.')}
@@ -46,6 +47,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('mousedown',e=>{
   if(!inGame||document.pointerLockElement!==canvas)return;initAudio();
   if(mode==='ring'){bxMouse(e.button,true,e.shiftKey);return}
+  if(mode==='arm')return;
   if(e.button===2){if(mode==='walk'&&myGun.has){myGun.aim=true;return}lookHeld=true;return}
   if(e.button!==0)return;mouseL=true;
   if(mode==='stance'){locked=true;pull=0;maxPull=0;strokeHist.length=0;return}
@@ -90,9 +92,10 @@ let lastPlace=0;function sendPlaceThrottled(){const t=performance.now();if(t-las
 function movePlayer(dt){
   if(me.stun>0)me.stun-=dt;me.shake=Math.max(0,me.shake-dt*1.5);me.ko=me.koUntil?Math.max(0,(me.koUntil-performance.now())/1000):0;
   if(flashT>0){flashT-=dt;gunLight.position.copy(camera.position);gunLight.intensity=flashT>0?40:0}
-  if(mode==='ring'){me.vx=me.vz=0;return 0}
+  if(mode==='ring'||mode==='arm'){me.vx=me.vz=0;return 0}
   let ix=0,iz=0;const px0=me.x;
   if(mode==='walk'&&me.stun<=0.3&&!chatOpen&&!cardsOn&&!ffOn&&!dmOn&&!(me.ko>0)){if(keys.KeyW)iz-=1;if(keys.KeyS)iz+=1;if(keys.KeyA)ix-=1;if(keys.KeyD)ix+=1}
+  [ix,iz]=drunkInput(ix,iz);
   const sp=(keys.ShiftLeft||keys.ShiftRight)?3.8:2.1;const l=Math.hypot(ix,iz)||1;ix/=l;iz/=l;
   const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw);
   const tx=(ix*cy+iz*sy)*sp*(ix||iz?1:0),tz=(-ix*sy+iz*cy)*sp*(ix||iz?1:0);
@@ -127,6 +130,7 @@ function updateCamera(dt,speed){
   else if(ffOn&&!(me.ko>0)){camTarget.position.set(FF.x,1.45,FF.z+0.55);camTarget.lookAt(FF.x,FF.h,FF.z)}
   else if(typeof dartCam!=='undefined'&&dartCamTick(performance.now())){const d=dartCam.d;camTarget.position.set(BOARD.x+(d.p.x-BOARD.x)*0.3+0.12,BOARD.y+0.04,BOARD.z+0.78);camTarget.lookAt(BOARD.x+(d.p.x-BOARD.x)*0.5,BOARD.y+(d.p.y-BOARD.y)*0.5,BOARD.z)}
   else if(mode==='ring'&&bxCam(camTarget)){}
+  else if(mode==='arm'&&awCam(camTarget)){}
   else if(thirdOn()||me.ko>0){const f={x:-Math.sin(me.yaw),z:-Math.cos(me.yaw)},av=avatars[myId];
     const front=!thirdPerson&&((av&&av.emoteT>0)||(myGun.has&&myGun.self));
     if(front){const a=myGun.self?0.7:0.25,fx=f.x*Math.cos(a)-f.z*Math.sin(a),fz=f.x*Math.sin(a)+f.z*Math.cos(a);

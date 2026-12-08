@@ -76,7 +76,7 @@ function migrateHost(old){
   else{if(NETKIND==='bc'){migrating=false;return}
     online=false;setTimeout(()=>rejoinPeer(0),2000)}
 }
-function onLeave(id){try{bxOnLeave(id)}catch(e){}
+function onLeave(id){try{bxOnLeave(id)}catch(e){}try{awNet({t:'awLeave',id})}catch(e){}
   if(!isHost)return;
   if(!inGame){lobbyPlayers=lobbyPlayers.filter(p=>p.id!==id);relay({t:'lobby',players:lobbyPlayers,settings,code:roomCode});renderRoom();return}
   if(S&&S.players[id]&&!S.players[id].left){const was=S.turn===id;C.setState(S);
@@ -100,6 +100,7 @@ function onNet(m,fromConn,noRelay){
     case 'sync':applySync(m.S);break;
     case 'mesaPub':renderTrucoPub(m.p);break;
     case 'bxRing':case 'bxF':case 'bxAtk':case 'bxRes':case 'bxJoin':case 'bxLeave':bxNet(m);break;
+    case 'awS':case 'awJoin':case 'awPush':case 'awLeave':case 'jb':case 'jbReq':case 'can':case 'canReset':barNet(m);break;
     case 'pose':{if(!S||!S.players[m.from])return;const av=ensureAvatar(m.from);
       if((m.cards||'')!==(av.cards||'')){av.cards=m.cards||'';drawLabel(av,S.players[m.from],av.cards?(av.cards==='poker'?'jogando poker':av.cards==='ff'?'faca nos dedos':av.cards==='dm'?'jogando dominó':av.cards==='truco'?'jogando truco':av.cards==='porrinha'?'jogando porrinha':'jogando 21'):undefined)}
       av.tx=m.x;av.tz=m.z;av.tyaw=m.yaw;av.pitch=m.pitch;av.mode=m.mode;av.aim=m.aim;av.pull=m.pull;av.darts=!!m.darts;av.gun=m.gun||'';if(m.ko>0&&!(av.ko>0)){av.ko=m.ko;av.koUntil=performance.now()+m.ko*1000}break}

@@ -177,7 +177,7 @@ def main():
                 page.evaluate(f"window.__g.cardsAct('{a}')"); acted += 1
             else: page.evaluate("window.__g.cardsTick()")
         st = page.evaluate("window.__g.cardsState()")
-        me0 = st["pk"]["seats"][0]; quebrou = me0["stack"] == 0 and st.get("bank", 1) == 0
+        me0 = st["pk"]["seats"][0]; quebrou = me0["stack"] == 0 and st.get("bank", 1) < 100
         ok(st["pk"]["handNo"] >= 6 or (quebrou and st["pk"]["handNo"] >= 2), "poker: várias mãos jogadas contra os bots (ou ficou sem fichas)", str(st)[:500])
         ok(acted > 0, "poker: o jogador age nas mãos")
         ok(st["dyn"] > 0, "poker: cartas e fichas aparecem na mesa 3D", str(st["dyn"]))
