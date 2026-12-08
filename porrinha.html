@@ -93,7 +93,7 @@ function render(v,send,u){const g=v.game,esc=u.esc,me=g.me;
   const a=document.getElementById('again'),l=document.getElementById('lob');if(a)a.onclick=u.again;if(l)l.onclick=u.lobby;
   const lg=app.querySelector('.log');if(lg)lg.scrollTop=lg.scrollHeight}
 setInterval(()=>{const M=window.__mesa;if(!M)return;const g=M.H.g;if(g&&g.phase==='reveal'&&!g.over&&Date.now()>=g.nextAt){newRound(g);M.send({t:'act',m:{t:'noop'}})}},500);
-Mesa({title:'Porrinha',subtitle:'O palitinho de boteco: esconda, chute o total e se livre dos palitos.',prefix:'porrinha-boteco-br-',min:2,max:6,
+Mesa({autoSeats:3,title:'Porrinha',subtitle:'O palitinho de boteco: esconda, chute o total e se livre dos palitos.',prefix:'porrinha-boteco-br-',min:2,max:6,
   botNames:['Seu Bené','Tonhão','Zé Mané','Dona Neném','Pirulito'],botDelay:900,settings:{palitos:3},
   settingsHTML:s=>`<label>Palitos por pessoa<select data-set="palitos">${[2,3,4].map(n=>`<option value="${n}" ${+s.palitos===n?'selected':''}>${n}</option>`).join('')}</select></label>`,
   newGame,view,act:(g,i,m)=>m.t==='noop'?true:act(g,i,m),bot,render,

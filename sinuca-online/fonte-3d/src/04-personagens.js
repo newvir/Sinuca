@@ -26,6 +26,15 @@ function lowerArms(root){
     b.quaternion.copy(pq.invert().multiply(rot.multiply(wq)));b.updateMatrixWorld(true);
   }
 }
+/* pinta só a camisa (pixels claros e sem cor) com a cor do jogador; pele e resto da textura ficam iguais */
+const shirtCache={};
+function shirtTex(map,color){const img=map&&map.image;if(!img||!img.width)return null;const key=(map.uuid||'')+'_'+color;if(shirtCache[key])return shirtCache[key];
+  try{const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const x=cv.getContext('2d');x.drawImage(img,0,0);
+    const d=x.getImageData(0,0,cv.width,cv.height),a=d.data,c=new THREE.Color(color),cr=c.r*255,cg=c.g*255,cb=c.b*255;
+    for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+      if(mx>120&&mx-mn<28){const k=mx/255;a[i]=cr*k*0.95+20*k;a[i+1]=cg*k*0.95+20*k;a[i+2]=cb*k*0.95+20*k}}
+    x.putImageData(d,0,0);const t=new THREE.CanvasTexture(cv);t.colorSpace=map.colorSpace;t.flipY=map.flipY;t.wrapS=map.wrapS;t.wrapT=map.wrapT;t.anisotropy=map.anisotropy;
+    return shirtCache[key]=t}catch(e){return null}}
 function prepareModel(root,sk){
   root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.frustumCulled=false;
     const mats=Array.isArray(o.material)?o.material:[o.material];
@@ -194,7 +203,7 @@ function gunIK(av,mc,m){ // revólver apontado à frente, na altura dos olhos, c
 const SK_CHAINS=[['upperarmL','forearmL'],['forearmL','handL'],['upperarmR','forearmR'],['forearmR','handR'],['thighL','shinL'],['shinL','footL'],['thighR','shinR'],['shinR','footR']];
 function buildSkinned(tpl,color,norm){
   const m=SkeletonUtils.clone(tpl);m.position.set(0,0,0);m.rotation.set(0,0,0);m.updateMatrixWorld(true);
-  if(norm){const bx=new THREE.Box3().setFromObject(m,true),sz=bx.getSize(new THREE.Vector3());if(sz.y>0){m.scale.setScalar(norm/sz.y);m.updateMatrixWorld(true);bx.setFromObject(m,true);m.position.y=-bx.min.y;m.updateMatrixWorld(true)}}const B={};m.traverse(o=>{if(o.isBone)B[o.name]=o;if(o.isMesh){o.castShadow=Q.shadow>0;o.frustumCulled=false;if(color&&/body.?upper|shirt|camisa/i.test((o.name||'')+' '+(o.material&&o.material.name||''))){o.material=o.material.clone();o.material.color=new THREE.Color(0xffffff).lerp(new THREE.Color(color),0.8)}}});
+  if(norm){const bx=new THREE.Box3().setFromObject(m,true),sz=bx.getSize(new THREE.Vector3());if(sz.y>0){m.scale.setScalar(norm/sz.y);m.updateMatrixWorld(true);bx.setFromObject(m,true);m.position.y=-bx.min.y;m.updateMatrixWorld(true)}}const B={};m.traverse(o=>{if(o.isBone)B[o.name]=o;if(o.isMesh){o.castShadow=Q.shadow>0;o.frustumCulled=false;if(color&&/body.?upper|shirt|camisa/i.test((o.name||'')+' '+(o.material&&o.material.name||''))){const t=shirtTex(o.material.map,color);if(t){o.material=o.material.clone();o.material.map=t}}}});
   const pos=n=>B[n].getWorldPosition(new THREE.Vector3());const rest={};for(const [a,b] of SK_CHAINS)if(B[a]&&B[b])rest[a]=pos(b).sub(pos(a)).normalize();
   const mc=ANIMS?mcMap(m):null;let hand=B.handR||m,handL=B.handL||m,fdir=rest.forearmR||new THREE.Vector3(0,0,1);
   {const mm=mc||mcMap(m);if(mm&&mm.slot.handN){hand=mm.slot.handN;handL=mm.slot.handP||handL;fdir=mm.rest.forearmN||fdir}}

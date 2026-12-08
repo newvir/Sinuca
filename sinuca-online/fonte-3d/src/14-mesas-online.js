@@ -24,10 +24,10 @@ function openMesa(kind){if(dmOn||!inGame||!MESAS[kind])return;const M=MESAS[kind
   me.x=M.x;me.z=M.z+0.72;me.vx=me.vz=0;me.yaw=0;me.pitch=-0.7;camTrans=0.4;mode='walk';document.exitPointerLock&&document.exitPointerLock();
   if(!dmCode){dmCode=online&&roomCode?roomCode:Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('')}
   for(const k in dmFrames)dmFrames[k].style.display=k===kind?'block':'none';
-  if(!dmFrames[kind]){const f=document.createElement('iframe');f.title=M.nome;f.src=M.url+'?auto=1&sala='+dmCode+'&nome='+encodeURIComponent(myName||'Jogador');dmFrames[kind]=f;$('dmBox').appendChild(f)}
-  $('dmWrap').classList.remove('hidden');if(online)netSend({t:'cards',text:myName+' sentou para jogar '+M.nome+'.'})}
+  if(!dmFrames[kind]){const f=document.createElement('iframe');f.title=M.nome;f.setAttribute('allowtransparency','true');f.style.background='transparent';f.src=M.url+'?auto=1&sala='+dmCode+'&nome='+encodeURIComponent(myName||'Jogador');dmFrames[kind]=f;$('dmBox').appendChild(f)}
+  $('dmWrap').classList.remove('hidden');document.body.classList.add('atMesa');setTimeout(()=>{try{dmFrames[kind].focus()}catch(e){}},50);if(online)netSend({t:'cards',text:myName+' sentou para jogar '+M.nome+'.'})}
 function openDomino(){openMesa('domino')}
-function closeDomino(lock){if(!dmOn)return;const M=MESAS[dmKind];dmOn=false;$('dmWrap').classList.add('hidden');me.z=M.z+1.05;me.pitch=-0.15;camTrans=0.35;if(lock)requestLock()}
+function closeDomino(lock){if(!dmOn)return;const M=MESAS[dmKind];dmOn=false;$('dmWrap').classList.add('hidden');document.body.classList.remove('atMesa');me.z=M.z+1.05;me.pitch=-0.15;camTrans=0.35;if(lock)requestLock()}
 $('dmClose').onclick=()=>closeDomino(true);
 /* cartas do truco na mesa 3D: a mesa (iframe) manda a parte pública, o bar repassa pela rede e todo mundo vê as cartas jogadas */
 const trucoDecor=[],trucoPubG=new THREE.Group(),TR_RANK=['4','5','6','7','Q','J','K','A','2','3'],TR_SUIT=['♦','♠','♥','♣'],trTex={};let trucoPubKey='';
@@ -44,7 +44,7 @@ function renderTrucoPub(p){if(!p||p.kind!=='truco')return;const key=JSON.stringi
   (p.table||[]).forEach((t,k)=>{const a=t.i*step*Math.PI/2+Math.PI/2;trCard(t.c,Math.cos(a)*0.13,Math.sin(a)*0.13,-a+Math.PI/2+(k%2?0.12:-0.1),0.001+k*0.0006)});
   if(p.vira){trCard(p.vira,0.27,-0.27,0.5,0.001);trCard(null,0.3,-0.25,0.2,0)}
   (p.counts||[]).forEach((c,i)=>{const a=i*step*Math.PI/2+Math.PI/2;for(let j=0;j<c;j++){const s=(j-(c-1)/2)*0.05;trCard(null,Math.cos(a)*0.31-Math.sin(a)*s,Math.sin(a)*0.31+Math.cos(a)*s,-a+Math.PI/2,0.0005)}})}
-addEventListener('message',e=>{const d=e.data;if(!d||!d.mesaPub)return;if(!Object.values(dmFrames).some(f=>f.contentWindow===e.source))return;
+addEventListener('message',e=>{const d=e.data;if(d&&d.mesaClose&&dmOn&&Object.values(dmFrames).some(f=>f.contentWindow===e.source)){closeDomino(true);return}if(!d||!d.mesaPub)return;if(!Object.values(dmFrames).some(f=>f.contentWindow===e.source))return;
   const p=d.mesaPub;const before=trucoPubKey;renderTrucoPub(p);if(online&&trucoPubKey!==before)netSend({t:'mesaPub',p})});
 { // mesa de truco (quadrada, pano vermelho, baralho) e mesinha alta da porrinha (palitos)
   const T=MESAS.truco,g=new THREE.Group();g.position.set(T.x,0,T.z);scene.add(g);const wood=mat(0x5a3520,0.7),dark=mat(0x2a180c,0.8);

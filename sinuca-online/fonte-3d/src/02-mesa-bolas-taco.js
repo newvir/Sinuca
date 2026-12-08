@@ -7,7 +7,7 @@ const feltMat=new THREE.MeshPhysicalMaterial({color:FELTS.cinza,roughness:0.93,m
 function pocketW(p){const w=t2w(p.x,p.y),side=Math.abs(w.x)<0.2;return side?{x:w.x,z:w.z+Math.sign(w.z)*0.02}:{x:w.x+Math.sign(w.x)*0.023,z:w.z+Math.sign(w.z)*0.023}}
 function setFelt(name){const c=FELTS[name]||FELTS.azul;feltMat.color.setHex(c);feltMat.sheenColor.setHex(c).lerp(WHITE,0.35);cushMat.color.setHex(c).multiplyScalar(0.82)}
 { // pano por cima do modelo, cobrindo marcas e vãos, com recorte nas caçapas
-  const A=TW/2+0.005,B=TD/2+0.005,pk=C.POCKETS.map((p,i)=>{const w=pocketW(p);return {x:w.x,z:w.z,r:0.07}});
+  const A=TW/2+0.022,B=TD/2+0.022,pk=C.POCKETS.map((p,i)=>{const w=pocketW(p);return {x:w.x,z:w.z,r:0.07}});
   const sh=new THREE.Shape();const pts=[];
   // contorno: cada canto e cada meio de lado vira um arco "mordido" pela caçapa
   const arc=(c,from,to)=>{let a0=Math.atan2(from[1]-c.z,from[0]-c.x),a1=Math.atan2(to[1]-c.z,to[0]-c.x);while(a1<a0)a1+=Math.PI*2;
@@ -22,7 +22,9 @@ function setFelt(name){const c=FELTS[name]||FELTS.azul;feltMat.color.setHex(c);f
   arc(BL,[BL.x+ex(BL,B),B],[-A,BL.z-ez(BL,-A)]);
   sh.moveTo(pts[0][0],-pts[0][1]);for(const q of pts.slice(1))sh.lineTo(q[0],-q[1]);sh.closePath();
   const g=new THREE.ShapeGeometry(sh,4);const uv=g.attributes.uv,ps=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(ps.getX(i)+A)/(2*A),(ps.getY(i)+B)/(2*B));
-  const felt=new THREE.Mesh(g,feltMat);felt.rotation.x=-Math.PI/2;felt.position.y=TOP+0.0012;felt.receiveShadow=true;scene.add(felt);
+  /* fundo de pano por baixo das tabelas: tapa as frestinhas do modelo da mesa (aparecia a madeira vermelha como uma barrinha perto das bolas) */
+  {const bk=new THREE.Mesh(new THREE.PlaneGeometry(TW+2*CUSH+0.01,TD+2*CUSH+0.01),feltMat);bk.rotation.x=-Math.PI/2;bk.position.y=TOP-0.0015;scene.add(bk);}
+  const felt=new THREE.Mesh(g,feltMat);felt.rotation.x=-Math.PI/2;felt.position.y=TOP+0.0035;felt.receiveShadow=true;scene.add(felt);
   // boca das caçapas: tubo escuro + fundo, esconde as frestas do modelo
   const linerM=new THREE.MeshBasicMaterial({color:0x0a0806,side:THREE.DoubleSide});
   for(const c of pk){const tube=new THREE.Mesh(new THREE.CylinderGeometry(c.r,c.r*0.92,0.05,20,1,true),linerM);tube.position.set(c.x,TOP-0.024,c.z);scene.add(tube);
@@ -111,7 +113,7 @@ ghost.rotation.x=-Math.PI/2;ghost.visible=false;scene.add(ghost);
 const placeRing=new THREE.Mesh(new THREE.RingGeometry(BR*1.3,BR*1.55,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,side:THREE.DoubleSide}));
 placeRing.rotation.x=-Math.PI/2;placeRing.visible=false;scene.add(placeRing);
 const ghostBall=new THREE.Mesh(new THREE.SphereGeometry(BR,20,14),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.16,depthWrite:false}));ghostBall.visible=false;scene.add(ghostBall);
-Promise.all([import('three/addons/lines/LineSegments2.js'),import('three/addons/lines/LineSegmentsGeometry.js'),import('three/addons/lines/LineMaterial.js')]).then(([A,B,M])=>{
+Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/lines/LineSegments2.js'),import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/lines/LineSegmentsGeometry.js'),import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/lines/LineMaterial.js')]).then(([A,B,M])=>{
   const geo=new B.LineSegmentsGeometry();geo.setPositions(new Float32Array(18));geo.setColors(new Float32Array([1,1,1,1,1,1, 1,1,1,1,1,1, .55,.55,.55,.55,.55,.55]));
   const mt=new M.LineMaterial({color:0xffffff,linewidth:2.4,vertexColors:true,transparent:true,opacity:0.85});mt.resolution.set(window.innerWidth,window.innerHeight);
   const ln=new A.LineSegments2(geo,mt);ln.frustumCulled=false;ln.visible=false;ln.renderOrder=2;scene.add(ln);fatGuide={ln,geo,mt,buf:geo.attributes.instanceStart.data};

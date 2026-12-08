@@ -62,7 +62,7 @@ function render(v,send,u){const g=v.game,esc=u.esc,me=g.me,my=g.seats[me];
   const rv=document.getElementById('rv');if(rv){rv.oninput=()=>document.getElementById('rl').textContent=rv.value;document.getElementById('bRaise').onclick=()=>send({t:'poker',a:'raise',v:+rv.value})}
   const rb=document.getElementById('rebuy');if(rb)rb.onclick=()=>{if(Carteira.get()<1000)Carteira.emprestimo();Carteira.add(-1000,'recompra no poker');lastStack=(lastStack||0)+1000;send({t:'rebuy'})};
   const lg=app.querySelector('.log');if(lg)lg.scrollTop=lg.scrollHeight}
-Mesa({title:'Poker do Bar',subtitle:'Texas Hold\'em com os amigos da sala. Robôs completam a mesa.',prefix:'poker-bar-br-',min:2,max:6,
+Mesa({autoSeats:4,title:'Poker do Bar',subtitle:'Texas Hold\'em com os amigos da sala. Robôs completam a mesa.',prefix:'poker-bar-br-',min:2,max:6,
   botNames:['Zé do Bar','Dona Cida','Tião Blefe','Seu Bené','Pirulito'],botDelay:1000,
   newGame,view,act:(g,i,m)=>m.t==='noop'?true:act(g,i,m),bot,render,
   help:'<ul><li>Texas Hold\'em: 2 cartas suas + 5 na mesa. Melhor jogo de 5 cartas leva o pote.</li><li>Cada um começa com 1000 fichas na mesa. O que você ganha ou perde em cada mão entra na sua carteira do bar.</li><li>Se acabar, dá para recomprar 1000 da carteira.</li></ul>'});

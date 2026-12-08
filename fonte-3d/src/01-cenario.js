@@ -93,6 +93,8 @@ const mirrorBack=new THREE.Mesh(new THREE.PlaneGeometry(MIRROR.w,MIRROR.h),mat(0
   box(0.05,MIRROR.h,t,fm,MIRROR.x+0.01,MIRROR.y,MIRROR.z-MIRROR.w/2-t/2,scene,false);box(0.05,MIRROR.h,t,fm,MIRROR.x+0.01,MIRROR.y,MIRROR.z+MIRROR.w/2+t/2,scene,false)}
 function setMirror(on){cfg.mirror=!!on;localStorage.setItem('s3d_mirror',on?'1':'0');
   if(on&&!mirror){try{const sc=QUAL==='alta'?0.6:0.4;mirror=new Reflector(new THREE.PlaneGeometry(MIRROR.w,MIRROR.h),{textureWidth:Math.round(window.innerWidth*Q.pr*sc),textureHeight:Math.round(window.innerHeight*Q.pr*sc),color:0xb0b4b8,clipBias:0.003});
+    /* nomes flutuantes não aparecem no espelho (ficavam ao contrário e enormes) */
+    {const ob=mirror.onBeforeRender;mirror.onBeforeRender=function(...a){const h=[];scene.traverse(o=>{if(o.isSprite&&o.visible){o.visible=false;h.push(o)}});try{ob.apply(this,a)}finally{for(const o of h)o.visible=true}}}
     mirror.position.set(MIRROR.x-0.002,MIRROR.y,MIRROR.z);mirror.rotation.y=-Math.PI/2;if(mirror.camera&&mirror.camera.layers)mirror.camera.layers.enable(1);scene.add(mirror)}catch(e){console.warn('espelho',e);mirror=null}}
   if(mirror)mirror.visible=cfg.mirror;mirrorBack.visible=!(cfg.mirror&&mirror)}
 

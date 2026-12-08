@@ -488,6 +488,9 @@ function onHostData(conn,raw){
     if(i>0){const p=H.players[i];attach(p,conn);p.pid=pid||p.pid;
       if(p.isBot&&p.wasHuman){p.isBot=false;p.wasHuman=false;hostLog(`${p.name} voltou à mesa.`);if(H.g&&H.g.turn===i)startTimer()}
       return sync()}
+    if(H.g&&AUTO){const k=H.players.findIndex((p,j)=>j>0&&p.isBot&&!p.wasHuman);
+      if(k>0){const p=H.players[k];let nm=name,c=2;while(H.players.some((q,j)=>j!==k&&q.name===nm))nm=name+' '+c++;
+        hostLog(`${nm} sentou no lugar de ${p.name}.`);p.isBot=false;p.name=nm;p.pid=pid;attach(p,conn);if(H.g.turn===k)startTimer();return sync()}}
     if(H.g){hostSend(conn,{t:'err',msg:'A partida já está rolando. Peça ao anfitrião para encerrar a partida ou espere ela acabar, e entre de novo.',fatal:1});hostLog(`${name} tentou entrar, mas a partida já começou.`);sync();return setTimeout(()=>conn.close(),600)}
     if(H.players.length>=4){hostSend(conn,{t:'err',msg:'A mesa está cheia (máximo de 4 jogadores).',fatal:1});return setTimeout(()=>conn.close(),600)}
     H.players.push({name:uniq(name),pid,conn,seen:Date.now(),isBot:false,hand:[]});if(H.players.length>4)H.settings.set=9;return sync();
@@ -812,19 +815,23 @@ $('#heroArt').insertAdjacentHTML('afterbegin',[[6,6,12,10,-14,1],[6,3,40,14,8,0]
 window.__tile=(a,b,v)=>tileHTML(a,b,{vert:v});window.__domino={H,act,botMove,startMatch,startRound,hostLocal,sidesFor,endSum,orient,view,sync,leave,send,state:()=>V,handSize};
 
 /* ---------- modo embutido no bar 3D: ?auto=1&sala=CODIGO&nome=NOME ---------- */
-const QS=new URLSearchParams(location.search),AUTO=QS.get('auto')==='1',AUTO_CODE=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5),AUTO_NAME=(QS.get('nome')||'').slice(0,16);
-let autoJoining=false;
+const QS=new URLSearchParams(location.search),AUTO=QS.get('auto')==='1',EMBED=AUTO&&window.parent!==window,AUTO_CODE=(QS.get('sala')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5),AUTO_NAME=(QS.get('nome')||'').slice(0,16);
+let autoJoining=false,autoT=null;
+if(EMBED){document.documentElement.classList.add('embed');addEventListener('keydown',e=>{if(e.key==='Escape')try{window.parent.postMessage({mesaClose:1},'*')}catch(_){}})}
+/* senta e joga: no bar a partida já começa contra um robô (até 50 pontos); amigo que chegar senta no lugar do robô */
+function autoGo(){clearTimeout(autoT);if(!C.isHost||H.g)return;H.settings.target=50;if(H.players.length<2)hostLocal({t:'bot'});hostLocal({t:'start'})}
 function autoStart(){
   if(!AUTO||AUTO_CODE.length!==5)return false;const name=AUTO_NAME||'Jogador';$('#nameIn').value=name;
-  if(typeof Peer==='undefined'){createRoom(name);return true} // sem internet: mesa só com robôs
+  if(typeof Peer==='undefined'){createRoom(name);autoGo();return true} // sem internet: mesa só com robôs
+  autoT=setTimeout(autoGo,3000);
   // tenta abrir a mesa com o código da sala do bar; se alguém já abriu, entra nela
   H.players=[{name,isBot:false,hand:[]}];H.g=null;C.isHost=true;H.code=AUTO_CODE;sync();
   const peer=new Peer(PREFIX+AUTO_CODE,{debug:0});
-  peer.on('open',()=>{H.peer=peer;sync()});
+  peer.on('open',()=>{H.peer=peer;autoGo()});
   peer.on('connection',conn=>{conn.on('data',d=>onHostData(conn,d));conn.on('close',()=>onHostClose(conn));conn.on('error',()=>onHostClose(conn))});
-  peer.on('error',e=>{if(e.type==='unavailable-id'&&!autoJoining){autoJoining=true;try{peer.destroy()}catch(_){}
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&!autoJoining){autoJoining=true;clearTimeout(autoT);try{peer.destroy()}catch(_){}
       C.isHost=false;H.players=[];H.code='';V=null;joinRoom(name,AUTO_CODE)}
-    else if(!H.peer&&C.isHost){toast('Mesa sem conexão online ('+e.type+'). Dá para jogar contra robôs.');sync()}});
+    else if(!H.peer&&C.isHost)autoGo()});
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(_){}});
   return true}
 window.__dominoAuto={get playing(){return !!(V&&V.phase&&V.phase!=='lobby')},get inRoom(){return !!V}};

@@ -29,7 +29,7 @@ function captureEnv(){try{
 setTimeout(()=>{if(!scene.environment)captureEnv()},7000);
 // pós-processamento (Alta): oclusão de ambiente (GTAO), brilho das lâmpadas (bloom) e vinheta
 async function setupFX(){if(QUAL!=='alta'||composer)return;try{
-  const base='three/addons/postprocessing/';
+  const base='https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/'; /* não vem na pasta lib: carrega do CDN (se falhar, roda sem efeitos) */
   const [EC,RP,UB,OP,SP]=await Promise.all(['EffectComposer','RenderPass','UnrealBloomPass','OutputPass','ShaderPass'].map(n=>import(base+n+'.js')));
   const rt=new THREE.WebGLRenderTarget(window.innerWidth,window.innerHeight,{type:THREE.HalfFloatType,samples:4});
   const c=new EC.EffectComposer(renderer,rt);c.addPass(new RP.RenderPass(scene,camera));
@@ -64,6 +64,14 @@ gltfLoader.load('modelos/mesa.glb',g=>{
   const wrap=new THREE.Group();wrap.add(m);wrap.rotation.y=-Math.PI/2;wrap.scale.setScalar(0.81);wrap.position.set(-0.00486,TOP-0.978*0.81,0);
   for(const c of procTable)c.visible=false;
   tableGroup.add(wrap);modelsOk.mesa=true;
+  /* tira os pedacinhos de madeira vermelha do modelo que ficam na base das tabelas, rente ao pano (apareciam como uma barrinha vermelha perto das bolas) */
+  try{wrap.updateMatrixWorld(true);const v=new THREE.Vector3();let cut=0;
+    m.traverse(o=>{if(!o.isMesh||o.material===feltMat||!o.geometry.attributes.position||!/003/.test(o.material.name||o.name))return;const g=o.geometry,pos=g.attributes.position;
+      const idx=g.index?g.index.array:null,n=idx?idx.length:pos.count;if(!idx)return;
+      const W=[];for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);W.push([v.x,v.y,v.z])}
+      const a=idx.slice();for(let t=0;t<n;t+=3){const P=W[a[t]],Q2=W[a[t+1]],R2=W[a[t+2]],cx=(P[0]+Q2[0]+R2[0])/3,cy=(P[1]+Q2[1]+R2[1])/3,cz=(P[2]+Q2[2]+R2[2])/3;if(cy<TOP+0.03&&cy>TOP-0.05&&Math.abs(cx)<TW/2+0.03&&Math.abs(cz)<TD/2+0.03){a[t+1]=a[t];a[t+2]=a[t];cut++}}
+      if(cut){g.setIndex(new THREE.BufferAttribute(a,1))}});
+    if(cut)console.log('mesa: '+cut+' triângulos escondidos sob as tabelas')}catch(e){}
 },undefined,e=>console.warn('mesa.glb não carregou, usando mesa simples',e));
 gltfLoader.load('modelos/taco.glb',g=>{cueTpl=g.scene;modelsOk.taco=true;
   // substitui os tacos já criados

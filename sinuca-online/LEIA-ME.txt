@@ -144,3 +144,9 @@ FONTES DO 3D (fonte-3d/)
 - shell.html: página, estilo e menus. core.js: regras e física. src/*.js: o jogo 3D em partes
   (cenário, mesa, personagens, rede, bots, minigames, mesas online...). icons.json: ícones.
 - Para gerar de novo: python3 fonte-3d/build.py --out sinuca3d.html
+
+MESAS "SENTA E JOGA" (dezembro)
+- No bar, ao apertar E numa mesa (truco, porrinha, poker, dominó) a partida já começa contra robôs,
+  por cima da própria mesa 3D. Sem sala, sem código, sem botão de começar. Esc ou "Levantar" sai.
+- Amigo da sala que sentar na mesma mesa pega o lugar de um robô e já entra jogando.
+- Abrindo a página da mesa sozinha (fora do bar) continua o jeito antigo, com sala e código.

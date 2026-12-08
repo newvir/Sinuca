@@ -34,3 +34,22 @@ input,select{min-height:42px;padding:0 12px;border-radius:10px;border:1px solid 
 .cardx.manilha{box-shadow:0 0 0 3px var(--gold),0 3px 0 #a8996f,0 8px 16px rgba(0,0,0,.45)}
 button.cardx{border:0;cursor:pointer;font-family:inherit;transition:transform .12s}button.cardx:hover:not(:disabled){transform:translateY(-8px)}button.cardx:disabled{cursor:default;opacity:.55}
 .hand{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ---------- dentro do bar 3D: senta e joga, sem cara de site ---------- */
+.sitting{display:grid;place-items:center;gap:14px;font-size:20px;color:var(--gold);text-shadow:0 2px 8px #000}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:var(--gold);animation:sp 0.8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+html.embed,html.embed body{background:transparent!important}
+html.embed #app{padding:8px 10px;place-items:end center;height:100%}
+html.embed .game{width:min(980px,100%);height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+html.embed .game>.felt{flex:1 1 auto;min-height:0;overflow:hidden;display:grid;align-content:center}
+html.embed .tbl{min-height:0}html.embed .played{min-height:0}
+html.embed .felt{background:radial-gradient(ellipse at 50% 50%,rgba(20,90,55,.55),rgba(6,30,18,.35) 75%,rgba(0,0,0,0));border:0;box-shadow:none;min-height:0;padding:8px}
+html.embed .help,html.embed .score .mute,html.embed .hint{display:none!important}
+html.embed .score{justify-content:center}
+html.embed .pill{background:rgba(0,0,0,.55);text-shadow:none}
+html.embed .log{max-height:3.2em;overflow:hidden;background:rgba(0,0,0,.45);border-radius:10px;padding:4px 10px;border:0;text-align:center}
+html.embed .acts .btn{min-height:48px;font-size:17px;padding:0 22px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+html.embed .hand .cardx,html.embed .played .cardx{width:calc(min(100px,15vh)*.7);height:min(100px,15vh);font-size:min(26px,4vh)}
+html.embed .felt .cardx{width:calc(min(92px,13vh)*.7);height:min(92px,13vh)}html.embed .mini .cardx{width:26px;height:38px}
+html.embed .score{flex-wrap:wrap;gap:6px;padding-right:150px;padding-left:150px}
+html.embed .nm,html.embed .big{text-shadow:0 2px 6px #000}

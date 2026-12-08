@@ -149,7 +149,7 @@ function render(v,send,u){const g=v.game,esc=u.esc,me=g.me,myT=me%2;
 }
 /* o anfitrião passa para a próxima mão sozinho depois de uns segundos */
 setInterval(()=>{const M=window.__mesa;if(!M)return;const g=M.H.g;if(g&&g.done&&!g.over&&Date.now()>=g.nextAt){deal(g);M.hostAct(0,{t:'noop'});if(M.H.g)M.send({t:'act',m:{t:'noop'}})}},500);
-Mesa({pub:g=>({kind:'truco',n:g.n,table:g.table,vira:g.vira,score:g.score,counts:g.counts,over:g.over}),title:'Truco de Boteco',subtitle:'Truco paulista com manilha da vira. 2 jogadores ou 4 em duplas.',prefix:'truco-boteco-br-',min:2,max:4,
+Mesa({autoSeats:2,pub:g=>({kind:'truco',n:g.n,table:g.table,vira:g.vira,score:g.score,counts:g.counts,over:g.over}),title:'Truco de Boteco',subtitle:'Truco paulista com manilha da vira. 2 jogadores ou 4 em duplas.',prefix:'truco-boteco-br-',min:2,max:4,
   allowed:n=>n===2||n===4,allowedMsg:'Truco é com 2 jogadores ou 4 (em duplas). Adicione ou tire um robô.',
   botNames:['Seu Bené','Tonhão','Zé Mané','Dona Neném'],botDelay:1100,
   newGame,view,act:(g,i,m)=>{if(m.t==='noop')return true;return act(g,i,m)},bot,render,
