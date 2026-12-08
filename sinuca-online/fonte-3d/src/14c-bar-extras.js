@@ -14,12 +14,14 @@ function npcTick(av,dt,now,y){av.root.position.set(av.x,y||0,av.z);av.root.rotat
   try{animRig(av,dt,now,null)}catch(e){}}
 function barMenu(html,bind){if(document.pointerLockElement)document.exitPointerLock();const el=$('bxMenu');el.innerHTML=html+'<button data-m="x">Fechar</button>';el.classList.remove('hidden');
   el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const v=b.dataset.m;if(v==='x'){el.classList.add('hidden');requestLock();return}if(bind(v,b)!==false){el.classList.add('hidden');requestLock()}})}
+/* um minigame por vez: se já estiver no ringue, braço de ferro, cartas, faca ou dardos, não abre outro */
+function miniBusy(){return mode!=='walk'||cardsOn||ffOn||dmOn||dartMode||!!canGame||(typeof pbSeat!=='undefined'&&pbSeat>=0)||(typeof tcSeat!=='undefined'&&tcSeat>=0)}
 function barMenuOpen(){return !$('bxMenu').classList.contains('hidden')}
 
 /* ---------------- TONTURA (bebidas) ---------------- */
 let drunk=0,drunkFx=-1;
 function drunkTick(dt,now){if(drunk>0)drunk=Math.max(0,drunk-dt*0.9);
-  if(drunk>=100&&!(me.ko>0)){toast('Você bebeu demais e apagou!');knockOut(myId);drunk=55;if(online)netSend({t:'chat',text:'bebeu demais e apagou 🍺💫'})}
+  if(drunk>=100&&!(me.ko>0)){toast('Você bebeu demais e apagou!');knockOut(myId);drunk=55;if(online)netSend({t:'chat',text:'bebeu demais e apagou '})}
   const lv=drunk<8?0:Math.min(6,Math.round(drunk/16));if(lv!==drunkFx){drunkFx=lv;canvas.style.filter=lv?`blur(${(lv*0.35).toFixed(2)}px) saturate(${1+lv*0.12}) hue-rotate(${lv*4}deg)`:''}
   const el=$('drunkHud');el.classList.toggle('hidden',drunk<8);if(drunk>=8)el.querySelector('i').style.width=Math.min(100,drunk)+'%'}
 function drunkCam(now){if(drunk<8||mode==='ring')return;const k=Math.min(1,drunk/90),t=now/1000;
@@ -28,11 +30,11 @@ function drunkInput(ix,iz){if(drunk<25||(!ix&&!iz))return [ix,iz];const t=perfor
 
 /* ---------------- GARÇOM NO BALCÃO ---------------- */
 const WAITER={x:2.95,z:-3.95};let waiterAv=null;collider(WAITER.x-0.25,WAITER.x+0.25,0,1.8,WAITER.z-0.25,WAITER.z+0.25);
-const DRINKS=[['cerveja','🍺 Cerveja gelada',10,22],['caipirinha','🍹 Caipirinha',20,38],['cachaca','🥃 Dose de cachaça',15,32],['refri','🥤 Refrigerante',5,0],['cafe','☕ Café forte',8,-40],['agua','💧 Água',0,-15]];
+const DRINKS=[['cerveja','Cerveja gelada',10,22],['caipirinha','Caipirinha',20,38],['cachaca','Dose de cachaça',15,32],['refri','Refrigerante',5,0],['cafe','Café forte',8,-40],['agua','Água',0,-15]];
 function nearCounter(){return (Math.abs(me.x)<2.6&&me.z>-3.45&&me.z<-2.55)||Math.hypot(me.x-WAITER.x,me.z-WAITER.z)<1.5}
-function drinkMenu(){barMenu('<h3>🍻 Balcão do Seu Zé</h3><p>O que vai ser? (bebida forte deixa tonto: a tela gira e o boneco anda torto; café e água ajudam)</p>'+
+function drinkMenu(){barMenu('<h3>Balcão do Seu Zé</h3><button data-m="loja" class="lojaBtn">Lojinha: tacos, camisas, boné, corrente, giz e feltro</button><p>O que vai ser? (bebida forte deixa tonto: a tela gira e o boneco anda torto; café e água ajudam)</p>'+
   DRINKS.map(([k,n,p,d])=>`<button data-m="${k}">${n} <small>${p?p+' fichas':'grátis'}${d>0?' · tontura +'+d:d<0?' · tontura '+d:''}</small></button>`).join('')+`<p class="mute">Suas fichas: ${Carteira.get()} · tontura: ${Math.round(drunk)}%</p>`,
-  k=>{const d=DRINKS.find(x=>x[0]===k);if(!d)return;if(Carteira.get()<d[2]){toast('Fichas insuficientes.');return false}
+  k=>{if(k==='loja'){setTimeout(lojaMenu,0);return false}const d=DRINKS.find(x=>x[0]===k);if(!d)return;if(Carteira.get()<d[2]){toast('Fichas insuficientes.');return false}
     if(d[2])Carteira.add(-d[2],'bar');drunk=Math.max(0,drunk+d[3]);doEmote(myId,'beber');netSend({t:'emote',kind:'beber'});sfx('beber',8);
     if(waiterAv){waiterAv.emote='joinha';waiterAv.emoteT=1.5}toast(d[1]+' na mão!'+(d[3]>0&&drunk>60?' Cuidado que você já tá trocando as pernas...':''))})}
 
@@ -40,7 +42,7 @@ function drinkMenu(){barMenu('<h3>🍻 Balcão do Seu Zé</h3><p>O que vai ser? 
 const CANR={x:4.25,z:ROOM.z-0.2,y:1.12,mark:{x:4.25,z:1.75}};const CANS=[];let canGame=null;
 {const sh=mat(0x3a2414,0.6);box(2.3,0.05,0.3,sh,CANR.x,CANR.y-0.025,CANR.z,scene);for(const dx of [-1.05,1.05])box(0.05,CANR.y,0.05,sh,CANR.x+dx,CANR.y/2,CANR.z,scene);
   collider(CANR.x-1.15,CANR.x+1.15,0,CANR.y,CANR.z-0.15,CANR.z+0.15);
-  const sign=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#1b120a';g.fillRect(0,0,w,h);g.strokeStyle='#e9b84a';g.lineWidth=6;g.strokeRect(5,5,w-10,h-10);g.fillStyle='#ffd27a';g.font='bold 48px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText('🎯 TIRO ÀS LATINHAS',w/2,h/2+3)});
+  const sign=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#1b120a';g.fillRect(0,0,w,h);g.strokeStyle='#e9b84a';g.lineWidth=6;g.strokeRect(5,5,w-10,h-10);g.fillStyle='#ffd27a';g.font='bold 48px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText('TIRO ÀS LATINHAS',w/2,h/2+3)});
   const sm=new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.35),new THREE.MeshBasicMaterial({map:sign}));sm.position.set(CANR.x,CANR.y+0.75,ROOM.z-0.02);sm.rotation.y=Math.PI;scene.add(sm);
   const mk=canvasTex(256,128,(g,w,h)=>{g.fillStyle='rgba(0,0,0,0)';g.fillRect(0,0,w,h);g.strokeStyle='#e9b84a';g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#e9b84a';g.font='bold 40px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('ATIRE DAQUI',w/2,h/2)});
   const mm=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.45),new THREE.MeshBasicMaterial({map:mk,transparent:true,depthWrite:false}));mm.rotation.x=-Math.PI/2;mm.rotation.z=Math.PI;mm.position.set(CANR.mark.x,0.004,CANR.mark.z);scene.add(mm);
@@ -58,11 +60,14 @@ function canTick(dt,now){for(const c of CANS){if(c.up)continue;if(c.p.y<0.043&&c
     if(c.p.y<0.043){c.p.y=0.043;c.v.y*=-0.35;c.v.x*=0.7;c.v.z*=0.7;c.w.multiplyScalar(0.6)}
     c.p.x=clamp(c.p.x,-ROOM.x+0.05,ROOM.x-0.05);c.p.z=clamp(c.p.z,-ROOM.z+0.05,ROOM.z-0.05);
     c.m.position.copy(c.p);c.m.rotation.x+=c.w.x*dt;c.m.rotation.z+=c.w.z*dt}
-  if(canGame){const left=Math.max(0,canGame.end-now);$('canHud').textContent='🎯 Latinhas: '+canGame.hits+'/8 · '+Math.ceil(left/1000)+' s · balas '+myGun.ammo+'/6 (C recarrega)';if(left<=0)canEnd(false)}}
+  if(canGame){const left=Math.max(0,canGame.end-now);$('canHud').textContent='Latinhas: '+canGame.hits+'/8 · '+Math.ceil(left/1000)+' s · balas '+myGun.ammo+'/6 (C recarrega)';if(left<=0)canEnd(false)}}
 function nearCans(){return Math.hypot(me.x-CANR.mark.x,me.z-CANR.mark.z)<1.0&&!canGame}
-function canStart(){canReset(true);if(!myGun.has)toggleGun();if(myGun.mode!=='tiro')gunMode();myGun.ammo=6;canGame={hits:0,end:performance.now()+30000};$('canHud').classList.remove('hidden');toast('Derrube as 8 latinhas em 30 segundos! Botão direito mira, clique atira.')}
-function canEnd(all){if(!canGame)return;const h=canGame.hits,prize=h*3+(all?25:0);canGame=null;$('canHud').classList.add('hidden');if(prize)Carteira.add(prize,'latinhas');
-  toast((all?'Derrubou todas! ':'Tempo! ')+h+' latinha(s): +'+prize+' fichas.');if(online)netSend({t:'chat',text:'derrubou '+h+'/8 latinhas no tiro ao alvo 🎯'});setTimeout(()=>{if(!canGame)canReset(true)},2500)}
+let canPrevGun=null;
+function canStart(){if(miniBusy())return;if(Carteira.get()<10){toast('O tiro às latinhas custa 10 fichas.');return}Carteira.add(-10,'latinhas');
+  canPrevGun={has:myGun.has,mode:myGun.mode};canReset(true);if(!myGun.has)toggleGun();if(myGun.mode!=='tiro')gunMode();myGun.ammo=6;canGame={hits:0,end:performance.now()+30000};$('canHud').classList.remove('hidden');toast('Entrada: 10 fichas. Derrube as 8 latinhas em 30 segundos! Botão direito mira, clique atira.')}
+function canEnd(all){if(!canGame)return;const h=canGame.hits,prize=h*3+(all?25:0);canGame=null;
+  if(canPrevGun){try{if(myGun.mode!==canPrevGun.mode)gunMode();if(myGun.has!==canPrevGun.has)toggleGun()}catch(e){}canPrevGun=null} // devolve a arma como estava$('canHud').classList.add('hidden');if(prize)Carteira.add(prize,'latinhas');
+  toast((all?'Derrubou todas! ':'Tempo! ')+h+' latinha(s): +'+prize+' fichas.');if(online)netSend({t:'chat',text:'derrubou '+h+'/8 latinhas no tiro ao alvo '});setTimeout(()=>{if(!canGame)canReset(true)},2500)}
 
 /* ---------------- JUKEBOX (YouTube, sem servidor) ---------------- */
 const JUKE={x:-4.55,z:-ROOM.z+0.3};let JB={q:[],cur:null,seq:0},ytP=null,ytReady=false,ytWant=null,jbVol=+(localStorage.getItem('s3d_jbvol')||70),jbLight=null,jbMute=false;
@@ -76,6 +81,7 @@ const JUKE={x:-4.55,z:-ROOM.z+0.3};let JB={q:[],cur:null,seq:0},ytP=null,ytReady
   const scr=canvasTex(256,128,(c,w,h)=>{c.fillStyle='#f3e6c4';c.fillRect(0,0,w,h);c.fillStyle='#7a1d10';c.font='bold 40px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('JUKEBOX',w/2,h/2-12);c.font='18px Arial';c.fillText('E: escolher música',w/2,h/2+28)});
   const sm=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.25),new THREE.MeshBasicMaterial({map:scr}));sm.position.set(0,0.82,0.252);g.add(sm);box(0.6,0.04,0.06,chrome,0,0.62,0.27,g,false);
   const pl=new THREE.PointLight(0xff8a3c,1.2,2.2,2);pl.position.set(0,1.0,0.5);g.add(pl);collider(JUKE.x-0.42,JUKE.x+0.42,0,1.45,JUKE.z-0.28,JUKE.z+0.28)}
+function ytList(s){const m=(s||'').match(/[?&]list=([A-Za-z0-9_-]{10,})/);return m?m[1]:null}
 function ytId(s){s=(s||'').trim();let m=s.match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);if(m)return m[1];if(/^[A-Za-z0-9_-]{11}$/.test(s))return s;return null}
 function ytLoad(){if(window.YT&&window.YT.Player){ytMake();return}if(document.getElementById('ytapi'))return;const sc=document.createElement('script');sc.id='ytapi';sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);
   window.onYouTubeIframeAPIReady=ytMake}
@@ -88,24 +94,49 @@ function jbSend(){JB.seq++;if(online)netSend({t:'jb',s:JB});jbApply()}
 function jbApply(){ytWant=JB.cur;if(!JB.cur){if(ytReady)try{ytP.stopVideo()}catch(e){}jbUI();return}ytLoad();if(!ytReady)return;
   const off=Math.max(0,(Date.now()-JB.cur.t0)/1000);try{const cur=ytP.getVideoData&&ytP.getVideoData().video_id;
     if(cur!==JB.cur.id)ytP.loadVideoById({videoId:JB.cur.id,startSeconds:off});else if(Math.abs(ytP.getCurrentTime()-off)>4)ytP.seekTo(off,true)}catch(e){}jbUI()}
-function jbReq(act,id,by){if(!jbOwner()){netSend({t:'jbReq',act,id,by:myName});return}
-  if(act==='add'){const it={id,by:by||myName,title:''};if(!JB.cur){JB.cur={...it,t0:Date.now()}}else{if(JB.q.length>=20){toast('Fila cheia.');return}JB.q.push(it)}}
+function jbReq(act,id,by,i,d){if(!jbOwner()){netSend({t:'jbReq',act,id,by:myName,i,d});return}
+  if(act==='add'){const it={id,by:by||myName,title:titleCache[id]||''};if(!JB.cur){JB.cur={...it,t0:Date.now()}}else{if(JB.q.length>=100){toast('Fila cheia (100 músicas).');return}JB.q.push(it)}jbTitles()}
+  else if(act==='list'){jbExpand(id,by||myName);return}
   else if(act==='skip')jbNext(true);else if(act==='stop'){JB.cur=null;JB.q=[]}
+  else if(act==='rm'){if(JB.q[i])JB.q.splice(i,1)}
+  else if(act==='mv'){const j=i+d;if(JB.q[i]&&j>=0&&j<JB.q.length){const t=JB.q[i];JB.q[i]=JB.q[j];JB.q[j]=t}}
+  else if(act==='now'){if(JB.q[i]){const t=JB.q.splice(i,1)[0];JB.q.unshift(t);jbNext(true)}}
   jbSend()}
+/* playlist: um player escondido carrega a lista só para pegar os vídeos, e eles entram na fila */
+function jbExpand(list,by){ytLoad();const go=()=>{if(!(window.YT&&YT.Player)){setTimeout(go,500);return}
+  const d=document.createElement('div');d.style.cssText='position:fixed;left:-900px;top:0;width:200px;height:120px;opacity:0.01;pointer-events:none';const inner=document.createElement('div');d.appendChild(inner);document.body.appendChild(d);
+  let done=false;const fin=ids=>{if(done)return;done=true;try{pl.destroy()}catch(e){}d.remove();
+    if(!ids||!ids.length){toast('Não consegui abrir essa playlist (ela precisa ser pública ou não listada).');return}
+    let n=0;for(const id of ids.slice(0,100)){const it={id,by,title:titleCache[id]||''};if(!JB.cur)JB.cur={...it,t0:Date.now()};else if(JB.q.length<100){JB.q.push(it);n++}else break}
+    toast('Playlist na fila: '+ids.length+' músicas.');jbTitles();jbSend()};
+  const pl=new YT.Player(inner,{width:200,height:120,playerVars:{autoplay:0,listType:'playlist',list},events:{
+    onReady:()=>{try{pl.cuePlaylist({listType:'playlist',list})}catch(e){}let k=0;const poll=()=>{let ids=null;try{ids=pl.getPlaylist()}catch(e){}if(ids&&ids.length)fin(ids);else if(++k<30)setTimeout(poll,400);else fin(null)};setTimeout(poll,600)},
+    onError:()=>fin(null)}})};go()}
+/* nomes das músicas (noembed, sem chave): vai preenchendo aos poucos */
+const titleCache={};let titleBusy=false;
+function jbTitles(){if(titleBusy||!jbOwner())return;const all=[JB.cur,...JB.q].filter(x=>x&&!x.title);const it=all[0];if(!it)return;
+  if(titleCache[it.id]){for(const x of [JB.cur,...JB.q])if(x&&x.id===it.id)x.title=titleCache[it.id];jbSend();setTimeout(jbTitles,50);return}
+  titleBusy=true;fetch('https://noembed.com/embed?url='+encodeURIComponent('https://www.youtube.com/watch?v='+it.id)).then(r=>r.json()).then(j=>{titleCache[it.id]=(j&&j.title)||'(sem nome)'}).catch(()=>{titleCache[it.id]='(sem nome)'})
+    .finally(()=>{titleBusy=false;for(const x of [JB.cur,...JB.q])if(x&&x.id===it.id)x.title=titleCache[it.id];jbSend();setTimeout(jbTitles,150)})}
 function jbNext(send){const n=JB.q.shift();JB.cur=n?{...n,t0:Date.now()}:null;if(send!==true)jbSend()}
-function jbUI(){const el=$('jbNow');if(!JB.cur){el.classList.add('hidden');return}el.classList.remove('hidden');el.textContent='🎵 '+(JB.cur.title||'tocando...')+(JB.q.length?' · fila: '+JB.q.length:'')}
+function jbUI(){const el=$('jbNow');if(!JB.cur){el.classList.add('hidden');return}el.classList.remove('hidden');el.textContent=''+(JB.cur.title||'tocando...')+(JB.q.length?' · fila: '+JB.q.length:'')}
 function jbTick(now){if(jbOwner()&&online&&JB.cur&&now-(jbTick.s||0)>8000){jbTick.s=now;netSend({t:'jb',s:JB})}if(!ytReady||!ytP||!JB.cur)return;if(now-(jbTick.t||0)<400)return;jbTick.t=now;
   const d=Math.hypot(me.x-JUKE.x,me.z-JUKE.z);let v=jbVol*Math.max(0.18,1-d/14);if(inGym(me.x))v*=0.45;if(jbMute)v=0;try{ytP.setVolume(Math.round(v))}catch(e){}
   if(jbLight)jbLight.emissiveIntensity=1+Math.sin(now/180)*0.5}
 function nearJuke(){return Math.hypot(me.x-JUKE.x,me.z-JUKE.z)<1.4}
-function jukeMenu(){const cur=JB.cur?`<p>Tocando: <b>${esc(JB.cur.title||JB.cur.id)}</b> <span class="mute">(${esc(JB.cur.by||'')})</span></p>`:'<p class="mute">Nada tocando.</p>';
-  const q=JB.q.length?'<p class="mute">Fila: '+JB.q.map((x,i)=>(i+1)+'. '+esc(x.title||x.id)).join(' · ')+'</p>':'';
-  barMenu(`<h3>🎶 Jukebox</h3>${cur}${q}<p>Cole o link de um vídeo do YouTube:</p><input id="jbIn" placeholder="https://www.youtube.com/watch?v=..." style="width:100%;padding:9px;border-radius:8px;border:1px solid #445;background:#0e1218;color:#fff;font-size:14px">
-    <button data-m="add" class="gold">Tocar / pôr na fila</button><div class="bxRow" style="grid-template-columns:1fr 1fr 1fr"><button data-m="skip">Pular</button><button data-m="stop">Parar tudo</button><button data-m="mute">${jbMute?'Ligar som':'Mudo (só eu)'}</button></div>
+function jukeMenu(){const own=jbOwner();
+  const cur=JB.cur?`<p>Tocando: <b>${esc(JB.cur.title||JB.cur.id)}</b> <span class="mute">(${esc(JB.cur.by||'')})</span></p>`:'<p class="mute">Nada tocando.</p>';
+  const q=JB.q.length?'<div class="jbList">'+JB.q.map((x,i)=>`<div class="jbIt"><span>${i+1}. ${esc(x.title||x.id)} <small>${esc(x.by||'')}</small></span>${own?`<span class="jbB"><button data-m="now:${i}">tocar</button><button data-m="mv:${i}:-1">subir</button><button data-m="mv:${i}:1">descer</button><button data-m="rm:${i}">tirar</button></span>`:''}</div>`).join('')+'</div>':'<p class="mute">Fila vazia.</p>';
+  barMenu(`<h3>Jukebox</h3>${cur}<p>Cole o link de um vídeo <b>ou de uma playlist</b> do YouTube:</p><input id="jbIn" placeholder="https://www.youtube.com/watch?v=...  ou  ...playlist?list=..." style="width:100%;padding:9px;border-radius:8px;border:1px solid #445;background:#0e1218;color:#fff;font-size:14px">
+    <button data-m="add" class="gold">Pôr na fila</button><p><b>Fila</b> (${JB.q.length})${own?'':' <span class="mute">quem criou a sala pode mudar a ordem e tirar músicas</span>'}</p>${q}
+    <div class="bxRow" style="grid-template-columns:1fr 1fr 1fr">${own?'<button data-m="skip">Pular</button><button data-m="stop">Parar tudo</button>':'<span></span><span></span>'}<button data-m="mute">${jbMute?'Ligar som':'Mudo (só eu)'}</button></div>
     <p>Volume (só para você): <input id="jbV" type="range" min="0" max="100" value="${jbVol}" style="width:60%"></p><p class="mute">Todo mundo da sala ouve a mesma música. Mais longe da jukebox, mais baixo.</p>`,
-    v=>{if(v==='add'){const id=ytId($('jbIn').value);if(!id){toast('Link do YouTube não reconhecido.');return false}jbReq('add',id);toast('Música na jukebox!')}
-      else if(v==='skip')jbReq('skip');else if(v==='stop')jbReq('stop');else if(v==='mute'){jbMute=!jbMute}});
+    v=>{if(v==='add'){const raw=$('jbIn').value,list=ytList(raw),id=ytId(raw);if(list){jbReq('list',list);toast('Abrindo a playlist...')}else if(id){jbReq('add',id);toast('Música na fila!')}else{toast('Link do YouTube não reconhecido.');return false}}
+      else if(v==='skip')jbReq('skip');else if(v==='stop')jbReq('stop');else if(v==='mute'){jbMute=!jbMute}
+      else{const [a,i,d]=v.split(':');jbReq(a,null,null,+i,+(d||0));setTimeout(jukeMenu,120);return false}});
   setTimeout(()=>{const i=$('jbIn');if(i)i.focus();const r=$('jbV');if(r)r.oninput=()=>{jbVol=+r.value;localStorage.setItem('s3d_jbvol',jbVol)}},50)}
+// a lista aberta atualiza quando a fila muda
+function jbMenuRefresh(){const el=$('bxMenu');if(!el.classList.contains('hidden')&&el.querySelector('#jbIn')&&document.activeElement!==el.querySelector('#jbIn'))jukeMenu()}
 
 /* ---------------- BRAÇO DE FERRO ---------------- */
 const AW={x:-2.7,z:2.3,h:0.98};const AWLV={facil:{nome:'Fácil',rate:4.2,acc:0.3,prize:30},medio:{nome:'Médio',rate:6,acc:0.5,prize:60},dificil:{nome:'Difícil',rate:7.6,acc:0.68,prize:120},impossivel:{nome:'Impossível',rate:9.5,acc:0.85,prize:240}};
@@ -115,8 +146,8 @@ let AWS={owner:null,a:null,b:null,phase:'idle',p:0,t:0,seq:0,w:null},awLast=0,aw
   for(const dx of [-0.2,0.2]){cyl(0.05,0.055,0.03,mat(0x7a1f18,0.6),dx,AW.h+0.015,0,g,14)}
   const pegs=mat(0xb8b8b8,0.3,{metalness:0.8});for(const dx of [-0.3,0.3])cyl(0.012,0.012,0.12,pegs,dx,AW.h+0.06,-0.12,g,8);
   collider(AW.x-0.42,AW.x+0.42,0,AW.h,AW.z-0.42,AW.z+0.42);
-  const sg=canvasTex(256,96,(c,w,h)=>{c.fillStyle='#1b120a';c.fillRect(0,0,w,h);c.fillStyle='#ffd27a';c.font='bold 30px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('💪 BRAÇO DE FERRO',w/2,h/2)});
-  const sm=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.23),new THREE.MeshBasicMaterial({map:sg,side:THREE.DoubleSide}));sm.position.set(AW.x,1.85,AW.z);scene.add(sm);cyl(0.006,0.006,ROOM.h-1.96,dark,AW.x,(ROOM.h+1.96)/2,AW.z,scene,6)}
+  const sg=canvasTex(256,96,(c,w,h)=>{c.fillStyle='#1b120a';c.fillRect(0,0,w,h);c.fillStyle='#ffd27a';c.font='bold 30px Georgia';c.textAlign='center';c.textBaseline='middle';c.fillText('BRAÇO DE FERRO',w/2,h/2)});
+  for(const ry of [0,Math.PI]){const sm=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.23),new THREE.MeshBasicMaterial({map:sg}));sm.position.set(AW.x,1.85,AW.z);sm.rotation.y=ry;scene.add(sm)} /* duas faces de costas uma pra outra: o texto lê certo dos dois lados */cyl(0.006,0.006,ROOM.h-1.96,dark,AW.x,(ROOM.h+1.96)/2,AW.z,scene,6)}
 function awSide(id){return AWS.a&&AWS.a.id===id?-1:1}
 function awSpot(id){const s=awSide(id);return {x:AW.x+s*0.5,z:AW.z+s*-0.12,yaw:s<0?-Math.PI/2:Math.PI/2}} // yaw no padrão do me.yaw
 function nearArm(){return Math.hypot(me.x-AW.x,me.z-AW.z)<1.3}
@@ -124,13 +155,13 @@ function awIn(){return mode==='arm'}
 function awSendS(){AWS.seq++;awLast=performance.now();netSend({t:'awS',s:AWS})}
 function awMenu(){const busy=AWS.phase!=='idle'&&AWS.phase!=='wait';const waitOther=AWS.phase==='wait'&&AWS.a&&AWS.a.id!==myId;
   if(busy){toast('Tem uma disputa rolando. Espere acabar.');return}
-  let h='<h3>💪 Braço de ferro</h3><p>Aperte <b>ESPAÇO</b> o mais rápido que puder. Apertar quando o anel fica <b style="color:#2ecc71">verde</b> vale o dobro.</p>';
+  let h='<h3>Braço de ferro</h3><p>Aperte <b>ESPAÇO</b> o mais rápido que puder. Apertar quando o anel fica <b style="color:#2ecc71">verde</b> vale o dobro.</p>';
   if(waitOther)h+=`<button data-m="join" class="gold">Encarar ${esc(AWS.a.name)}</button>`;
   else{h+='<div class="bxRow">'+Object.entries(AWLV).map(([k,v])=>`<button data-m="bot:${k}">${v.nome}<small>+${v.prize} fichas</small></button>`).join('')+'</div>';if(online)h+='<button data-m="wait">Esperar um amigo (+100 fichas)</button>'}
   h+='<p class="mute">Perder custa 20 fichas.</p>';
   barMenu(h,v=>{if(v==='join'){netSend({t:'awJoin',id:myId,name:myName,color:myColorIdx()});return}if(v==='wait'){awOpen(null);return}if(v.startsWith('bot:'))awOpen(v.slice(4))})}
-function awOpen(lv){AWS={owner:myId,a:{id:myId,name:myName,color:myColorIdx()},b:null,phase:'wait',p:0,t:0,seq:AWS.seq,w:null};awEnter();
-  if(lv){AWS.b={id:'AW_'+myId,name:['Braço de Aço','Tonhão','Zé Bigorna','Negão do Gás'][Math.floor(Math.random()*4)]+' ('+AWLV[lv].nome+')',color:(myColorIdx()+2)%PCOL.length,bot:lv};AWS.phase='ready';AWS.t=3}awSendS()}
+function awOpen(lv){if(miniBusy()){toast('Termine o que está fazendo antes.');return}AWS={owner:myId,a:{id:myId,name:myName,color:myColorIdx()},b:null,phase:'wait',p:0,t:0,seq:AWS.seq,w:null};awEnter();
+  if(lv){AWS.b={id:'AW_'+myId,name:['Braço de Aço','Tonhão','Zé Bigorna','Zé do Gás'][Math.floor(Math.random()*4)]+' ('+AWLV[lv].nome+')',color:(myColorIdx()+2)%PCOL.length,bot:lv};AWS.phase='ready';AWS.t=3}awSendS()}
 function awEnter(){mode='arm';myGun.has=false;dartMode=false;if(me.held)dropHeld();const s=awSpot(myId);me.x=s.x;me.z=s.z;me.yaw=s.yaw;me.vx=me.vz=0;$('awHud').classList.remove('hidden')}
 function awLeave(){if(mode==='arm'){mode='walk';const s=awSpot(myId);me.x=AW.x+awSide(myId)*1.05;me.z=AW.z;me.yaw=s.yaw+Math.PI;}$('awHud').classList.add('hidden');const av=avatars[myId];if(av)av.arm=null}
 function awReset(){if(mode==='arm')awLeave();for(const k in AWAV){scene.remove(AWAV[k].root);delete AWAV[k]}for(const id in avatars)avatars[id].arm=null;AWS={owner:null,a:null,b:null,phase:'idle',p:0,t:0,seq:AWS.seq,w:null};$('awHud').classList.add('hidden')}
@@ -142,8 +173,8 @@ function awKey(e){if(e.code==='Space'&&!e.repeat){e.preventDefault();const now=p
   if(e.code==='KeyT'){e.preventDefault();openChat()}}
 function awEnd(w){AWS.w=w;AWS.phase='over';AWS.t=3.5;awSendS();awOnOver()}
 function awOnOver(){const w=AWS.w;sfx('sino',10);const meIn=(AWS.a&&AWS.a.id===myId)||(AWS.b&&AWS.b.id===myId);const key=AWS.seq+'|'+w;
-  const wn=w&&(AWS.a.id===w?AWS.a.name:AWS.b.name);$('awMsg').textContent=wn?wn+' VENCEU!':'';
-  if(meIn&&awPaid!==key){awPaid=key;const opp=AWS.a.id===myId?AWS.b:AWS.a;const prize=opp&&opp.bot?AWLV[opp.bot].prize:100;if(w===myId){Carteira.add(prize,'braço');toast('Ganhou no braço de ferro! +'+prize+' fichas.')}else{Carteira.add(-20,'braço');toast('Perdeu no braço de ferro. -20 fichas.')}}}
+  const wn=w&&(AWS.a.id===w?AWS.a.name:AWS.b.name);$('awMsg').textContent=wn?wn+' VENCEU!':'EMPATE — ninguém paga';
+  if(meIn&&awPaid!==key){awPaid=key;const opp=AWS.a.id===myId?AWS.b:AWS.a;const prize=opp&&opp.bot?AWLV[opp.bot].prize:100;if(!w)toast('Empate no braço de ferro. Ninguém paga.');else if(w===myId){Carteira.add(prize,'braço');toast('Ganhou no braço de ferro! +'+prize+' fichas.')}else{Carteira.add(-20,'braço');toast('Perdeu no braço de ferro. -20 fichas.')}}}
 function awNet(m){switch(m.t){
   case 'awS':{const old=AWS.phase;AWS=m.s;awLast=performance.now();if(AWS.phase==='idle'){if(old!=='idle')awReset();return}
     const meIn=(AWS.a&&AWS.a.id===myId)||(AWS.b&&AWS.b.id===myId);if(meIn&&mode!=='arm')awEnter();if(AWS.phase==='over'&&old!=='over')awOnOver();break}
@@ -171,6 +202,7 @@ function awTick(dt,now){
   $('awA').textContent=AWS.a?AWS.a.name:'';$('awB').textContent=AWS.b?AWS.b.name:'esperando...';
   const r=awRing(now);$('awRingI').style.transform='scale('+(0.6+r*0.6)+')';$('awRingI').style.borderColor=r>0.8?'#2ecc71':'#e9b84a';
   if(AWS.phase==='ready')$('awMsg').textContent=Math.max(1,Math.ceil(AWS.t))+'';else if(AWS.phase==='go'&&AWS.t>23.6)$('awMsg').textContent='JÁ!';else if(AWS.phase==='go')$('awMsg').textContent='';else if(AWS.phase==='wait')$('awMsg').textContent='Esperando adversário';
+  else if(AWS.phase==='over'){const wn=AWS.w&&AWS.a&&AWS.b?(AWS.a.id===AWS.w?AWS.a.name:AWS.b.name):'';$('awMsg').textContent=wn?wn+' VENCEU!':'EMPATE — ninguém paga'}
   $('awRing').classList.toggle('hidden',!awIn()||AWS.phase!=='go')}
 function awCam(cam){if(!awIn())return false;const s=awSide(myId);cam.position.set(AW.x+s*0.55,1.55,AW.z+1.05);cam.lookAt(AW.x-s*0.05,AW.h+0.18,AW.z);return true}
 // IK: mão direita no meio da mesa, cotovelo apoiado; os braços tombam para o lado de quem está perdendo
@@ -181,13 +213,14 @@ function armWrestIK(av,mc,m){if(!av.arm)return;const s=av.arm.side,ang=clamp(av.
 
 /* ---------------- quem está perto (E) e dicas ---------------- */
 function barE(){if(nearRing())return bxMenu;if(nearArm())return awMenu;if(nearJuke())return jukeMenu;if(nearCans())return canStart;if(nearCounter())return drinkMenu;return null}
-function barHint(){if(nearRing())return 'E: subir no ringue (lutar contra robô ou amigo)';if(nearArm())return 'E: braço de ferro';if(nearJuke())return 'E: jukebox (músicas do YouTube)';if(nearCans())return 'E: tiro às latinhas (30 segundos)';if(nearCounter())return 'E: pedir uma bebida no balcão';return ''}
+function barHint(){if(nearRing())return 'E: subir no ringue (lutar contra robô ou amigo)';if(nearArm())return 'E: braço de ferro';if(nearJuke())return 'E: jukebox (músicas do YouTube)';if(nearCans())return 'E: tiro às latinhas (30 segundos)';if(nearCounter())return 'E: balcão do Seu Zé (bebidas e lojinha)';return ''}
 function barNet(m){if(m.t.startsWith('aw'))return awNet(m);
-  if(m.t==='jb'){if(m.from&&!isHost&&online){}JB=m.s;jbApply();return}
-  if(m.t==='jbReq'){if(jbOwner())jbReq(m.act,m.id,m.by);return}
+  if(m.t==='jb'){const qn=JSON.stringify(JB.q);JB=m.s;jbApply();if(JSON.stringify(JB.q)!==qn)jbMenuRefresh();return}
+  if(m.t==='jbReq'){if(jbOwner())jbReq(m.act,m.id,m.by,m.i,m.d);return}
   if(m.t==='can'){canKnock(m.i,m.d,m.from);return}
   if(m.t==='canReset'){canReset(false);return}}
-function barTick(dt,now){drunkTick(dt,now);canTick(dt,now);jbTick(now);try{awTick(dt,now)}catch(e){console.warn('braço',e)}
+const soloPaused=()=>!online&&!$('pause').classList.contains('hidden'); // jogando sozinho com o menu de pausa aberto: luta e braço de ferro param
+function barTick(dt,now){drunkTick(dt,now);canTick(dt,now);jbTick(now);if(!soloPaused())try{awTick(dt,now)}catch(e){console.warn('braço',e)}
   if(!waiterAv&&inGame){waiterAv=npcAvatar({id:'garcom',name:'Seu Zé',colHex:'#f2f2f2',color:2,sub:'garçom · E para pedir'});waiterAv.x=WAITER.x;waiterAv.z=WAITER.z;waiterAv.yaw=Math.PI*0.5}
   if(waiterAv){const d=Math.hypot(me.x-WAITER.x,me.z-WAITER.z);const want=d<4?Math.atan2(-(me.x-WAITER.x),-(me.z-WAITER.z)):Math.PI*0.75;let dy=want-waiterAv.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));waiterAv.yaw+=dy*Math.min(1,dt*3);npcTick(waiterAv,dt,now)}}
 // quem entra na sala recebe a música que está tocando

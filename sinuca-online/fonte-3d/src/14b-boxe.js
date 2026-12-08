@@ -25,7 +25,7 @@ const bxGroup=new THREE.Group();scene.add(bxGroup);
   // batente da porta (dos dois lados)
   const fm=mat(0x2a170c,0.6);for(const z of [DOOR.z0,DOOR.z1])box(0.1,DOOR.h,0.08,fm,DOOR.x,DOOR.h/2,z,bxGroup,false);box(0.1,0.08,DOOR.z1-DOOR.z0+0.16,fm,DOOR.x,DOOR.h,(DOOR.z0+DOOR.z1)/2,bxGroup,false);
   // placa em cima da porta (lado do bar)
-  const sign=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#120806';g.fillRect(0,0,w,h);g.strokeStyle='#e9b84a';g.lineWidth=6;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#ffd27a';g.font='bold 58px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText('🥊 RINGUE',w/2,h/2+3)});
+  const sign=canvasTex(512,128,(g,w,h)=>{g.fillStyle='#120806';g.fillRect(0,0,w,h);g.strokeStyle='#e9b84a';g.lineWidth=6;g.strokeRect(6,6,w-12,h-12);g.fillStyle='#ffd27a';g.font='bold 58px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText('RINGUE',w/2,h/2+3)});
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.28),new THREE.MeshBasicMaterial({map:sign}));sg.position.set(DOOR.x+0.03,DOOR.h+0.3,(DOOR.z0+DOOR.z1)/2);sg.rotation.y=Math.PI/2;bxGroup.add(sg);
   // cartaz dentro da academia
   const pst=canvasTex(256,384,(g,w,h)=>{g.fillStyle='#e8dcc0';g.fillRect(0,0,w,h);g.fillStyle='#b3201a';g.fillRect(0,0,w,90);g.fillStyle='#fff';g.font='bold 44px Impact,Arial';g.textAlign='center';g.fillText('LUTA',w/2,62);
@@ -101,41 +101,48 @@ function bxNewF(info){return {id:info.id,name:info.name,color:info.color||0,bot:
   act:null,actT:0,mv:null,hitIdx:0,seq:0,stun:0,block:false,dodgeT:0,down:false,downT:0,kd:0,upT:0,score:0,counterT:0,cool:0,ai:{t:0,seenSeq:-1,next:0,strafe:1}}}
 function bxState(id){return BXF[id]||BXR[id]||null}
 function bxSendRing(){RG.seq++;bxLastRing=performance.now();netSend({t:'bxRing',r:RG})}
-function bxSetPhase(ph,t){RG.phase=ph;RG.t=t||0;bxSendRing();bxOnPhase()}
+function bxSetPhase(ph,t){if(ph==='idle')bxRefundMine();RG.phase=ph;RG.t=t||0;if(ph==='fight'&&RG.round===1&&!RG.betUntil)RG.betUntil=Date.now()+20000;bxSendRing();bxOnPhase()}
 
 /* ---------- entrar / sair ---------- */
 function nearRing(){if(!inGym(me.x))return false;return Math.max(Math.abs(me.x-RING.x),Math.abs(me.z-RING.z))<RING.edge+0.9}
 function bxMenu(){if(document.pointerLockElement)document.exitPointerLock();const busy=RG.phase!=='idle'&&RG.phase!=='wait';
   const waitOther=RG.phase==='wait'&&RG.a&&RG.a.id!==myId;
-  let h='<h3>🥊 Ringue</h3>';
-  if(busy)h+='<p>Tem uma luta rolando agora. Assista daqui e entre quando acabar.</p>';
-  else if(waitOther)h+=`<p><b>${esc(RG.a.name)}</b> está esperando um adversário.</p><button data-bx="join" class="gold">Entrar na luta contra ${esc(RG.a.name)}</button>`;
+  let h='<h3>Ringue</h3>';
+  if(busy){h+='<p>Tem uma luta rolando agora. Assista daqui e entre quando acabar.</p>'+(RG.stake?'<p>Luta valendo <b>'+RG.stake+'</b> fichas de cada lado.</p>':'');
+    const meF=(RG.a&&RG.a.id===myId)||(RG.b&&RG.b.id===myId),mb=(RG.bets||[]).find(b=>b.id===myId);
+    if(mb)h+='<p>Sua aposta: '+mb.amt+' em <b>'+esc(mb.on===RG.a.id?RG.a.name:RG.b.name)+'</b> (paga '+mb.amt*2+').</p>';
+    else if(!meF&&RG.a&&RG.b&&bxBetOpen())h+='<p>Apostar em quem ganha (acertou, recebe o dobro):</p>'+[RG.a,RG.b].map(f=>'<div class="bxRow"><b style="flex:1;align-self:center">'+esc(f.name)+'</b>'+[20,50,100].map(a=>`<button data-bx="bet:${f.id}:${a}">${a}</button>`).join('')+'</div>').join('');
+    else if(!meF)h+='<p class="mute">As apostas fecham no meio do 1º round.</p>'}
+  else if(waitOther)h+=`<p><b>${esc(RG.a.name)}</b> está esperando um adversário${RG.stake?', valendo <b>'+RG.stake+'</b> fichas de cada lado (quem ganha leva '+RG.stake*2+')':''}.</p><button data-bx="join" class="gold">Entrar na luta contra ${esc(RG.a.name)}${RG.stake?' (paga '+RG.stake+')':''}</button>`;
   else{h+='<p>Lutar contra um robô:</p><div class="bxRow">'+Object.entries(BXLV).map(([k,v])=>`<button data-bx="bot:${k}">${v.nome}<small>+${v.prize} fichas</small></button>`).join('')+'</div>';
     h+='<button data-bx="watch">Assistir: robô contra robô (Impossível)</button>';
-    if(online)h+=RG.phase==='wait'&&RG.a&&RG.a.id===myId?'<p class="mute">Você já está esperando no ringue. Escolha um robô ou espere alguém entrar.</p>':'<button data-bx="wait">Subir e esperar um amigo (+150 fichas se ganhar)</button>';}
-  h+='<p class="mute">Perder custa 40 fichas. Comandos: clique esquerdo jab, direito direto, Q gancho, F uppercut, Shift+clique no corpo, R combo, espaço defende, C esquiva, Z provoca.</p><button data-bx="x">Fechar</button>';
+    if(online)h+=RG.phase==='wait'&&RG.a&&RG.a.id===myId?'<p class="mute">Você já está esperando no ringue. Escolha um robô ou espere alguém entrar.</p>':'<p>Subir e esperar um amigo, valendo:</p><div class="bxRow">'+[0,50,100,250].map(a=>`<button data-bx="wait:${a}">${a?a+' fichas':'Sem aposta'}<small>${a?'quem ganha leva '+a*2:'+30 pra quem ganhar'}</small></button>`).join('')+'</div>';}
+  h+='<p class="mute">Contra robô, perder custa 40 fichas. Comandos: clique esquerdo jab, direito direto, Q gancho, F uppercut, Shift+clique no corpo, R combo, espaço defende, C esquiva, Z provoca.</p><button data-bx="x">Fechar</button>';
   const el=$('bxMenu');el.innerHTML=h;el.classList.remove('hidden');
   el.querySelectorAll('[data-bx]').forEach(b=>b.onclick=()=>{const v=b.dataset.bx;el.classList.add('hidden');
     if(v==='x'){requestLock();return}
-    if(v==='join'){netSend({t:'bxJoin',id:myId,name:myName,color:myColorIdx()});toast('Entrando no ringue...');requestLock();return}
-    if(v==='wait'){bxOpen(null);requestLock();return}
+    if(v==='join'){const st=RG.stake|0;if(st&&!Carteira.pay(st,'aposta do boxe')){toast('Você precisa de '+st+' fichas para essa luta.');requestLock();return}
+      const jm={t:'bxJoin',id:myId,name:myName,color:myColorIdx(),paid:st};if(RG.owner===myId)bxNet(jm);else netSend(jm);toast('Entrando no ringue...');requestLock();return}
+    if(v.startsWith('wait')){const st=+(v.split(':')[1]||0);if(st&&Carteira.get()<st){toast('Fichas insuficientes.');requestLock();return}bxOpen(null,null,st);requestLock();return}
+    if(v.startsWith('bet:')){const [,id,a]=v.split(':');bxBet(id,+a);requestLock();return}
     if(v==='watch'){bxOpen('impossivel','impossivel');requestLock();return}
     if(v.startsWith('bot:')){bxOpen(v.slice(4));requestLock()}})}
 function myColorIdx(){const p=S&&S.players[myId];return p?p.color:0}
-function bxOpen(botLv,watchLv){ // eu viro o dono do ringue; watchLv: robô contra robô, eu só assisto
+function bxOpen(botLv,watchLv,stake){if(miniBusy()&&!(RG.phase==="wait"&&RG.a&&RG.a.id===myId)){toast("Termine o que está fazendo antes.");return} // eu viro o dono do ringue; watchLv: robô contra robô, eu só assisto
   if(RG.phase!=='idle'&&!(RG.phase==='wait'&&RG.a&&RG.a.id===myId))return;
   for(const k in BXF)delete BXF[k];
   if(watchLv){const id='BX2_'+myId,nm=BX_BOTN[Math.floor(Math.random()*BX_BOTN.length)];
-    RG={owner:myId,a:{id,name:nm+' ('+BXLV[watchLv].nome+')',color:2,bot:watchLv},b:null,phase:'wait',round:1,t:0,winner:null,why:'',seq:RG.seq};BXF[id]=bxNewF(RG.a)}
-  else{RG={owner:myId,a:{id:myId,name:myName,color:myColorIdx()},b:null,phase:'wait',round:1,t:0,winner:null,why:'',seq:RG.seq};
+    RG={owner:myId,a:{id,name:nm+' ('+BXLV[watchLv].nome+')',color:2,bot:watchLv},b:null,phase:'wait',round:1,t:0,winner:null,why:'',seq:RG.seq,stake:0,bets:[]};BXF[id]=bxNewF(RG.a)}
+  else{stake=botLv?0:(stake|0);if(stake&&!Carteira.pay(stake,'aposta do boxe')){toast('Fichas insuficientes.');return}
+    RG={owner:myId,a:{id:myId,name:myName,color:myColorIdx()},b:null,phase:'wait',round:1,t:0,winner:null,why:'',seq:RG.seq,stake,bets:[]};
     BXF[myId]=bxNewF(RG.a);bxEnterRing()}
   if(botLv){const id='BX_'+myId;let nm;do{nm=BX_BOTN[Math.floor(Math.random()*BX_BOTN.length)]}while(RG.a.name.startsWith(nm));nm+=' ('+BXLV[botLv].nome+')';RG.b={id,name:nm,color:watchLv?3:(myColorIdx()+1)%PCOL.length,bot:botLv};BXF[id]=bxNewF(RG.b);
     bxSetPhase('intro',3)}else{bxSendRing();toast('Você subiu no ringue. Esperando alguém apertar E no ringue para lutar.')}}
 function bxEnterRing(){const f=BXF[myId];if(!f)return;bxCam.p=null;mode='ring';document.body.classList.add('atRing');dartMode=false;myGun.has=false;if(me.held)dropHeld();me.vx=me.vz=0;f.x=RING.x+bxCorner(myId)*1.1;f.z=RING.z;camTrans=0.5;$('bxHud').classList.remove('hidden')}
 function bxLeaveRing(){document.body.classList.remove('atRing');if(mode==='ring'){mode='walk';me.x=RING.x+RING.edge+0.6;me.z=Math.min(RING.z,DOOR.z1-0.4);me.yaw=-Math.PI/2;me.pitch=-0.1;camTrans=0.5}
   delete BXF[myId];const av=avatars[myId];if(av)av.bx=null}
-function bxReset(){for(const k in BXF)delete BXF[k];for(const k in BXR)delete BXR[k];for(const k in BXAV){bxGroup.remove(BXAV[k].root);delete BXAV[k]}
-  for(const id in avatars)avatars[id].bx=null;if(mode==='ring')bxLeaveRing();RG={owner:null,a:null,b:null,phase:'idle',round:1,t:0,winner:null,why:'',seq:RG.seq};$('bxHud').classList.add('hidden');$('bxMsg').textContent=''}
+function bxReset(){for(const k in BXF)delete BXF[k];for(const k in BXR)delete BXR[k];for(const k in BXAV){bxGroup.remove(BXAV[k].root);if(BXAV[k].gloves)BXAV[k].gloves.forEach(g=>{bxGroup.remove(g);g.material.dispose()});delete BXAV[k]}
+  for(const id in avatars){avatars[id].bx=null;if(avatars[id].gloves)avatars[id].gloves.forEach(g=>g.visible=false)}if(mode==='ring')bxLeaveRing();RG={owner:null,a:null,b:null,phase:'idle',round:1,t:0,winner:null,why:'',seq:RG.seq};$('bxHud').classList.add('hidden');$('bxMsg').textContent=''}
 function bxGiveUp(){const now=performance.now();if(now-bxQuit>2000){bxQuit=now;toast('Aperte E de novo para desistir da luta.');return}
   if(RG.owner===myId){if(RG.phase==='wait'||!RG.b){bxSetPhase('idle');bxReset();return}bxEnd(RG.b.id===myId?RG.a.id:RG.b.id,'desistência')}
   else netSend({t:'bxLeave',id:myId})}
@@ -143,13 +150,20 @@ function bxGiveUp(){const now=performance.now();if(now-bxQuit>2000){bxQuit=now;t
 /* ---------- rede ---------- */
 function bxNet(m){const now=performance.now();
   switch(m.t){
-    case 'bxRing':{const old=RG.phase,wasMine=bxIn();RG=m.r;bxLastRing=now;
+    case 'bxRing':{const old=RG.phase,wasMine=bxIn();if(m.r.phase==='idle')bxRefundMine();RG=m.r;bxLastRing=now;
       if(RG.phase==='idle'){if(old!=='idle')bxReset();return}
       const meFighter=(RG.a&&RG.a.id===myId)||(RG.b&&RG.b.id===myId);
       if(meFighter&&!BXF[myId]){BXF[myId]=bxNewF(RG.a.id===myId?RG.a:RG.b);bxEnterRing()}
       if(old!==RG.phase)bxOnPhase();break}
     case 'bxF':{const f=m.f;if(BXF[f.id])return;const prev=BXR[f.id];f.at=now;if(prev&&prev.seq===f.seq)f.actT=Math.max(f.actT,prev.actT);BXR[f.id]=f;break}
-    case 'bxJoin':{if(RG.owner!==myId||RG.phase!=='wait'||RG.b)return;RG.b={id:m.id,name:m.name,color:m.color||1};bxSetPhase('intro',3);break}
+    case 'bxJoin':{if(RG.owner!==myId)return;const ref=why=>{const r={t:'bxNo',id:m.id,amt:m.paid|0,why};if(m.id===myId)bxNet(r);else netSend(r)};
+      if(RG.phase!=='wait'||RG.b||(m.paid|0)!==(RG.stake|0)){if(m.paid)ref('a luta já começou ou mudou');return}
+      RG.b={id:m.id,name:m.name,color:m.color||1};bxSetPhase('intro',3);break}
+    case 'bxNo':{if(m.id===myId&&m.amt>0){Carteira.add(m.amt,'aposta devolvida');toast('Fichas devolvidas: '+m.amt+' ('+(m.why||'recusado')+').')}break}
+    case 'bxBet':{if(RG.owner!==myId)return;const no=why=>{const r={t:'bxNo',id:m.id,amt:m.amt|0,why};if(m.id===myId)bxNet(r);else netSend(r)};
+      const fi=(RG.a&&RG.a.id===m.id)||(RG.b&&RG.b.id===m.id);RG.bets=RG.bets||[];
+      if(fi||!RG.a||!RG.b||!bxBetOpen()||RG.bets.some(b=>b.id===m.id)||![RG.a.id,RG.b.id].includes(m.on)||!(m.amt>=10&&m.amt<=100))return no('apostas fechadas');
+      RG.bets.push({id:m.id,on:m.on,amt:m.amt|0});bxSendRing();break}
     case 'bxLeave':{if(RG.owner!==myId)return;const id=m.id||m.from;if(RG.phase==='wait'&&!RG.b&&RG.a&&RG.a.id===id){bxSetPhase('idle');bxReset();return}
       if((RG.a&&RG.a.id===id)||(RG.b&&RG.b.id===id)){if(['intro','fight','rest','kd'].includes(RG.phase))bxEnd(RG.a.id===id?RG.b.id:RG.a.id,'o outro saiu');else if(RG.b&&RG.b.id===id){RG.b=null;bxSetPhase('wait')}}break}
     case 'bxAtk':{const v=BXF[m.to];if(v)bxReceive(v,m);break}
@@ -165,8 +179,20 @@ function bxOnPhase(){const msg=$('bxMsg');
   else if(RG.phase==='over'){const w=RG.winner;const wn=w&&(RG.a.id===w?RG.a.name:RG.b.name);msg.textContent=w?wn+' VENCEU'+(RG.why?' ('+RG.why+')':''):'EMPATE';sfx('sino',14);
     for(const id in BXF){const f=BXF[id];if(id===w&&!f.down){f.act='bx_win';f.mv=null;f.actT=0;f.seq++}}
     const key=RG.seq+'|'+w;if(bxPaid!==key&&((RG.a&&RG.a.id===myId)||(RG.b&&RG.b.id===myId))){bxPaid=key;const opp=bxOpp(myId);
-      const prize=opp&&opp.bot?BXLV[opp.bot].prize:150;if(!w){}else if(w===myId){Carteira.add(prize,'boxe');toast('Você venceu! +'+prize+' fichas.')}else{Carteira.add(-40,'boxe');toast('Você perdeu. -40 fichas.')}
-      if(online)netSend({t:'chat',text:w===myId?'venceu a luta no ringue! 🥊':'perdeu a luta no ringue.'})}}}
+      const st=RG.stake|0;
+      if(opp&&opp.bot){const prize=BXLV[opp.bot].prize;if(!w){}else if(w===myId){Carteira.add(prize,'boxe');toast('Você venceu! +'+prize+' fichas.')}else{Carteira.add(-40,'boxe');toast('Você perdeu. -40 fichas.')}}
+      else if(st){if(!w){Carteira.add(st,'boxe');toast('Empate: suas '+st+' fichas voltaram.')}else if(w===myId){Carteira.add(st*2,'boxe');toast('Você venceu e levou o pote: +'+st*2+' fichas!')}else toast('Você perdeu a luta e as '+st+' fichas apostadas.')}
+      else if(w===myId){Carteira.add(30,'boxe');toast('Você venceu! +30 fichas.')}
+      if(online)netSend({t:'chat',text:w===myId?'venceu a luta no ringue! ':'perdeu a luta no ringue.'})}
+    else bxBetSettle()}}
+/* luta cancelada antes do fim: devolve aposta de fora e o pote de quem esperava */
+function bxRefundMine(){if(RG.phase==='over'||RG.phase==='idle'||RG.refunded)return;RG.refunded=true;const b=(RG.bets||[]).find(x=>x.id===myId);if(b){Carteira.add(b.amt,'aposta devolvida');toast('Luta cancelada: sua aposta voltou.')}
+  const st=RG.stake|0;if(st&&((RG.a&&RG.a.id===myId)||(RG.b&&RG.b.id===myId))){Carteira.add(st,'aposta devolvida');toast('Luta cancelada: suas '+st+' fichas voltaram.')}}
+function bxBetOpen(){return RG.phase==='intro'||(RG.phase==='fight'&&RG.round===1&&Date.now()<(RG.betUntil||0))}
+function bxBet(on,amt){if(!Carteira.pay(amt,'aposta no boxe')){toast('Fichas insuficientes.');return}const m={t:'bxBet',id:myId,on,amt};if(RG.owner===myId)bxNet(m);else netSend(m);toast('Apostou '+amt+' fichas. Acertou, recebe '+amt*2+'.')}
+/* quem apostou de fora recebe no fim (cada um acerta o seu) */
+function bxBetSettle(){const b=(RG.bets||[]).find(x=>x.id===myId);const key='bet'+RG.seq;if(!b||bxPaid===key)return;bxPaid=key;
+  if(!RG.winner){Carteira.add(b.amt,'aposta devolvida');toast('Empate: sua aposta voltou.')}else if(b.on===RG.winner){Carteira.add(b.amt*2,'aposta no boxe');toast('Acertou a aposta! +'+b.amt*2+' fichas.')}else toast('Errou a aposta no boxe.')}
 function bxEnd(winner,why){RG.winner=winner;RG.why=why||'';bxSetPhase('over',6)}
 function bxOwnerTick(dt){if(RG.owner!==myId||RG.phase==='idle'||RG.phase==='wait')return;
   RG.t-=dt;const A=bxState(RG.a.id),B=bxState(RG.b.id);

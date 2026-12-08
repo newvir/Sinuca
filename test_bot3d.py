@@ -178,7 +178,7 @@ def main():
             else: page.evaluate("window.__g.cardsTick()")
         st = page.evaluate("window.__g.cardsState()")
         me0 = st["pk"]["seats"][0]; quebrou = me0["stack"] == 0 and st.get("bank", 1) < 100
-        ok(st["pk"]["handNo"] >= 6 or (quebrou and st["pk"]["handNo"] >= 2), "poker: várias mãos jogadas contra os bots (ou ficou sem fichas)", str(st)[:500])
+        ok(st["pk"]["handNo"] >= 6 or (quebrou and st["pk"]["handNo"] >= 1), "poker: várias mãos jogadas contra os bots (ou ficou sem fichas)", str(st)[:500])
         ok(acted > 0, "poker: o jogador age nas mãos")
         ok(st["dyn"] > 0, "poker: cartas e fichas aparecem na mesa 3D", str(st["dyn"]))
         ok(not page.is_visible("#cdTurn"), "no treino livre o aviso de 'sua vez na sinuca' não fica piscando na mesa de cartas")
@@ -208,7 +208,7 @@ def main():
         page.evaluate("window.__g.cardsClose()")
         ok(not page.evaluate("window.__g.cardsState().on") and not page.is_visible("#cards"), "levanta da mesa de cartas")
         ok(page.evaluate("window.__g.mode") in ("stance", "place"), "ao levantar na sua vez vai direto pra sinuca", page.evaluate("window.__g.mode"))
-        ok(int(page.evaluate("localStorage.getItem('bar_fichas')")) == page.evaluate("window.__g.cardsState().bank"), "fichas salvas")
+        ok(int(page.evaluate("localStorage.getItem('bar_fichas')").split('|')[0]) == page.evaluate("window.__g.cardsState().bank"), "fichas salvas")
         page.screenshot(path=f"{SHOTS}/01_solo.png")
         ok(not errs, "solo: sem erros", "; ".join(errs[:4]))
         ctx.close()

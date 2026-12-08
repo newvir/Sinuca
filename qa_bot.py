@@ -51,7 +51,7 @@ def new_page(br, url, w=900, h=520, qual='baixa', extra=None):
     ctx = br.new_context(viewport={'width': w, 'height': h}); routes(ctx); pg = ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append('erro JS: ' + str(e)))
     pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' and 'net::' not in m.text and 'Failed to load resource' not in m.text else None)
-    pg.add_init_script("localStorage.setItem('s3d_qual','%s');localStorage.setItem('s3d_skin2','cj');%s" % (qual, extra or ''))
+    pg.add_init_script("localStorage.setItem('s3d_qual','%s');localStorage.setItem('s3d_skin2','cj');localStorage.setItem('s3d_tut','1');%s" % (qual, extra or ''))
     pg.goto(f'http://127.0.0.1:{PORT}/' + url); return ctx, pg, errs
 
 def ev(pg, js, *a):

@@ -1,3 +1,4 @@
+let camShake=0; // tremida curta da câmera de quem atirou
 /* ================= DARDOS (jogo) ================= */
 const darts={};let dartMode=false,dartCharging=false,dartCharge=0,dartsLeft=3,dartRound=[],dartTotal=0,dartBest=0,dartRounds=0;
 function makeDartMesh(col){if(dartTpl)return dartTpl.clone();const g=new THREE.Group(),metal=mat(0x9a9a9a,0.3,{metalness:0.7});
@@ -81,7 +82,7 @@ function fireGun(){
   let bang;
   if(myGun.mode==='tiro'){if(myGun.ammo<=0){sfx('click',10);toast('Sem balas. Aperte C para recarregar.');myGun.cd=tnow+250;return}myGun.ammo--;bang=true;myGun.cd=tnow+380}
   else{myGun.pulls++;bang=myGun.pulls>=myGun.bullet;myGun.cd=tnow+300}
-  playAnim(myId,'shoot');netSend({t:'anim',kind:'shoot'});vmKick=bang?1:0.25;
+  playAnim(myId,'shoot');netSend({t:'anim',kind:'shoot'});vmKick=bang?1:0.25;camShake=bang?0.2:0.12;
   if(!bang){sfx('click',10);netSend({t:'gun',bang:false});toast('CLICK ('+myGun.pulls+'/6)');return}
   if(myGun.mode==='roleta'){myGun.pulls=0;myGun.bullet=1+Math.floor(Math.random()*6)}
   sfx('bang',16);me.shake=Math.max(me.shake,myGun.aim?0.3:0.6);flashT=0.12;

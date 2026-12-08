@@ -7,7 +7,7 @@
 <title>Sinuca da Roleta 3D</title>
 <!-- Ícones: Font Awesome Free (fontawesome.com), licença CC BY 4.0, embutidos como SVG -->
 <script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/jsm/"}}</script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="lib/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
 <script src="cartas.js"></script>
 <script src="carteira.js"></script>
 <script src="ia.js"></script>
@@ -35,6 +35,7 @@ html,body{height:100%;overflow:hidden;background:#0b0705;color:#eee;font-family:
 #hint:empty{display:none}
 #ballNow{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:14px;display:flex;align-items:center;gap:6px;text-shadow:0 1px 3px #000}
 .bd{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;box-shadow:inset -2px -2px 4px rgba(0,0,0,.4)}
+.pts{color:#ffd27a;font-size:12px;margin-left:4px}
 .bd i{font-style:normal;font-size:9px;font-weight:800;color:#111;background:#fff;border-radius:50%;width:11px;height:11px;display:grid;place-items:center}
 #logBox{position:absolute;right:14px;bottom:44px;width:min(380px,29vw);font-size:13px;display:flex;flex-direction:column;gap:3px;text-shadow:0 1px 3px #000}
 #logBox div{background:rgba(0,0,0,.35);padding:3px 8px;border-radius:6px;transition:opacity 1s}
@@ -61,6 +62,17 @@ html,body{height:100%;overflow:hidden;background:#0b0705;color:#eee;font-family:
 #bxHud .st i{background:#f1c40f}#bxHud .b .st i{margin-left:auto}
 #bxHud .kd{font-size:12px;color:#ffd27a;min-height:14px}
 #bxT{font-weight:800;color:#ffd27a;background:rgba(0,0,0,.6);padding:5px 12px;border-radius:8px;white-space:nowrap;font-size:14px}
+#tut{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:8;max-width:min(620px,92vw);display:flex;gap:12px;align-items:center;background:linear-gradient(#2a1a0e,#170d06);border:2px solid #e9b84a;border-radius:14px;padding:12px 14px;color:#ffeccb;font:15px/1.4 system-ui,sans-serif;box-shadow:0 10px 30px #000c}
+#tut .tutN{font:900 20px Georgia,serif;color:#e9b84a;min-width:38px;text-align:center}#tut .tutT{flex:1}#tut .tutW{margin-top:6px;color:#ffb36b;font-size:13px}
+#tut kbd{background:#f3e2c0;color:#2a1a0e;border-radius:4px;padding:0 6px;margin:0 2px;font:700 13px monospace}#tut button{background:none;border:1px solid #8a6a3a;color:#d8c4a0;border-radius:8px;padding:6px 9px;cursor:pointer;font-size:12px;white-space:nowrap}
+#bxMenu .lojaTabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}#bxMenu .lojaTabs button{flex:1 1 30%;padding:6px 4px;font-size:12px}#bxMenu button.on{border-color:#e9b84a;background:#3a2610;color:#ffd27a}
+#bxMenu .lojaList{max-height:34vh;overflow:auto}#bxMenu .pvBox{background:radial-gradient(#f4ead6,#bba57e);color:#3a2610;border:1px solid #6a4a20;border-radius:10px;padding:4px;margin:4px 0;text-align:center}#bxMenu .cuePrev{width:100%;max-width:440px;height:auto;aspect-ratio:440/150;display:block;margin:0 auto}#bxMenu .pvBox{flex:0 0 auto;position:relative;z-index:0;margin-bottom:8px}#bxMenu .lojaList{margin-top:6px;padding-top:2px;clear:both}
+@media (max-height:720px){#bxMenu .cuePrev{max-width:300px}#bxMenu .lojaList{max-height:22vh}#bxMenu .pvBox small{display:none}}#pvName{color:#5a2c08;font-weight:800;font-size:14px}#bxMenu .pvBox .mute{color:#6a5030}#bxMenu .lojaBtn{background:#3a2610;border-color:#e9b84a}
+#betBox{position:fixed;right:14px;top:110px;z-index:4;background:rgba(10,6,4,.72);border:1px solid #6a4a20;border-radius:10px;padding:8px 12px;color:#ffeccb;font:13px system-ui,sans-serif;max-width:260px;pointer-events:none}#betBox b{color:#ffd27a}#betBox kbd{background:#f3e2c0;color:#2a1a0e;border-radius:4px;padding:0 5px;font:700 12px monospace}
+#bxMenu .betRow{display:flex;gap:4px;align-items:center;margin:4px 0}#bxMenu .betRow b{flex:1}#bxMenu .betRow button{padding:5px 8px}
+#rpBar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:7;background:rgba(10,6,4,.78);border:1px solid #e9b84a;border-radius:10px;padding:8px 16px;color:#ffe8b0;font:600 15px system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 20px #000a}
+#rpBar b{color:#ff4d3a;letter-spacing:2px;margin-right:8px;animation:rpb 1s steps(2) infinite}#rpBar small{opacity:.7;margin-left:10px}@keyframes rpb{50%{opacity:.3}}
+body.replay::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 120px 30px #000c}
 #bxMsg{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:900 clamp(30px,5vw,56px) Impact,Arial Black,sans-serif;color:#ffd27a;text-shadow:0 4px 0 #7a1d10,0 8px 18px #000;z-index:6;pointer-events:none;letter-spacing:1px;text-align:center;width:92vw;line-height:1.1}
 #bxUp{position:fixed;left:50%;top:58%;transform:translateX(-50%);width:320px;z-index:6;text-align:center;color:#fff;font-weight:800;text-shadow:0 2px 4px #000}
 #bxUp div{height:16px;background:rgba(0,0,0,.6);border:1px solid #fff;border-radius:6px;overflow:hidden;margin-top:6px}#bxUp i{display:block;height:100%;background:#2ecc71}
@@ -77,6 +89,9 @@ body.atRing #hud,body.atRing #stats,body.atRing #fichasHud,body.atRing #hint,bod
 #drunkHud div{height:7px;background:rgba(0,0,0,.55);border-radius:4px;overflow:hidden;margin-top:3px}#drunkHud i{display:block;height:100%;background:linear-gradient(90deg,#f1c40f,#e67e22,#c0392b)}
 #canHud{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.65);color:#ffd27a;font:800 16px system-ui,Arial;padding:6px 14px;border-radius:10px;pointer-events:none}
 #jbNow{position:fixed;left:14px;bottom:46px;z-index:6;background:rgba(0,0,0,.55);color:#f3e6c4;font:600 12px system-ui,Arial;padding:5px 10px;border-radius:8px;max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#bxMenu .jbList{max-height:34vh;overflow:auto;border:1px solid #334;border-radius:8px;padding:4px}
+#bxMenu .jbIt{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 4px;border-bottom:1px solid #222a35;font-size:13px}
+#bxMenu .jbIt small{color:#8a93a0}#bxMenu .jbB{display:flex;gap:3px;flex:none}#bxMenu .jbB button{display:inline-block;width:auto;margin:0;padding:3px 7px;font-size:12px}
 #awHud{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(620px,90vw);z-index:6;pointer-events:none;font-family:system-ui,Arial}
 #awHud .nm{display:flex;justify-content:space-between;color:#fff;font-weight:800;text-shadow:0 2px 4px #000}
 #awBar{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,#c0201a,#c0201a 50%,#1d4fd0 50%,#1d4fd0);border:2px solid rgba(255,255,255,.6);margin-top:4px}
@@ -174,7 +189,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
   <div id="order"></div><div id="curName"></div><div id="modeTag"></div><div id="timer"></div>
   <div id="cross"></div><div id="chargeWrap" class="hidden"><div id="chargeBar"></div></div>
   <div id="hint"></div><div id="ballNow"></div><div id="logBox"></div>
-  <div id="f1tip">F1: ajuda · E (perto da mesa redonda): cartas · X: ações · G: dardos · R: revólver · V: câmera · Tab: vista de cima · T: chat</div>
+  <div id="f1tip">F1: todas as teclas · perto de cada coisa aparece a tecla embaixo</div>
   <div id="dartPanel" class="hidden"></div>
   <div id="powerWrap" class="hidden"><div id="powerFill"></div><div id="powerMax"></div></div>
   <div id="spinBox" class="hidden"><div id="spinDot"></div></div>
@@ -183,10 +198,10 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
 <div id="stats" class="hidden" style="position:fixed;left:8px;top:30px;z-index:6;background:rgba(0,0,0,.6);color:#cfe;font:12px/1.5 monospace;padding:6px 9px;border-radius:8px;pointer-events:none"></div>
 <div id="fichasHud" class="hidden" style="position:fixed;right:14px;top:58px;z-index:5;font-size:13px;font-weight:700;color:#ffd54a;text-shadow:0 1px 3px #000"></div>
 <div id="bxHud" class="hidden"><div class="bars"><div class="side a" id="bxA"><div class="n"></div><div class="hp"><i></i></div><div class="st"><i></i></div><div class="kd"></div></div><div id="bxT"></div><div class="side b" id="bxB"><div class="n"></div><div class="hp"><i></i></div><div class="st"><i></i></div><div class="kd"></div></div></div></div>
-<div id="bxMsg"></div><div id="bxUp" class="hidden">Aperte ESPAÇO rápido para levantar!<div><i></i></div></div>
+<div id="rpBar" class="hidden"></div><div id="betBox" class="hidden"></div><div id="tut" class="hidden"></div><div id="bxMsg"></div><div id="bxUp" class="hidden">Aperte ESPAÇO rápido para levantar!<div><i></i></div></div>
 <div id="bxHelp" class="hidden">Clique esq.: jab · Clique dir.: direto · Q gancho · F uppercut · Shift+golpe: no corpo · R combo · Espaço: defesa · C esquiva (S+C para trás) · Z provoca · WASD anda · E desiste</div>
 <div id="bxMenu" class="hidden"></div>
-<div id="drunkHud" class="hidden">🍺 Tontura<div><i></i></div></div><div id="canHud" class="hidden"></div><div id="jbNow" class="hidden"></div>
+<div id="drunkHud" class="hidden">Tontura<div><i></i></div></div><div id="canHud" class="hidden"></div><div id="jbNow" class="hidden"></div>
 <div id="awHud" class="hidden"><div class="nm"><span id="awA"></span><span id="awB"></span></div><div id="awBar"><b></b></div><div id="awMsg"></div><div id="awRing" class="hidden"><div id="awRingI"></div></div></div>
 
 <div id="dmWrap" class="hidden"><div id="dmBox" style="position:absolute;inset:0"></div><button id="dmClose" type="button">Levantar (Esc)</button></div>
@@ -216,6 +231,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     <li>Mirar: mova o mouse · roda do mouse = ajuste fino</li>
     <li>Tacar: segure o <b>botão esquerdo</b> (ou <kbd>Ctrl</kbd>), puxe o mouse para trás e empurre para frente. Quanto mais rápido e mais longe, mais forte.</li>
     <li><kbd>Shift</kbd> + mouse: efeito (alto, baixo, lados)</li>
+    <li><kbd>H</kbd> revê a última tacada em câmera lenta (lance bonito passa sozinho; Espaço pula)</li>
     <li>Segure o <b>botão direito</b> para olhar em volta</li>
     <li>Segure <kbd>Tab</kbd>: vista de cima da mesa</li>
     <li>Bola na mão: mova o mouse e clique para confirmar</li>
@@ -266,13 +282,14 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     <div class="row"><input id="iCode" maxlength="6" placeholder="CÓDIGO" style="text-transform:uppercase"><button class="btn" id="bJoin" style="flex:0 0 auto;width:auto;padding:11px 18px"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M345 273c9.4-9.4 9.4-24.6 0-33.9L201 95c-6.9-6.9-17.2-8.9-26.2-5.2S160 102.3 160 112v80H48c-26.5 0-48 21.5-48 48v32c0 26.5 21.5 48 48 48h112v80c0 9.7 5.8 18.5 14.8 22.2s19.3 1.7 26.2-5.2zm7 143c-17.7 0-32 14.3-32 32s14.3 32 32 32h64c53 0 96-43 96-96V128c0-53-43-96-96-96h-64c-17.7 0-32 14.3-32 32s14.3 32 32 32h64c17.7 0 32 14.3 32 32v256c0 17.7-14.3 32-32 32z"/></svg> Entrar</button></div>
     <div class="hr"></div>
     <div class="row">
-      <div><label>Treino: modo</label><select id="soloMode"><option value="9">9 bolas</option><option value="6">6 bolas</option><option value="4">4 bolas</option><option value="8">8 bolas (sem roleta)</option></select></div>
+      <div><label>Treino: modo</label><select id="soloMode"><option value="9">9 bolas</option><option value="6">6 bolas</option><option value="4">4 bolas</option><option value="8">8 bolas (sem roleta)</option><option value="br">Sinuca brasileira (pontos)</option></select></div>
       <div><label>Cor da mesa</label><select id="soloFelt"><option value="cinza">Cinza</option><option value="azul" selected>Azul</option><option value="verde">Verde</option><option value="vinho">Vinho</option></select></div>
     </div>
     <div class="row">
       <div><label>Bots no treino</label><select id="soloBots"><option value="0">Nenhum (treino livre)</option><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option><option value="4">4 bots</option><option value="5">5 bots</option></select></div>
       <div><label>Dificuldade dos bots</label><select id="soloBotLv"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option><option value="impossivel">Impossível</option></select></div>
     </div>
+    <label class="chk"><input type="checkbox" id="soloRol"> Roleta russa valendo contra os bots (se perder as 6, você é eliminado e assiste)</label>
     <label>Qualidade gráfica</label><select id="iQual"><option value="baixa">Baixa (PC fraco)</option><option value="media">Média (bonita, recomendada)</option><option value="alta">Alta (máximo: PC forte)</option></select>
     <button class="btn d" id="bSolo"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240m-29.7 56C95.8 304 16 383.8 16 482.3c0 16.4 13.3 29.7 29.7 29.7h356.6c16.4 0 29.7-13.3 29.7-29.7 0-98.5-79.8-178.3-178.3-178.3z"/></svg> Treinar sozinho</button>
     <button class="btn d" id="bTest"><svg class="fa" viewBox="0 0 640 512" aria-hidden="true"><path d="M352 0c0-17.7-14.3-32-32-32s-32 14.3-32 32v64h-96c-53 0-96 43-96 96v224c0 53 43 96 96 96h256c53 0 96-43 96-96V160c0-53-43-96-96-96h-96zM160 368c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24M224 176a48 48 0 1 1 0 96 48 48 0 1 1 0-96m144 48a48 48 0 1 1 96 0 48 48 0 1 1-96 0m-304 0c0-17.7-14.3-32-32-32S0 206.3 0 224v96c0 17.7 14.3 32 32 32s32-14.3 32-32zm544-32c-17.7 0-32 14.3-32 32v96c0 17.7 14.3 32 32 32s32-14.3 32-32v-96c0-17.7-14.3-32-32-32"/></svg> Autoteste das regras</button>
@@ -290,7 +307,8 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     <button class="btn d" id="bCopy"><svg class="fa" viewBox="0 0 576 512" aria-hidden="true"><path d="M419.5 96c-16.6 0-32.7 4.5-46.8 12.7-15.8-16-34.2-29.4-54.5-39.5 28.2-24 64.1-37.2 101.3-37.2C505.9 32 576 102 576 188.5c0 41.5-16.5 81.3-45.8 110.6l-71.1 71.1C429.8 399.5 390 416 348.5 416 262.1 416 192 346 192 259.5c0-1.5 0-3 .1-4.5.5-17.7 15.2-31.6 32.9-31.1s31.6 15.2 31.1 32.9v2.6c0 51.1 41.4 92.5 92.5 92.5 24.5 0 48-9.7 65.4-27.1l71.1-71.1c17.3-17.3 27.1-40.9 27.1-65.4 0-51.1-41.4-92.5-92.5-92.5zm-144.3 77.3c-1.9-.8-3.8-1.9-5.5-3.1-12.6-6.5-27-10.2-42.1-10.2-24.5 0-48 9.7-65.4 27.1l-71.1 71.1C73.8 275.5 64 299.1 64 323.6c0 51.1 41.4 92.5 92.5 92.5 16.5 0 32.6-4.4 46.7-12.6 15.8 16 34.2 29.4 54.6 39.5-28.2 23.9-64 37.2-101.3 37.2C70.1 480.2 0 410.2 0 323.7c0-41.5 16.5-81.3 45.8-110.6l71.1-71.1c29.3-29.3 69.1-45.8 110.6-45.8 86.6 0 156.5 70.6 156.5 156.9v3.9c-.4 17.7-15.1 31.6-32.8 31.2s-31.6-15.1-31.2-32.8v-2.3c0-33.7-18-63.3-44.8-79.6z"/></svg> Copiar link de convite</button>
     <div id="rPlayers"></div>
     <div class="row">
-      <div><label>Modo</label><select id="sMode" data-set><option value="9">9 bolas</option><option value="6">6 bolas</option><option value="4">4 bolas</option><option value="8">8 bolas (sem roleta)</option></select></div>
+      <div><label>Modo</label><select id="sMode" data-set><option value="9">9 bolas</option><option value="6">6 bolas</option><option value="4">4 bolas</option><option value="8">8 bolas (sem roleta)</option><option value="br">Sinuca brasileira (pontos)</option></select></div>
+      <div><label>Aposta de cada um (pote)</label><select id="sStake" data-set><option value="0">Sem aposta</option><option value="50">50 fichas</option><option value="100">100 fichas</option><option value="250">250 fichas</option><option value="500">500 fichas</option></select></div>
       <div><label>Tempo por tacada</label><select id="sTimer" data-set><option value="0">Sem limite</option><option value="60">60 s</option><option value="30">30 s</option></select></div>
     </div>
     <div class="row">
@@ -317,6 +335,9 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cStats"> Mostrar FPS e consumo de memória</label>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cMirror"> Espelho no bar (desligue se ficar pesado)</label>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cGuide"> Mostrar linha guia</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cFollow"> Câmera segue a bola na sua tacada</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cReplay"> Replay em câmera lenta nos lances bonitos</label>
+    <button id="bTut" type="button" style="margin-top:4px">Rever o tutorial</button>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cFx"> Efeitos de luz (brilho das lâmpadas, oclusão de ambiente e vinheta; só no Alta)</label>
     <button class="btn g" id="bResume"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M91.2 36.9c-12.4-6.8-27.4-6.5-39.6.7S32 57.9 32 72v368c0 14.1 7.5 27.2 19.6 34.4s27.2 7.5 39.6.7l336-184c12.8-7 20.8-20.5 20.8-35.1s-8-28.1-20.8-35.1z"/></svg> Voltar ao jogo</button>
     <button class="btn d" id="bQuit"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M288 64h64v416c0 17.7 14.3 32 32 32h32c17.7 0 32-14.3 32-32s-14.3-32-32-32V64c0-35.3-28.7-64-64-64H96C60.7 0 32 28.7 32 64v384c-17.7 0-32 14.3-32 32s14.3 32 32 32h224c17.7 0 32-14.3 32-32zM160 256a32 32 0 1 1 64 0 32 32 0 1 1-64 0"/></svg> Sair da partida</button>

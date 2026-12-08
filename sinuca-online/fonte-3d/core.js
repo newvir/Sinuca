@@ -1,7 +1,7 @@
 /* Sinuca da Roleta 3D — núcleo (física + regras). por Derivan */
 'use strict';
 window.CORE=(function(){
-const W=900,H=450,R=11,CG=34,SG=22,MAXV=30,SUB=8,HEAD_X=W*0.19,FOOT_X=W*0.75; // linha de saída alinhada com a mesa 3D
+const W=900,H=450,R=11,CG=34,SG=22,MAXV=36,SUB=8,HEAD_X=W*0.19,FOOT_X=W*0.75; // linha de saída alinhada com a mesa 3D
 const POCKETS=[{x:-6,y:-6,r:26},{x:W/2,y:-20,r:22},{x:W+6,y:-6,r:26},{x:-6,y:H+6,r:26},{x:W/2,y:H+20,r:22},{x:W+6,y:H+6,r:26}];
 const SEGS=[];
 function seg(x1,y1,x2,y2){SEGS.push({x1,y1,x2,y2})}
@@ -10,7 +10,11 @@ seg(0,CG,0,H-CG);seg(W,CG,W,H-CG);
 seg(CG,0,CG-16,-20);seg(0,CG,-20,CG-16);seg(W-CG,0,W-CG+16,-20);seg(W,CG,W+20,CG-16);
 seg(CG,H,CG-16,H+20);seg(0,H-CG,-20,H-CG+16);seg(W-CG,H,W-CG+16,H+20);seg(W,H-CG,W+20,H-CG+16);
 seg(W/2-SG,0,W/2-SG+6,-22);seg(W/2+SG,0,W/2+SG-6,-22);seg(W/2-SG,H,W/2-SG+6,H+22);seg(W/2+SG,H,W/2+SG-6,H+22);
-const MODES={'4':{name:'4 bolas',balls:[1,2,3,9],rows:[1,2,1]},'6':{name:'6 bolas',balls:[1,2,3,4,5,9],rows:[1,2,3]},'9':{name:'9 bolas',balls:[1,2,3,4,5,6,7,8,9],rows:[1,2,3,2,1]},'8':{name:'8 bolas (sem roleta)',balls:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],rows:[1,2,3,4,5],eight:true}};
+const MODES={'4':{name:'4 bolas',balls:[1,2,3,9],rows:[1,2,1]},'6':{name:'6 bolas',balls:[1,2,3,4,5,9],rows:[1,2,3]},'9':{name:'9 bolas',balls:[1,2,3,4,5,6,7,8,9],rows:[1,2,3,2,1]},'8':{name:'8 bolas (sem roleta)',balls:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],rows:[1,2,3,4,5],eight:true},'br':{name:'Sinuca brasileira',balls:[21,22,23,24,25,26,27],br:true}};
+/* sinuca brasileira: bolas 21..27 = vermelha(1) amarela(2) verde(3) marrom(4) azul(5) rosa(6) preta(7) */
+const BRV=n=>n-20,BRN=['','vermelha','amarela','verde','marrom','azul','rosa','preta'];
+const BRSPOT={21:{x:600,y:H/2-62},22:{x:HEAD_X,y:H/2+75},23:{x:HEAD_X,y:H/2-75},24:{x:HEAD_X,y:H/2},25:{x:W/2,y:H/2},26:{x:FOOT_X,y:H/2},27:{x:W-81,y:H/2}};
+const brName=n=>'a '+BRN[BRV(n)]+' ('+BRV(n)+')';
 let S=null,shot=null;
 const hooks={pocket:null,ball:null,rail:null};
 
@@ -74,7 +78,7 @@ function physicsFrame(){
   let any=false;
   for(const b of B){if(b.in)continue;const sp=Math.hypot(b.vx,b.vy);if(sp===0)continue;
     if(sp<0.06){b.vx=0;b.vy=0;continue}
-    const ns=sp*0.9905-0.022,k=ns>0?ns/sp:0;b.vx*=k;b.vy*=k;if(k>0)any=true;else{b.vx=0;b.vy=0}}
+    const ns=sp*0.9935-0.022,k=ns>0?ns/sp:0; /* atrito: tacada forte vai mais longe (antes morria em 3,7 s) */b.vx*=k;b.vy*=k;if(k>0)any=true;else{b.vx=0;b.vy=0}}
   return any;
 }
 
@@ -82,7 +86,10 @@ function physicsFrame(){
 function rackPositions(rows){const pos=[],dx=R*2*0.8660254+0.25;
   rows.forEach((cnt,i)=>{for(let j=0;j<cnt;j++)pos.push({x:FOOT_X+i*dx,y:H/2+(j-(cnt-1)/2)*(2*R+0.25)})});return pos}
 function newRack(){
-  const m=MODES[S.mode],pos=rackPositions(m.rows),order=new Array(pos.length);
+  const m=MODES[S.mode];
+  if(m.br){S.balls=[mkBall(0,HEAD_X-60,H/2+30)].concat(m.balls.map(n=>mkBall(n,BRSPOT[n].x,BRSPOT[n].y)));S.free=false;
+    S.ballInHand=true;S.kitchen=true;S.isBreak=true;S.potted=[];S.rackShooters=[];S.prevShooter=null;S.rackNo++;return}
+  const pos=rackPositions(m.rows),order=new Array(pos.length);
   if(m.eight){order[4]=8;const so=shuffle([1,2,3,4,5,6,7]),st=shuffle([9,10,11,12,13,14,15]);const a=so.pop(),b=st.pop();if(Math.random()<.5){order[10]=a;order[14]=b}else{order[10]=b;order[14]=a}
     const rest=shuffle(so.concat(st));for(let i=0;i<order.length;i++)if(order[i]===undefined)order[i]=rest.pop();
     S.groups=[null,null];S.balls=[mkBall(0,HEAD_X,H/2)].concat(order.map((n,i)=>mkBall(n,pos[i].x,pos[i].y)));
@@ -103,6 +110,7 @@ function newGame(plist,opts){
   S={mode:MODES[opts.mode]?opts.mode:'9',fb:!!opts.fb,practice:!!opts.practice,timer:opts.timer||0,felt:opts.felt||'azul',
     order,players,turn:order[0],prevShooter:null,winner:null,over:false,events:[],evSeq:0,shotNo:0,rackNo:0,
     msg:'',balls:[],potted:[],rackShooters:[],ballInHand:true,kitchen:true,isBreak:true,turnStart:0};
+  if(S.mode==='br'){S.pts={};for(const id of order)S.pts[id]=0}
   newRack();
   S.msg=pn(S.turn)+' abre a primeira rodada.';
   return S;
@@ -121,6 +129,9 @@ function freeSpot(x0,y0,kitchen){
 function spotFree(x,y,skip){for(const b of S.balls){if(b.in||b.n===skip)continue;if((b.x-x)**2+(b.y-y)**2<(2*R+0.5)**2)return false}return true}
 function respot(n){const b=getBall(n);b.in=false;b.vx=b.vy=0;b.x=-999;b.y=-999;
   const i=S.potted.lastIndexOf(n);if(i>=0)S.potted.splice(i,1);
+  if(BRSPOT[n]){const sp=BRSPOT[n];if(spotFree(sp.x,sp.y,n)){b.x=sp.x;b.y=sp.y;return} // volta pra marca dela; ocupada: a marca livre mais alta, senão perto da dela
+    for(let k=27;k>=21;k--){const q=BRSPOT[k];if(spotFree(q.x,q.y,n)){b.x=q.x;b.y=q.y;return}}
+    for(let d=2*R;d<W;d+=2){for(const s of [1,-1]){const x=sp.x+s*d;if(x>R&&x<W-R&&spotFree(x,sp.y,n)){b.x=x;b.y=sp.y;return}}}}
   for(let x=FOOT_X;x<=W-R;x++)if(spotFree(x,H/2,n)){b.x=x;b.y=H/2;return}
   for(let x=FOOT_X;x>=R;x--)if(spotFree(x,H/2,n)){b.x=x;b.y=H/2;return}
 }
@@ -133,7 +144,8 @@ function prevAlive(id){const o=S.order,i=o.indexOf(id);
 const groupOf=n=>n===0?'cue':n<8?'solid':n===8?'eight':'stripe';
 function teamOf(id){const i=S.order.indexOf(id);return i<0?0:i%2}
 function groupLeft(g){return S.balls.filter(b=>!b.in&&groupOf(b.n)===g).length}
-function legalFirst(n,who){if(!MODES[S.mode]||!MODES[S.mode].eight)return n===lowestOnTable();
+function legalFirst(n,who){if(S.mode==='br')return n===lowestOnTable()||(!!S.free&&!S.isBreak);
+  if(!MODES[S.mode]||!MODES[S.mode].eight)return n===lowestOnTable();
   const g=S.groups[teamOf(who||S.turn)];if(!g)return n!==8||S.isBreak;if(n===8)return groupLeft(g)===0;return groupOf(n)===g}
 function targetsFor(who){return S.balls.filter(b=>!b.in&&b.n>0&&legalFirst(b.n,who)).map(b=>b.n)}
 function evaluate8(){ // 8 bolas: lisas x listradas, sem roleta
@@ -172,7 +184,37 @@ function checkOver(){
   if(S.order.length>1&&al.length<=1){S.over=true;S.winner=al[0]||null}
   if(S.order.length===1&&al.length===0){S.over=true;S.winner=null}
 }
+function evaluateBR(){ // sinuca brasileira: pontos, bola da vez livre, numerada com castigo de 7
+  const me=S.turn,pk=shot.pocketed.filter(n=>n>0),da=shot.lowest,first=shot.first,free=!!S.free&&!S.isBreak,msgs=[];
+  let foul=false,why='',pen=0,gain=0,cont=false;
+  if(shot.timeout){foul=true;why='tempo esgotado'}else if(shot.cueIn){foul=true;why='a branca caiu'}else if(first===null){foul=true;why='não acertou nenhuma bola'}
+  else if(S.isBreak&&first!==da){foul=true;why='na saída tem que tocar primeiro na bola da vez'}
+  if(foul){pen=Math.max(4,first?BRV(first):0,da?BRV(da):0);for(const n of pk)respot(n);if(pk.length)msgs.push('As bolas encaçapadas na falta voltaram.');S.free=false}
+  else{
+    for(const n of pk.slice().sort((a,b)=>a-b)){gain+=BRV(n)}
+    const castigo=first!==da&&!free;
+    if(castigo&&!pk.includes(first)){pen=7;why='castigo: jogou na '+BRN[BRV(first)]+' e não matou'}
+    cont=pk.length>0&&!pen;
+    // numerada encaçapada volta pra mesa enquanto houver bola menor em jogo
+    for(const n of pk){if(S.balls.some(b=>!b.in&&b.n>0&&b.n<n))respot(n)}
+    S.free=cont&&pk.includes(da)&&first===da;
+  }
+  S.pts[me]=(S.pts[me]||0)+gain-pen;
+  if(gain)msgs.push(pn(me)+' fez '+gain+' ponto'+(gain>1?'s':'')+(pk.length===1?' com '+brName(pk[0]):'')+'.');
+  if(foul)msgs.unshift('Falta de '+pn(me)+': '+why+' (−'+pen+').');else if(pen)msgs.push(pn(me)+' levou '+why+' (−7).');
+  S.shotNo++;S.why=foul?why:(pen?'castigo':'');S.isBreak=false;S.kitchen=false;const cue=getBall(0);
+  const left=S.balls.filter(b=>!b.in&&b.n>0).length;
+  if(!left){const al=aliveIds(),best=Math.max(...al.map(id=>S.pts[id]||0)),top=al.filter(id=>(S.pts[id]||0)===best);
+    if(top.length>1){respot(27);msgs.push('Empate em '+best+'! A preta volta para o desempate.');const nx=nextAlive(me);S.turn=nx;S.ballInHand=true;S.kitchen=true;S.free=false}
+    else{S.over=true;S.winner=top[0];msgs.push(pn(top[0])+' venceu com '+best+' pontos!')}}
+  else if(foul||!cont){const nx=nextAlive(me);if(nx!==me)S.prevShooter=me;S.turn=nx;S.free=false;
+    if(cue.in){S.ballInHand=true;S.kitchen=true;msgs.push(pn(nx)+' joga com a branca na mão (atrás da linha).')}else msgs.push('Vez de '+pn(nx)+'.')}
+  else msgs.push(pn(me)+' continua'+(S.free?': pode jogar em qualquer numerada, sem castigo.':'.'));
+  if(cue.in){cue.in=false;const p=freeSpot(HEAD_X-60,H/2,true);cue.x=p.x;cue.y=p.y}
+  S.msg=msgs.join(' ');shot=null;S.turnStart=Date.now();
+  return {foul,cont,punish:[],rackOver:false,died:[],pen,gain}}
 function evaluate(){
+  if(S.mode==='br')return evaluateBR();
   if(MODES[S.mode]&&MODES[S.mode].eight)return evaluate8();
   const me=S.turn,pk=shot.pocketed,scratch=shot.cueIn;
   let foul=false,why='';
@@ -285,6 +327,31 @@ function runTests(opt){
   T('Mira: bola prevista é a mesma que a branca acerta (200 casos, tolera 1% de raspão)',()=>{let bad=0;for(let k=0;k<200;k++){randomLayout();const c=getBall(0),a=Math.random()*Math.PI*2,gd=computeGuide(c.x,c.y,a);
     startShot(c.x,c.y,Math.cos(a)*MAXV,Math.sin(a)*MAXV,{x:0,y:0},true);let f=0;while(shot.first===null&&!shot.cueIn&&physicsFrame()&&f<4000)f++;
     if(gd.ball&&!shot.cueIn&&shot.first!==gd.ball.n)bad++;shot=null}return bad>2?bad+' divergências':true});
+  /* ---------- bola 8 ---------- */
+  const setup8=(list,extra)=>{newGame(pl(2),{mode:'8',keepOrder:true});S.balls=list.map(([b,x,y])=>mkBall(b,x,y));
+    for(const k of MODES['8'].balls)if(!S.balls.find(b=>b.n===k)){const b=mkBall(k,-999,-999);b.in=true;S.balls.push(b);S.potted.push(k)}
+    S.isBreak=false;S.kitchen=false;S.ballInHand=false;Object.assign(S,extra||{})};
+  T('Bola 8: tocar primeiro na bola do adversário é falta',()=>{setup8([[0,300,225],[12,420,225],[3,600,80],[8,600,400]]);S.groups=['solid','stripe'];
+    const r=run(0,8);if(!r.foul)return 'sem falta ('+S.why+')';if(S.turn!=='p1'||!S.ballInHand)return 'vez/bola na mão';return true});
+  T('Bola 8: matar a 8 antes de acabar o grupo perde',()=>{setup8([[0,900-210,450-210],[8,900-60,450-60],[3,300,80]]);S.groups=['solid','stripe'];
+    run(D,13);if(!S.over||S.winner!=='p1')return 'over='+S.over+' w='+S.winner;return true});
+  /* ---------- sinuca brasileira ---------- */
+  T('Sinuca brasileira: 7 bolas nas marcas, sem sobreposição, vermelha com tacada direta da saída',()=>{newGame(pl(2),{mode:'br'});
+    const ns=S.balls.map(b=>b.n).filter(n=>n).sort((a,b)=>a-b).join();if(ns!=='21,22,23,24,25,26,27')return ns;const ov=noOverlap();if(ov!==true)return ov;
+    const red=getBall(21);for(let y=H/2-70;y<=H/2+70;y+=35){const x=HEAD_X-40;let free=true;
+      for(const b of S.balls){if(b.n===0||b.n===21||b.in)continue;const dx=red.x-x,dy=red.y-y,L=Math.hypot(dx,dy),t=Math.max(0,Math.min(1,((b.x-x)*dx+(b.y-y)*dy)/(L*L)));
+        if(Math.hypot(x+dx*t-b.x,y+dy*t-b.y)<2*R+0.5)free=false}if(free)return true}return 'nenhuma linha livre para a vermelha'});
+  const setupBR=()=>{newGame(pl(2),{mode:'br',keepOrder:true});S.isBreak=false;S.kitchen=false;S.ballInHand=false};
+  const potBR=n=>{const t=getBall(n);for(const b of S.balls)if(b.n!==n&&b.n>0&&!b.in&&Math.hypot(b.x-820,b.y-80)<60){b.x=200;b.y=60+b.n*8}
+    t.x=820;t.y=80;const dx=906-t.x,dy=-6-t.y,l=Math.hypot(dx,dy),c=getBall(0);c.in=false;c.x=t.x-dx/l*60;c.y=t.y-dy/l*60;return run(Math.atan2(dy,dx),14)};
+  T('Sinuca brasileira: matar a da vez soma pontos e libera qualquer numerada',()=>{setupBR();const r=potBR(21);
+    if(!r.pocketed.includes(21))return 'não caiu';if(S.pts.p0!==1)return 'pts '+S.pts.p0;if(!S.free||S.turn!=='p0')return 'livre/vez';return true});
+  T('Sinuca brasileira: numerada encaçapada volta para a marca enquanto houver bola menor',()=>{setupBR();potBR(21);const r=potBR(25);
+    if(!r.pocketed.includes(25))return 'azul não caiu';const b=getBall(25);if(b.in||Math.hypot(b.x-BRSPOT[25].x,b.y-BRSPOT[25].y)>1)return 'não voltou';if(S.pts.p0!==6)return 'pts '+S.pts.p0;return true});
+  T('Sinuca brasileira: jogar na numerada e errar = castigo de 7',()=>{setupBR();const c=getBall(0),b=getBall(25);c.x=b.x-150;c.y=b.y;run(0,4);
+    if(S.pts.p0!==-7)return 'pts '+S.pts.p0;if(S.turn!=='p1')return 'vez';return true});
+  T('Sinuca brasileira: empate no fim volta a preta',()=>{setupBR();for(const b of S.balls)if(b.n>0&&b.n<27){b.in=true}S.pts={p0:5,p1:12};potBR(27);
+    if(S.over)return 'acabou com empate';if(getBall(27).in)return 'preta não voltou';return true});
   T('Fuzz: '+fuzzN+' tacadas com 4 jogadores, roleta e todos os modos',()=>{let k=0;
     for(;k<fuzzN;k++){
       if(!S||S.over||k%40===0)newGame(pl(4),{mode:['4','6','9'][k%3],fb:k%80===0});
@@ -315,5 +382,5 @@ function runTests(opt){
 return {W,H,R,MAXV,HEAD_X,FOOT_X,POCKETS,MODES,hooks,
   get S(){return S},setState(s){S=s},get shot(){return shot},clearShot(){shot=null},
   newGame,newRack,physicsFrame,startShot,timeoutShot,evaluate,removePlayer,canPlace,freeSpot,computeGuide,legalFirst,lowestOnTable,
-  getBall,nextAlive,aliveIds,runTests,targetsFor,groupOf,teamOf,groupLeft};
+  getBall,nextAlive,aliveIds,runTests,targetsFor,groupOf,teamOf,groupLeft,BRV,BRN,BRSPOT};
 })();

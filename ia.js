@@ -97,6 +97,6 @@ function score(A,r,lv){const DW=(lv&&lv.def)||220;
   else s-=150*bestQ(A,r.cue.x,r.cue.y,r.balls,r.oppTargets||[]);
   return s;
 }
-const NAMES=['Zé Taco','Tonho','Biu','Neguinho da Sinuca','Raimundo','Chico Bola','Dona Lurdes','Seu Lunga','Cabeça','Galego'];
+const NAMES=['Zé Taco','Tonho','Biu','Zezinho da Sinuca','Raimundo','Chico Bola','Dona Lurdes','Seu Lunga','Cabeça','Galego'];
 window.SinucaIA={LEVELS,plan,gauss,NAMES,shotList};
 })();

@@ -14,29 +14,13 @@ function openMesa(kind){if(dmOn||!inGame||!MESAS[kind])return;const M=MESAS[kind
 function openDomino(){openMesa('domino')}
 function closeDomino(lock){if(!dmOn)return;const M=MESAS[dmKind];dmOn=false;$('dmWrap').classList.add('hidden');document.body.classList.remove('atMesa');me.z=M.z+1.05;me.pitch=-0.15;camTrans=0.35;if(lock)requestLock()}
 $('dmClose').onclick=()=>closeDomino(true);
-/* cartas do truco na mesa 3D: a mesa (iframe) manda a parte pública, o bar repassa pela rede e todo mundo vê as cartas jogadas */
-const trucoDecor=[],trucoPubG=new THREE.Group(),TR_RANK=['4','5','6','7','Q','J','K','A','2','3'],TR_SUIT=['♦','♠','♥','♣'],trTex={};let trucoPubKey='';
-function trCardTex(c){const k=c?c.r+'_'+c.s:'back';if(trTex[k])return trTex[k];const cv=document.createElement('canvas');cv.width=128;cv.height=180;const x=cv.getContext('2d');
-  if(!c){x.fillStyle='#8a2a22';x.fillRect(0,0,128,180);x.strokeStyle='#f5efe0';x.lineWidth=6;x.strokeRect(10,10,108,160);x.beginPath();x.moveTo(10,10);x.lineTo(118,170);x.moveTo(118,10);x.lineTo(10,170);x.stroke()}
-  else{const red=c.s===0||c.s===2;x.fillStyle='#f7f2e4';x.fillRect(0,0,128,180);x.strokeStyle='#999';x.lineWidth=3;x.strokeRect(2,2,124,176);x.fillStyle=red?'#c0201a':'#151515';
-    x.font='bold 40px Georgia';x.textAlign='left';x.fillText(TR_RANK[c.r],10,44);x.font='34px serif';x.fillText(TR_SUIT[c.s],12,80);x.font='72px serif';x.textAlign='center';x.fillText(TR_SUIT[c.s],64,140)}
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return trTex[k]=t}
-function trCard(c,x,z,ry,y){const m=new THREE.Mesh(new THREE.PlaneGeometry(0.08,0.112),new THREE.MeshStandardMaterial({map:trCardTex(c),roughness:0.6}));m.rotation.x=-Math.PI/2;m.rotation.z=ry;m.position.set(x,y||0,z);trucoPubG.add(m);return m}
-function renderTrucoPub(p){if(!p||p.kind!=='truco')return;const key=JSON.stringify(p);if(key===trucoPubKey)return;trucoPubKey=key;
-  for(const o of [...trucoPubG.children]){trucoPubG.remove(o);try{o.geometry.dispose();o.material.dispose()}catch(e){}}
-  const live=!p.over&&(p.table&&p.table.length||p.vira);trucoDecor.forEach(o=>o.visible=!live);if(!live)return;
-  const n=p.n||2,step=4/n;
-  (p.table||[]).forEach((t,k)=>{const a=t.i*step*Math.PI/2+Math.PI/2;trCard(t.c,Math.cos(a)*0.13,Math.sin(a)*0.13,-a+Math.PI/2+(k%2?0.12:-0.1),0.001+k*0.0006)});
-  if(p.vira){trCard(p.vira,0.27,-0.27,0.5,0.001);trCard(null,0.3,-0.25,0.2,0)}
-  (p.counts||[]).forEach((c,i)=>{const a=i*step*Math.PI/2+Math.PI/2;for(let j=0;j<c;j++){const s=(j-(c-1)/2)*0.05;trCard(null,Math.cos(a)*0.31-Math.sin(a)*s,Math.sin(a)*0.31+Math.cos(a)*s,-a+Math.PI/2,0.0005)}})}
-addEventListener('message',e=>{const d=e.data;if(d&&d.mesaClose&&dmOn&&Object.values(dmFrames).some(f=>f.contentWindow===e.source)){closeDomino(true);return}if(!d||!d.mesaPub)return;if(!Object.values(dmFrames).some(f=>f.contentWindow===e.source))return;
-  const p=d.mesaPub;const before=trucoPubKey;renderTrucoPub(p);if(online&&trucoPubKey!==before)netSend({t:'mesaPub',p})});
+addEventListener('message',e=>{const d=e.data;if(d&&d.mesaClose&&dmOn&&Object.values(dmFrames).some(f=>f.contentWindow===e.source))closeDomino(true)});
 
 let cardsOn=false,cardGame=localStorage.getItem('s3d_cardgame')==='bj'?'bj':'poker',pk=null,bj=null,pkNext=0,pkNextHand=0,pkAuto=true,bjNext=0,raiseTo=0,bjBet=null,turnBeeped=false;
 /* fichas: carteira única do bar (carteira.js), a mesma do truco, porrinha, dominó e poker online */
 const bank={get v(){return Carteira.get()},set v(x){Carteira.set(x)},get(){return Carteira.get()},add(n){Carteira.add(n)}};
 function saveBank(){}
-window.addEventListener('beforeunload',()=>{if(pk){Carteira.add(pk.seats[0].stack+(pk.street!=='done'?pk.seats[0].total:0));pk=null}});
+window.addEventListener('beforeunload',()=>{if(pk){Carteira.add(pk.seats[0].stack);pk=null}}); // sair no meio da mão = desistir: o que já foi apostado fica na mesa
 function loan(){if(Carteira.emprestimo())toast('O dono do bar te emprestou 500 fichas.')}
 function nearCards(){return !!K&&Math.hypot(me.x-CT.x,me.z-CT.z)<1.45}
 function ensureGame(){
@@ -60,7 +44,7 @@ function openCards(){
   if(online)netSend({t:'cards',text:myName+' sentou na mesa de cartas ('+(cardGame==='poker'?'poker':'21')+').'});
 }
 function closeCards(lock){if(!cardsOn)return;cardsOn=false;$('cards').classList.add('hidden');document.body.classList.remove('cardsOn');
-  if(pk&&pk.street==='done')cashOutPoker();
+  if(pk){if(pk.street!=='done'&&!pk.seats[0].folded&&pk.seats[0].cards.length){pk.seats[0].folded=true;toast('Você levantou no meio da mão: desistiu dela e levou o resto das fichas.')}cashOutPoker()}
   saveBank();camTrans=0.35;me.z=CT_SEATS[0].z+0.12;me.pitch=-0.15;rebuildCards();updateTags();
   if(lock)requestLock();
   if(myTurnReady()&&!dartMode)autoStance();

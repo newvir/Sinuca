@@ -9,7 +9,7 @@ let wheel=null; // roda de ações
 
 /* ================= REDE ================= */
 let online=false,isHost=false,roomCode='',peer=null,hostConn=null,bc=null;const conns={};
-let lobbyPlayers=[],settings={mode:'9',fb:false,timer:0,felt:'azul'};
+let lobbyPlayers=[],settings={mode:'9',fb:false,timer:0,felt:'azul',stake:0};
 function netSend(msg){if(!online)return;msg.from=msg.from||myId;
   if(NETKIND==='bc'){bc.postMessage(JSON.parse(JSON.stringify({to:isHost?'all':'host',from:myId,d:msg})));return}
   if(isHost){for(const id in conns)try{conns[id].send(msg)}catch(e){}}else if(hostConn)try{hostConn.send(msg)}catch(e){}}
@@ -98,10 +98,10 @@ function onNet(m,fromConn,noRelay){
     case 'lobby':hostId=m.from||(m.players[0]&&m.players[0].id)||hostId;lobbyPlayers=m.players;settings=m.settings;showRoom();break;
     case 'start':if(!isHost&&m.from)hostId=m.from;startFromState(m.S);break;
     case 'sync':applySync(m.S);break;
-    case 'mesaPub':renderTrucoPub(m.p);break;
     case 'bxRing':case 'bxF':case 'bxAtk':case 'bxRes':case 'bxJoin':case 'bxLeave':bxNet(m);break;
     case 'awS':case 'awJoin':case 'awPush':case 'awLeave':case 'jb':case 'jbReq':case 'can':case 'canReset':barNet(m);break;
-    case 'pose':{if(!S||!S.players[m.from])return;const av=ensureAvatar(m.from);
+    case 'bets':case 'betIn':case 'sideBet':case 'sideNo':betNet(m);break;
+    case 'pose':{if(!S||!S.players[m.from])return;const av=ensureAvatar(m.from);if(m.cos)cosRecv(m.from,m.cos);
       if((m.cards||'')!==(av.cards||'')){av.cards=m.cards||'';drawLabel(av,S.players[m.from],av.cards?(av.cards==='poker'?'jogando poker':av.cards==='ff'?'faca nos dedos':av.cards==='dm'?'jogando dominó':av.cards==='truco'?'jogando truco':av.cards==='porrinha'?'jogando porrinha':'jogando 21'):undefined)}
       av.tx=m.x;av.tz=m.z;av.tyaw=m.yaw;av.pitch=m.pitch;av.mode=m.mode;av.aim=m.aim;av.pull=m.pull;av.darts=!!m.darts;av.gun=m.gun||'';if(m.ko>0&&!(av.ko>0)){av.ko=m.ko;av.koUntil=performance.now()+m.ko*1000}break}
     case 'place':if(S&&S.ballInHand&&S.turn===m.from){const c=C.getBall(0);c.x=m.x;c.y=m.y;c.in=false}break;

@@ -172,10 +172,80 @@ acima ficaram só como histórico. O index.html (sinuca 2D) continua porque é a
 NOVIDADES NO BAR (dezembro)
 - Balcão com o garçom Seu Zé: E no balcão para pedir cerveja, caipirinha, cachaça, refri, café ou água com fichas.
   Bebida forte deixa tonto (tela gira, fica embaçada, o boneco anda torto); passou de 100% você apaga. Café e água ajudam.
-- Jukebox no canto do fundo à esquerda: cole um link do YouTube; todo mundo da sala ouve a mesma música (fila, pular,
+- Jukebox no canto do fundo à esquerda: cole um link de vídeo ou de playlist do YouTube (até 100 na fila; quem criou a sala pode tocar agora, subir, descer e tirar músicas); todo mundo da sala ouve a mesma música (fila, pular,
   parar, volume só seu). Funciona sem servidor: usa o player do próprio YouTube. Vídeo que o dono bloqueou fora do YouTube é pulado.
-- Tiro às latinhas: pise no "ATIRE DAQUI" (perto do espelho) e aperte E. 30 segundos, 8 latas, 3 fichas por lata, +25 se derrubar todas.
+- Tiro às latinhas: pise no "ATIRE DAQUI" (perto do espelho) e aperte E. Entrada de 10 fichas; 30 segundos, 8 latas, 3 fichas por lata, +25 se derrubar todas. Ao terminar, a arma volta como estava.
 - Braço de ferro: mesa alta com placa (onde era o dominó). Contra robô (fácil a impossível) ou amigo. Espaço rápido; no anel verde vale o dobro.
 - Gráficos: Baixa ganhou sombras simples, feixes de luz e poeira; Média ganhou sombras 2048, MSAA, brilho e cor de cinema;
   Alta: resolução acima da tela, sombras 4096 (também no ringue), oclusão de ambiente (GTAO), granulado de filme e reflexo do ambiente em 512.
 - Primeira carga: o bar só aparece atrás do menu quando está pronto, sem travar.
+
+CORREÇÕES (relatório 2):
+- Revólver: o boneco segura o modelo de verdade (não mais caixinhas); pose de segurar, de mirar (com recuo) e de roleta (na cabeça) separadas. Os bots também levantam a arma na roleta.
+- Dardo e arremesso usam a animação de arremesso no tempo certo; o joinha dura 1,5 s e beber 3 s; a caneca fica na mão esquerda.
+- Pele das mãos e dedos na cor do personagem.
+- Caído (nocaute ou morto): o corpo não afunda mais no chão.
+- Sinuca: pernas abertas na posição de tacada e o corpo ao lado da linha do taco (o taco não atravessa o quadril).
+- Boxe: as luvas somem ao fim da luta. Jogando sozinho, o menu de pausa para o boxe e o braço de ferro.
+- Braço de ferro: empate não cobra nada e mostra EMPATE; a placa lê certo dos dois lados.
+- Poker: levantar no meio da mão = desistir dela e levar o resto das fichas; fechar a aba não devolve mais o que já estava apostado.
+- Faca nos dedos: entrada de 5 fichas, prêmio de até 60 por rodada. Latinhas: entrada de 10 fichas.
+- Bot "Neguinho da Sinuca" agora se chama "Zezinho da Sinuca".
+
+NOVIDADES (dezembro, parte 2):
+- SINUCA BRASILEIRA: novo modo (escolha em "Modo"). Vermelha 1, amarela 2, verde 3, marrom 4, azul 5, rosa 6, preta 7.
+  A bola da vez (a menor na mesa) é livre: errar não custa nada. Jogar em outra bola é com castigo: errou, perde 7.
+  Matou a da vez, a próxima tacada pode ir em qualquer numerada sem castigo. Numerada encaçapada volta pra marca
+  enquanto houver bola menor na mesa. Falta (branca caiu, não tocou bola, saída sem tocar na da vez) perde o valor
+  da bola (mínimo 4). Acabaram as bolas: ganha quem tem mais pontos; empate volta a preta. Sem roleta.
+- CÂMERA DA TACADA: na sua tacada a câmera segue a bola (dá para desligar em Configurações).
+- REPLAY: lance bonito (3 bolas numa tacada, tabela dupla, bola de tabela) passa de novo em câmera lenta.
+  H revê a última tacada a qualquer hora. Espaço, E ou clique pulam o replay.
+- TUTORIAL: na primeira vez no bar aparece um tutorial de 1 minuto (anda, aperta E, taca). Dá para rever em Configurações.
+  O texto fixo de teclas virou só "F1: todas as teclas"; perto de cada coisa aparece a tecla embaixo.
+- LOJINHA no balcão (E perto do Seu Zé): tacos, camisas, boné, corrente, giz e cor do feltro. Só visual.
+  Os 21 tacos novos ficam em modelos/tacos/ e só baixam quando alguém usa. Passe o mouse num taco para ver a prévia 3D
+  (inteiro em cima, o cabo de perto embaixo). Comprar pede dois cliques. Os outros jogadores veem o que você usa.
+- APOSTAS:
+  * Sinuca online: na sala, "Aposta de cada um (pote)". Cada jogador põe o valor quando a partida começa; quem vence leva tudo.
+    Se o vencedor não estava no pote (ou é robô), cada um recebe o seu de volta.
+  * Quem foi eliminado na roleta aperta J para dar um palpite em quem vai ganhar (paga o valor × vivos na hora; fecha com 2 vivos).
+  * Boxe contra amigo: quem sobe escolhe quanto vale (0, 50, 100, 250); quem entra paga o mesmo; quem vence leva o dobro.
+    Quem assiste (E perto do ringue) pode apostar até a metade do 1º round: acertou, recebe o dobro.
+- FICHAS: a carteira agora tem um selo. Quem editar o número no navegador volta para no máximo 1000.
+  Isso acaba com a trapaça fácil, mas não segura um hacker: para ranking ou apostas valendo de verdade, precisa de servidor.
+- PEBOLIM (totó, lado direito, perto da faca nos dedos) e TRUCO paulista (mesa vermelha entre o braço de ferro e o poker):
+  E perto da mesa para jogar contra robôs (1x1 ou 2x2); amigo da sala que chegar pega o lugar de um robô.
+  Fichas: vitória contra robô paga pelo nível; perder pro robô custa 10 (pebolim) ou 15 (truco); contra amigos +20 / +30.
+- A GATA DO BAR (modelos/gata.glb): anda, trota, senta, se lambe, deita, dorme e se espreguiça pelo bar.
+  Nunca para na área dos jogos (mesa de sinuca, linha dos dardos e das latinhas, mesas de cartas, truco, pebolim, faca,
+  braço de ferro, balcão, jukebox, porta da academia). Foge de quem chega perto (dormindo, só se chegar bem perto).
+  E perto dela: fazer carinho (ela mia). Online, o host decide o que ela faz e todos veem igual.
+  O modelo veio do Sketchfab: confira a licença; se for CC-BY, ponha o nome do autor nos créditos.
+
+CORREÇÕES (relatório v18):
+- Carteira: se o número for editado, volta para o último valor com selo válido (ou zero). Antes, quem tinha 0 ganhava 1000.
+- Sinuca brasileira: o HUD mostra o nome da bola da vez ("vermelha (1)"); a vermelha saiu da linha da rosa e tem
+  tacada direta da saída. Autoteste interno agora cobre bola 8 e sinuca brasileira (24 testes).
+- Tutorial: começa no passo 1 e só avança quando você anda, entra na bola e taca de verdade.
+- Braço de ferro: empate mostra "EMPATE — ninguém paga".
+- Boné em formato de boné (copa redonda e aba); corrente em "U" caindo no peito, presa no pescoço.
+- Ombro: o braço não sobe mais que ~40° acima da horizontal nas poses com arma (o cotovelo dobra mais no lugar).
+- Recuo do tiro: o cano sobe uns 12° e volta suave; quem atirou sente uma tremida curta na câmera.
+- Joinha: braço à frente do peito, dedos fechados.
+- Lojinha: a prévia não cobre mais o primeiro item; em tela baixa ela fica menor.
+- Gráficos Baixa: no máximo 3 luzes pontuais e 2 spots acesas (as mais perto de você); eram 15 luzes.
+- Carregamento: tudo que fica escondido (bolas, taco, arma), um boneco e os efeitos da Alta compilam na tela de carregar.
+- Sem CDN: o baixar-three.sh agora também baixa o PeerJS para lib/peerjs.min.js. Rode uma vez no Codespaces.
+
+CORREÇÕES (relatório v19):
+- Ombro: 30% do giro do braço agora vai para a clavícula; mirando, o ombro não abre mais.
+- Joinha montado à mão: cotovelo dobrado, antebraço pra cima, mão fechada na altura do ombro e polegar pra cima.
+- Recuo do tiro visível para todos: as mãos sobem e voltam (além da tremida de câmera para quem atirou).
+- Tutorial: teleporte até a mesa não conta como andar; se o jogo começa com a bola na mão, o tutorial começa
+  direto em "Bola na mão: mova o mouse e clique para posicionar a branca".
+- Tela de carregar: o preparo foi dividido em 6 etapas com a barra andando ("Preparando gráficos 3/6: sombras...").
+- Menu na Média/Alta: desenha o bar atrás do menu a ~2 quadros por segundo, sem espelho e sem refazer sombras.
+- Nocaute conferido: deitado, cabeça e peito ficam acima do chão.
+- PASTA lib: rode "sh baixar-three.sh" uma vez no Codespaces (ou extraia o lib_offline_sinuca.zip na raiz) e suba
+  a pasta lib junto. Sem isso o jogo usa o CDN.

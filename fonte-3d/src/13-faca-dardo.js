@@ -23,7 +23,8 @@ function openFF(){if(ffOn||!inGame)return;ffOn=true;dartMode=false;myGun.has=fal
   me.x=FF.x;me.z=FF.z+0.62;me.vx=me.vz=0;me.yaw=0;me.pitch=-0.9;camTrans=0.45;mode='walk';document.exitPointerLock&&document.exitPointerLock();
   $('ff').classList.remove('hidden');ffG.st='menu';ffDraw();if(online)netSend({t:'cards',text:myName+' sentou para jogar faca nos dedos.'})}
 function closeFF(lock){if(!ffOn)return;ffOn=false;$('ff').classList.add('hidden');me.z=FF.z+0.95;me.pitch=-0.15;camTrans=0.35;if(lock)requestLock()}
-function ffStart(){Object.assign(ffG,{st:'play',i:0,ivl:720,score:0,t0:performance.now(),fail:null,trick:null,combo:0,miss:''});ffG.next=performance.now()+1200;ffG.knife={g:0,y:1,from:0,t:0}}
+function ffStart(){if(Carteira.get()<5){toast('A rodada custa 5 fichas.');return}Carteira.add(-5,'faca'); /* entrada: sem fichas de graça infinitas */
+  Object.assign(ffG,{st:'play',i:0,ivl:720,score:0,t0:performance.now(),fail:null,trick:null,combo:0,miss:''});ffG.next=performance.now()+1200;ffG.knife={g:0,y:1,from:0,t:0}}
 const FF_KEYS=['KeyA','KeyS','KeyD','KeyF'];
 function ffInput(code){if(ffG.st!=='play'){if(code==='Space'||code==='Click')ffStart();return}
   const now=performance.now(),dtm=now-ffG.next,win=Math.max(55,ffG.ivl*0.24);
@@ -35,8 +36,8 @@ function ffInput(code){if(ffG.st!=='play'){if(code==='Space'||code==='Click')ffS
 function ffFail(why){const now=performance.now();ffG.st='fail';ffG.miss=why;const gap=ffPattern(ffG.i);const finger=Math.max(0,Math.min(4,gap>0?gap-1+(Math.random()<0.5?0:1):0));
   ffG.fail={finger,t:now};ffG.knife={g:gap,y:0,from:ffG.knife.g,t:now,onFinger:finger};sfx('impacto',14);me.shake=Math.max(me.shake,0.5);
   const secs=((now-ffG.t0)/1000).toFixed(1);let rec='';if(ffG.score>ffG.best){ffG.best=ffG.score;localStorage.setItem('s3d_ffbest',ffG.score);rec=' Novo recorde!'}
-  if(ffG.score>0)Carteira.add(ffG.score*2);
-  log(esc(myName)+' fez '+ffG.score+' facadas na faca nos dedos ('+secs+' s). +'+(ffG.score*2)+' fichas.'+rec);if(online)netSend({t:'cards',text:myName+' fez '+ffG.score+' facadas na faca nos dedos.'+rec})}
+  const ffPrize=Math.min(60,ffG.score*2);if(ffPrize>0)Carteira.add(ffPrize); // prêmio limitado a 60 por rodada
+  log(esc(myName)+' fez '+ffG.score+' facadas na faca nos dedos ('+secs+' s). +'+ffPrize+' fichas (entrada 5).'+rec);if(online)netSend({t:'cards',text:myName+' fez '+ffG.score+' facadas na faca nos dedos.'+rec})}
 function ffTick(now){if(!ffOn)return;if(ffG.st==='play'&&now>ffG.next+Math.max(55,ffG.ivl*0.24))ffFail('Atrasou!');ffDraw(now)}
 function ffDraw(now){now=now||performance.now();const cv=$('ffCanvas'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
   // mesa

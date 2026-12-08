@@ -1,11 +1,11 @@
 /* ================= MESA ================= */
 const tableGroup=new THREE.Group();scene.add(tableGroup);
-const feltTex=canvasTex(512,512,(g,w,h)=>{const id=g.createImageData(w,h),d=id.data;for(let i=0;i<d.length;i+=4){const v=196+Math.random()*30|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}g.putImageData(id,0,0);
+const feltTex=canvasTex(512,512,(g,w,h)=>{const id=g.createImageData(w,h),d=id.data;for(let i=0;i<d.length;i+=4){const v=168+Math.random()*26|0;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}g.putImageData(id,0,0);
   g.globalAlpha=0.05;for(let k=0;k<900;k++){g.strokeStyle=Math.random()<0.5?'#000':'#fff';const x=Math.random()*w,y=Math.random()*h;g.beginPath();g.moveTo(x,y);g.lineTo(x+6+Math.random()*10,y+Math.random()*2);g.stroke()}g.globalAlpha=1},[6,3]);
 const WHITE=new THREE.Color(0xffffff);
-const feltMat=new THREE.MeshPhysicalMaterial({color:FELTS.cinza,roughness:0.93,metalness:0,map:feltTex,sheen:0.35,sheenRoughness:0.6,sheenColor:new THREE.Color(FELTS.cinza).lerp(WHITE,0.35)}),cushMat=mat(FELTS.cinza,0.9),woodMat=mat(0x4a2210,0.4),blackMat=new THREE.MeshBasicMaterial({color:0x020202});
+const feltMat=new THREE.MeshPhysicalMaterial({color:FELTS.cinza,roughness:0.93,metalness:0,map:feltTex,sheen:0.12,sheenRoughness:0.6,sheenColor:new THREE.Color(FELTS.cinza).multiplyScalar(0.6)}),cushMat=mat(FELTS.cinza,0.9),woodMat=mat(0x4a2210,0.4),blackMat=new THREE.MeshBasicMaterial({color:0x020202});
 function pocketW(p){const w=t2w(p.x,p.y),side=Math.abs(w.x)<0.2;return side?{x:w.x,z:w.z+Math.sign(w.z)*0.02}:{x:w.x+Math.sign(w.x)*0.023,z:w.z+Math.sign(w.z)*0.023}}
-function setFelt(name){const c=FELTS[name]||FELTS.azul;feltMat.color.setHex(c);feltMat.sheenColor.setHex(c).lerp(WHITE,0.35);cushMat.color.setHex(c).multiplyScalar(0.82)}
+function setFelt(name){const c=FELTS[name]||FELTS.azul;feltMat.color.setHex(c);feltMat.sheenColor.setHex(c).multiplyScalar(0.6);cushMat.color.setHex(c).multiplyScalar(0.82)}
 { // pano por cima do modelo, cobrindo marcas e vãos, com recorte nas caçapas
   const A=TW/2+0.022,B=TD/2+0.022,pk=C.POCKETS.map((p,i)=>{const w=pocketW(p);return {x:w.x,z:w.z,r:0.07}});
   const sh=new THREE.Shape();const pts=[];
@@ -58,7 +58,7 @@ const ballMeshes={},ballBlobs={};
 // sombra de contato (funciona até no Baixa, onde não há mapa de sombras)
 const blobTex=canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.9)');gr.addColorStop(0.3,'rgba(0,0,0,.55)');gr.addColorStop(0.65,'rgba(0,0,0,.15)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 const blobGeo=new THREE.PlaneGeometry(BR*3.3,BR*3.3);blobGeo.rotateX(-Math.PI/2);
-const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,opacity:Q.shadow?0.55:0.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const blobMat=new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,opacity:Q.shadow?0.28:0.6,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 for(let n=0;n<=15;n++){
   const tex=canvasTex(QUAL==='baixa'?512:1024,QUAL==='baixa'?256:512,(g,w,h)=>{const col=BALLCOL[n<=8?n:n-8];
     g.fillStyle=(n===0||n>8)?BALLCOL[0]:col;g.fillRect(0,0,w,h);
@@ -70,17 +70,28 @@ for(let n=0;n<=15;n++){
   m.castShadow=Q.shadow>0;m.visible=false;m.userData.last=null;scene.add(m);ballMeshes[n]=m;
   const sh=new THREE.Mesh(blobGeo,blobMat);sh.visible=false;sh.renderOrder=1;scene.add(sh);ballBlobs[n]=sh;
 }
+/* bolas da sinuca brasileira (21..27): lisas, sem listra, número pequeno com o valor */
+const BRCOL={21:'#c3141c',22:'#f2c512',23:'#11804a',24:'#6a3a1c',25:'#1b4fc6',26:'#f07ca8',27:'#121212'};
+for(let n=21;n<=27;n++){
+  const tex=canvasTex(QUAL==='baixa'?512:1024,QUAL==='baixa'?256:512,(g,w,h)=>{g.fillStyle=BRCOL[n];g.fillRect(0,0,w,h);const K=w/1024;
+    for(const cx of [w*0.25,w*0.75]){g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.ellipse(cx,h/2,34*K,32*K,0,0,7);g.fill();g.fillStyle='#111';g.font='bold '+Math.round(44*K)+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(String(n-20),cx,h/2+3*K)}});
+  const m=new THREE.Mesh(ballGeo,new THREE.MeshPhysicalMaterial({map:tex,roughness:0.16,clearcoat:1,clearcoatRoughness:0.05}));
+  m.castShadow=Q.shadow>0;m.visible=false;m.userData.last=null;scene.add(m);ballMeshes[n]=m;
+  const sh=new THREE.Mesh(blobGeo,blobMat);sh.visible=false;sh.renderOrder=1;scene.add(sh);ballBlobs[n]=sh;
+}
 const drops={};
 const _ax=new THREE.Vector3(),_q=new THREE.Quaternion();
+const ballPrev={};
 function updateBalls(now){
   for(const k in ballMeshes)ballMeshes[k].userData.seen=false;
   if(!S){for(const k in ballBlobs)ballBlobs[k].visible=false;return}
-  for(const b of S.balls){const m=ballMeshes[b.n];if(!m)continue;m.userData.seen=true;
+  for(const b of (RP.play&&RP.view.length?RP.view:S.balls)){const m=ballMeshes[b.n];if(!m)continue;m.userData.seen=true;
     const d=drops[b.n];
     if(d){const k=(now-d.t0)/480;if(k>=1){delete drops[b.n];m.visible=false;m.userData.last=null;continue}
       const e=Math.min(1,k*1.8),x=d.fx+(d.tx-d.fx)*e,z=d.fz+(d.tz-d.fz)*e,y=BALLY-Math.max(0,k-0.25)*0.25;m.position.set(x,y,z);m.visible=true;continue}
     if(b.in){m.visible=false;m.userData.last=null;continue}
-    const w=t2w(b.x,b.y);m.visible=true;
+    /* desenha entre o passo anterior e o atual da física (60 Hz): liso em monitor de 120/144 Hz */
+    const pv=ballPrev[b.n],al=moving&&pv?Math.min(1,acc/STEP):1;const w=t2w(pv?pv[0]+(b.x-pv[0])*al:b.x,pv?pv[1]+(b.y-pv[1])*al:b.y);m.visible=true;
     const last=m.userData.last;
     if(last){const dx=w.x-last.x,dz=w.z-last.z,dist=Math.hypot(dx,dz);
       if(dist>1e-6&&dist<0.3){_ax.set(dz,0,-dx).normalize();_q.setFromAxisAngle(_ax,dist/BR);m.quaternion.premultiply(_q)}}
@@ -113,7 +124,7 @@ ghost.rotation.x=-Math.PI/2;ghost.visible=false;scene.add(ghost);
 const placeRing=new THREE.Mesh(new THREE.RingGeometry(BR*1.3,BR*1.55,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,side:THREE.DoubleSide}));
 placeRing.rotation.x=-Math.PI/2;placeRing.visible=false;scene.add(placeRing);
 const ghostBall=new THREE.Mesh(new THREE.SphereGeometry(BR,20,14),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.16,depthWrite:false}));ghostBall.visible=false;scene.add(ghostBall);
-Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/lines/LineSegments2.js'),import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/lines/LineSegmentsGeometry.js'),import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/lines/LineMaterial.js')]).then(([A,B,M])=>{
+Promise.all([addon('lines/LineSegments2.js'),addon('lines/LineSegmentsGeometry.js'),addon('lines/LineMaterial.js')]).then(([A,B,M])=>{
   const geo=new B.LineSegmentsGeometry();geo.setPositions(new Float32Array(18));geo.setColors(new Float32Array([1,1,1,1,1,1, 1,1,1,1,1,1, .55,.55,.55,.55,.55,.55]));
   const mt=new M.LineMaterial({color:0xffffff,linewidth:2.4,vertexColors:true,transparent:true,opacity:0.85});mt.resolution.set(window.innerWidth,window.innerHeight);
   const ln=new A.LineSegments2(geo,mt);ln.frustumCulled=false;ln.visible=false;ln.renderOrder=2;scene.add(ln);fatGuide={ln,geo,mt,buf:geo.attributes.instanceStart.data};

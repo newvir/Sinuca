@@ -117,7 +117,9 @@ function initAudio(){if(!actx){try{actx=new (window.AudioContext||window.webkitA
     getBuf('sons/ambiente.mp3').then(b=>{const src=actx.createBufferSource();src.buffer=b;src.loop=true;ambG=actx.createGain();ambG.gain.value=0.22;src.connect(ambG).connect(master());src.start()}).catch(()=>{})}}
 let ambG=null;
 function getBuf(url){return fetch(url).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(ab=>new Promise((a,b)=>actx.decodeAudioData(ab,a,b)))}
-function loadSnd(base){const tryE=ex=>{if(!ex.length)return;getBuf('sons/'+base+'.'+ex[0]).then(b=>{sndBuf[base]=[b];const more=i=>{if(i>4)return;getBuf('sons/'+base+i+'.'+ex[0]).then(b2=>{sndBuf[base].push(b2);more(i+1)}).catch(()=>{})};more(2)}).catch(()=>tryE(ex.slice(1)))};tryE(['mp3','ogg','wav'])}
+/* só os arquivos que existem na pasta sons (antes ele tentava 15 nomes que não existem e enchia o console de erro 404) */
+const SND_FILES={abertura:1,tacada:1,bola:4,tabela:2,cacapa:3,clique:1,dardo:3,passo:3,queda:1,tambor:1,tiro:1,vidro:2,aplauso:1};
+function loadSnd(base){const n=SND_FILES[base];if(!n)return;sndBuf[base]=[];for(let i=1;i<=n;i++)getBuf('sons/'+base+(i>1?i:'')+'.mp3').then(b=>sndBuf[base].push(b)).catch(()=>{})}
 function env(g,t,v,a,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,v),t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+d)}
 function noise(t,v,type,f,q,d){const s=actx.createBufferSource();s.buffer=noiseBuf;const fl=actx.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=actx.createGain();env(g,t,v,0.002,d);s.connect(fl).connect(g).connect(master());s.start(t,Math.random()*0.5);s.stop(t+d+0.05)}
 function tone(t,v,f1,f2,d,type){const o=actx.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);const g=actx.createGain();env(g,t,v,0.002,d);o.connect(g).connect(master());o.start(t);o.stop(t+d+0.05)}

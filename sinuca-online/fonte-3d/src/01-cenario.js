@@ -95,14 +95,13 @@ function dartScore(dx,dy){const r=Math.hypot(dx,dy)*1000;
 
 /* ================= ESPELHO ================= */
 const MIRROR={x:ROOM.x-0.035,y:1.62,z:0.75,w:1.8,h:1.25};let mirror=null;
-const mirrorBack=new THREE.Mesh(new THREE.PlaneGeometry(MIRROR.w,MIRROR.h),mat(0x1e262c,0.12,{metalness:0.7}));mirrorBack.position.set(MIRROR.x,MIRROR.y,MIRROR.z);mirrorBack.rotation.y=-Math.PI/2;scene.add(mirrorBack);
+const mirrorBack=new THREE.Mesh(new THREE.PlaneGeometry(MIRROR.w,MIRROR.h),mat(0xb4b9bf,0.05,{metalness:1,envMapIntensity:1.15}));mirrorBack.position.set(MIRROR.x,MIRROR.y,MIRROR.z);mirrorBack.rotation.y=-Math.PI/2;scene.add(mirrorBack);
 {const fm=mat(0x3a2010,0.45),t=0.07;
   box(0.05,t,MIRROR.w+2*t,fm,MIRROR.x+0.01,MIRROR.y+MIRROR.h/2+t/2,MIRROR.z,scene,false);box(0.05,t,MIRROR.w+2*t,fm,MIRROR.x+0.01,MIRROR.y-MIRROR.h/2-t/2,MIRROR.z,scene,false);
   box(0.05,MIRROR.h,t,fm,MIRROR.x+0.01,MIRROR.y,MIRROR.z-MIRROR.w/2-t/2,scene,false);box(0.05,MIRROR.h,t,fm,MIRROR.x+0.01,MIRROR.y,MIRROR.z+MIRROR.w/2+t/2,scene,false)}
 function setMirror(on){cfg.mirror=!!on;localStorage.setItem('s3d_mirror',on?'1':'0');
   if(on&&!mirror){try{const sc=QUAL==='alta'?0.6:0.4;mirror=new Reflector(new THREE.PlaneGeometry(MIRROR.w,MIRROR.h),{textureWidth:Math.round(window.innerWidth*Q.pr*sc),textureHeight:Math.round(window.innerHeight*Q.pr*sc),color:0xb0b4b8,clipBias:0.003});
-    /* nomes flutuantes não aparecem no espelho (ficavam ao contrário e enormes) */
-    {const ob=mirror.onBeforeRender;mirror.onBeforeRender=function(...a){const h=[];scene.traverse(o=>{if(o.isSprite&&o.visible){o.visible=false;h.push(o)}});try{ob.apply(this,a)}finally{for(const o of h)o.visible=true}}}
-    mirror.position.set(MIRROR.x-0.002,MIRROR.y,MIRROR.z);mirror.rotation.y=-Math.PI/2;if(mirror.camera&&mirror.camera.layers)mirror.camera.layers.enable(1);scene.add(mirror)}catch(e){console.warn('espelho',e);mirror=null}}
+    /* o espelho vê as camadas 0 e 2: nomes, poeira e feixes (camada 1) ficam fora do reflexo */
+    mirror.position.set(MIRROR.x-0.002,MIRROR.y,MIRROR.z);mirror.rotation.y=-Math.PI/2;if(mirror.camera&&mirror.camera.layers){mirror.camera.layers.set(0);mirror.camera.layers.enable(2)}scene.add(mirror)}catch(e){console.warn('espelho',e);mirror=null}}
   if(mirror)mirror.visible=cfg.mirror;mirrorBack.visible=!(cfg.mirror&&mirror)}
 

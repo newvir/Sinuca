@@ -3,7 +3,7 @@ const BOTS={};let botPoseT=0;
 function isBot(id){return !!(S&&S.bots&&S.bots[id])}
 function botAct(id,m){m.from=id;if(online)netSend(m);onNet(m,null,true)}
 function adapter3d(id){const st0=C.S;
-  const lowest=st=>{if(st.mode==='8')return C.targetsFor(id);let m=99;for(const b of st.balls)if(!b.in&&b.n>0&&b.n<m)m=b.n;return m===99?[]:[m]};
+  const lowest=st=>{if(st.mode==='8'||st.mode==='br')return C.targetsFor(id);let m=99;for(const b of st.balls)if(!b.in&&b.n>0&&b.n<m)m=b.n;return m===99?[]:[m]};
   return {W:C.W,H:C.H,R:C.R,POCKETS:C.POCKETS,MAXV:C.MAXV,HEAD_X:C.HEAD_X,foulCost:900,
     balls:()=>st0.balls.map(b=>({n:b.n,x:b.x,y:b.y,in:b.in})),targets:()=>lowest(st0),isBreak:()=>st0.isBreak,ballInHand:()=>st0.ballInHand,
     canPlace:(x,y)=>C.canPlace(x,y,st0.kitchen),
@@ -25,7 +25,7 @@ function botWalk(B,tx,tz,dt,sp){const dx=tx-B.x,dz=tz-B.z,d=Math.hypot(dx,dz);if
   B.x+=mx*sp*Math.min(dt,d/sp);B.z+=mz*sp*Math.min(dt,d/sp);
   {const L=OUT_L+0.12,Wd=OUT_W+0.12;if(Math.abs(B.x)<L&&Math.abs(B.z)<Wd){if(L-Math.abs(B.x)<Wd-Math.abs(B.z))B.x=Math.sign(B.x||1)*L;else B.z=Math.sign(B.z||1)*Wd}} /* nunca entra na mesa */let dy=Math.atan2(mx,mz)+Math.PI-B.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));B.yaw+=dy*Math.min(1,dt*8);B.spd=sp;return false}
 function botsTick(dt,now){
-  if(!S||!S.bots||!inGame||(online&&!isHost)||typeof SinucaIA==='undefined')return;
+  if(!S||!S.bots||!inGame||(online&&!isHost)||typeof SinucaIA==='undefined'||RP.play)return;
   let i=0;
   for(const id of S.order){if(!isBot(id))continue;i++;const p=S.players[id];if(!BOTS[id])botInit(id,i);const B=BOTS[id];B.spd=0;
     const av=avatars[id];
@@ -67,7 +67,7 @@ function botsTick(dt,now){
     {const dx=B.x-camera.position.x,dz=B.z-camera.position.z,d=Math.hypot(dx,dz);if(d<0.7&&d>1e-4&&camera.position.y<2.2){const k=(0.7-d)/d;B.x+=dx*k;B.z+=dz*k}}
     {const L=OUT_L+0.12,Wd=OUT_W+0.12;if(Math.abs(B.x)<L&&Math.abs(B.z)<Wd){if(L-Math.abs(B.x)<Wd-Math.abs(B.z))B.x=Math.sign(B.x||1)*L;else B.z=Math.sign(B.z||1)*Wd}}}
   if(now-botPoseT>90){botPoseT=now;for(const id in BOTS){if(!isBot(id))continue;const B=BOTS[id];
-    botAct(id,{t:'pose',x:+B.x.toFixed(3),z:+B.z.toFixed(3),yaw:+B.yaw.toFixed(3),pitch:0,mode:B.mode,aim:B.aim,pull:B.pull||0,darts:false,gun:'',cards:''})}}
+    botAct(id,{t:'pose',x:+B.x.toFixed(3),z:+B.z.toFixed(3),yaw:+B.yaw.toFixed(3),pitch:0,mode:B.mode,aim:B.aim,pull:B.pull||0,darts:false,gun:(typeof rqCur!=='undefined'&&rqCur&&rqCur.id===id)?'self':'',cards:''})}}
 }
 function botReact(ev){ // reage a acontecimentos (roleta)
   if(!S||!S.bots||(online&&!isHost))return;

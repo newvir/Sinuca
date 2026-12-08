@@ -1,16 +1,18 @@
 /* ================= FLUXO DO JOGO ================= */
 function startSolo(){solo=true;online=false;isHost=true;myId='solo';
-  const nb=+($('soloBots')?$('soloBots').value:0),lv=$('soloBotLv')?$('soloBotLv').value:'medio',pl=[{id:myId,name:myName,skin:mySkin,color:myColor}],bots={};
+  let nb=+($('soloBots')?$('soloBots').value:0);if(settings.mode==='8'&&nb>0&&nb%2===0){nb=Math.min(5,nb+1);toast('8 bolas é em duplas: entrou mais 1 bot para fechar '+(nb+1)+' jogadores.')}const lv=$('soloBotLv')?$('soloBotLv').value:'medio',pl=[{id:myId,name:myName,skin:mySkin,color:myColor}],bots={};
   for(let k=1;k<=nb;k++){const id='B'+k;pl.push({id,name:botName3(lv,k),skin:'cj',color:(myColor+k)%6});bots[id]=lv}
-  const s=C.newGame(pl,{mode:settings.mode,fb:false,timer:0,felt:settings.felt,practice:nb===0});s.bots=nb?bots:null;for(const k in BOTS)delete BOTS[k];startFromState(s)}
-function botName3(lv,k){return (SinucaIA.NAMES[(k*3+Math.floor(Math.random()*3))%SinucaIA.NAMES.length]).slice(0,9)+' ('+SinucaIA.LEVELS[lv].name.slice(0,4)+')'}
+  const s=C.newGame(pl,{mode:settings.mode,fb:false,timer:0,felt:settings.felt,practice:nb===0||(settings.mode!=='br'&&settings.mode!=='8'&&!($('soloRol')&&$('soloRol').checked))});s.bots=nb?bots:null;for(const k in BOTS)delete BOTS[k];startFromState(s)}
+function botName3(lv,k){return (SinucaIA.NAMES[(k*3+Math.floor(Math.random()*3))%SinucaIA.NAMES.length])+' ('+SinucaIA.LEVELS[lv].name+')'}
 function hostStart(){
-  const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,timer:settings.timer,felt:settings.felt});const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
+  if(settings.mode==='8'&&lobbyPlayers.length>1&&lobbyPlayers.length%2===1){lobbyErr('8 bolas é em duplas: precisa de 2, 4 ou 6 jogadores. Adicione ou tire um bot.');return}
+  const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,timer:settings.timer,felt:settings.felt});s.gid=Math.random().toString(36).slice(2,10);s.stake=settings.stake|0;const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
   netSend({t:'start',S:s});startFromState(s);
 }
 function startFromState(s){
   C.setState(s);S=C.S;moving=false;C.clearShot();inGame=true;lastEvSeq=S.evSeq;rq.length=0;rqCur=null;
-  removeAvatars();resetProps();setFelt(S.felt);
+  removeAvatars();resetProps();setFelt(S.felt);setTimeout(()=>{try{tutStart()}catch(e){}},900);try{betOnStart()}catch(e){console.warn('aposta',e)}
+  try{Carteira.get();if(Carteira.adulterada&&!window.__advT){window.__advT=1;toast('As fichas foram editadas fora do jogo: a carteira voltou para o último valor válido.')}}catch(e){}
   const ids=S.order,n=ids.length,i=ids.indexOf(myId);
   const a=(i<0?0:i)/n*Math.PI*2+0.3;me.x=Math.cos(a)*2.3;me.z=Math.sin(a)*1.75;me.yaw=Math.atan2(me.x,me.z);me.pitch=-0.2;me.held=null;me.stun=0;
   for(const id of ids)ensureAvatar(id);
@@ -20,7 +22,7 @@ function startFromState(s){
   if(myTurnReady())autoStance();
   setTimeout(warmShaders,1500);setTimeout(warmShaders,5000);
 }
-function applySync(ns){C.setState(ns);S=C.S;for(const b of S.balls){b.vx=0;b.vy=0}moving=false;C.clearShot();onNewState()}
+function applySync(ns){for(const k in ballPrev)delete ballPrev[k];C.setState(ns);S=C.S;for(const b of S.balls){b.vx=0;b.vy=0}moving=false;C.clearShot();onNewState()}
 let lastTurnKey='';
 function onNewState(){
   S=C.S;if(!S)return;
@@ -42,7 +44,7 @@ function enterStance(){
   if(me.held)dropHeld();
 }
 function doShoot(power){
-  if(!myTurnReady()||mode!=='stance')return;
+  if(!myTurnReady()||mode!=='stance'||RP.play)return;
   const c=C.getBall(0);const v=Math.max(0.8,Math.pow(power,1.15)*C.MAXV),vx=Math.cos(aimA)*v,vy=Math.sin(aimA)*v,sp={x:spin.x,y:spin.y};
   const obs=tableObstacles();netSend({t:'shot',cx:c.x,cy:c.y,vx,vy,spin:sp,obs});
   const brk=S.isBreak&&power>0.55;C.setState(S);C.startShot(c.x,c.y,vx,vy,sp,true,obs);moving=true;sfx(brk&&sndBuf.abertura?'abertura':'cue',v);
@@ -52,10 +54,11 @@ function doShoot(power){
 function tableObstacles(){const out=[];for(const id in props){const pr=props[id];if(pr.holder||pr.broken)continue;
     if(pr.p.y<TOP-0.01||pr.p.y>TOP+0.5||Math.abs(pr.p.x)>TW/2+0.02||Math.abs(pr.p.z)>TD/2+0.02)continue;
     const t=w2t(pr.p.x,pr.p.z);out.push({x:+t.x.toFixed(2),y:+t.y.toFixed(2),r:+(Math.min(pr.rad,0.2)/S2M*0.85).toFixed(2)})}return out}
-function onStop(){
-  moving=false;const sh=C.shot;if(!sh)return;
+function onStop(){for(const k in ballPrev)delete ballPrev[k];
+  moving=false;const sh=C.shot;if(!sh){rpEnd(null);return}
   if(!online||sh.byMe){C.evaluate();if(online)netSend({t:'sync',S:C.S});onNewState()}
   else C.clearShot();
+  try{rpEnd(sh)}catch(e){console.warn('replay',e)}
   if(mode==='stance'&&S.turn!==myId)mode='walk';
 }
 function checkTimer(){
@@ -87,7 +90,7 @@ function rouletteTick(now){
     if(gunCyl){const ang=k<1.5?k*k*14:Math.round(1.5*1.5*14/(Math.PI/3))*(Math.PI/3);gunCyl.quaternion.copy(gunCyl.userData.q0).multiply(new THREE.Quaternion().setFromAxisAngle(gunCyl.userData.axis,ang))}
     gunFlash.intensity=rqCur.bang&&k>1.6&&k<1.75?60:0;}
   if(k>1.6&&rqCur.phase===0){rqCur.phase=1;
-    if(rqCur.bang){sfx('bang',16);$('rRes').textContent='BANG! '+(rqCur.id===myId?'Você foi eliminado.':p.name+' foi eliminado.');$('rRes').className='bang';shakeAll(rqCur.id===myId?1.2:0.4);
+    if(rqCur.bang){sfx('bang',16);$('rRes').textContent='BANG! '+(rqCur.id===myId?'Você foi eliminado.':p.name+' foi eliminado.');if(rqCur.id===myId)setTimeout(()=>toast('Você foi eliminado. Pode assistir os outros até o fim, ou apertar Esc e sair pelo menu.'),2500);$('rRes').className='bang';shakeAll(rqCur.id===myId?1.2:0.4);
       if(rqCur.id===myId){$('fade').classList.add('on');setTimeout(()=>$('fade').classList.remove('on'),1600)}}
     else{sfx('click',10);$('rRes').textContent='CLICK. Sobreviveu ('+rqCur.pulls+'/6)';$('rRes').className='click'}}
   if(k>3.1){try{botReact(rqCur)}catch(e){}rqCur=null;$('roulette').classList.add('hidden');if(gun){gun.visible=false;gunFlash.intensity=0}$('drum').style.visibility='';turnT=performance.now();

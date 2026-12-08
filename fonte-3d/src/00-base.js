@@ -30,11 +30,12 @@ const DPR=window.devicePixelRatio||1;
    oclusão de ambiente, feixes de luz com poeira, mais luzes com sombra, reflexo do ambiente em 512) */
 const Q={baixa:{pr:Math.min(DPR,1),aa:false,shadow:512,seg:[20,14],points:2,env:128,fx:0},
   media:{pr:Math.min(DPR,1.25),aa:true,shadow:2048,seg:[32,20],points:3,env:256,fx:1},
-  alta:{pr:Math.min(Math.max(DPR,1.35),2),aa:true,shadow:4096,seg:[48,32],points:4,env:512,fx:2}}[QUAL]||{pr:1,aa:false,shadow:1024,seg:[24,16],points:2,env:256,fx:1};
+  alta:{pr:Math.min(DPR,1.5),aa:true,shadow:2048,seg:[48,32],points:4,env:512,fx:2}}[QUAL]||{pr:1,aa:false,shadow:1024,seg:[24,16],points:2,env:256,fx:1};
 const renderer=new THREE.WebGLRenderer({canvas,antialias:Q.aa,powerPreference:'high-performance'});
 renderer.setPixelRatio(Q.pr);
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=Q.shadow>0;renderer.shadowMap.type=Q.fx?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
+renderer.debug.checkShaderErrors=false;renderer.shadowMap.autoUpdate=false; /* sombra refeita só quando precisa (ver frame) */ /* conferir erro de shader trava a primeira carga */
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
 const cfg={mirror:localStorage.getItem('s3d_mirror')!=null?localStorage.getItem('s3d_mirror')==='1':QUAL!=='baixa',bright:+(localStorage.getItem('s3d_bright')||1),sens:+(localStorage.getItem('s3d_sens')||1),vol:+(localStorage.getItem('s3d_vol')||0.8),guide:localStorage.getItem('s3d_guide')!=='0'};
 renderer.toneMappingExposure=cfg.bright;
