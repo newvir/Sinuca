@@ -8,6 +8,7 @@
 <!-- Ícones: Font Awesome Free (fontawesome.com), licença CC BY 4.0, embutidos como SVG -->
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="ia.js"></script>
+<script src="carteira.js"></script>
 <style>
 .fa{width:1em;height:1em;fill:currentColor;vertical-align:-.125em;flex:0 0 auto}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -286,6 +287,8 @@ function pocketBall(b,p){
 let sfxCount=0;
 function physicsFrame(){
   const B=S.balls,n=B.length;sfxCount=0;
+  // efeito lateral faz a branca fazer uma leve curva antes de bater na primeira bola
+  if(shot&&shot.spinX&&shot.first===null){const c=B.find(b=>b.n===0);if(c&&!c.in){const sp=Math.hypot(c.vx,c.vy);if(sp>0.5){const ang=-shot.spinX*0.0011*Math.min(1,sp/12)*Math.exp(-(shot.travel||0)/700),co=Math.cos(ang),si=Math.sin(ang),vx=c.vx*co-c.vy*si;c.vy=c.vx*si+c.vy*co;c.vx=vx}}}
   for(let s=0;s<SUB;s++){
     for(const b of B){if(b.in)continue;b.x+=b.vx/SUB;b.y+=b.vy/SUB;if(b.n===0&&shot&&shot.first===null)shot.travel=(shot.travel||0)+Math.hypot(b.vx,b.vy)/SUB}
     for(let i=0;i<n;i++){const a=B[i];if(a.in)continue;
@@ -950,7 +953,7 @@ function showWait(){$('lobby').classList.add('hidden');$('wait').classList.remov
   $('wPlayers').innerHTML=lobby.map((p,i)=>'<div class="rp">'+(i+1)+'. '+esc2(p.name)+(p.id===myId?' (você)':'')+(i===0?' <small>host</small>':'')+'</div>').join('');
   $('bStartRoom').classList.toggle('hidden',!isHost);$('wBots').classList.toggle('hidden',!isHost);$('bStartRoom').disabled=lobby.length<2;$('wGuest').classList.toggle('hidden',isHost);
   $('bStartRoom').textContent=lobby.length<2?'Aguardando jogadores...':'Começar partida ('+lobby.length+' jogadores'+(selMode==='8'&&lobby.length>2?', em times':'')+')'}
-function showOver(){if(!S||S.winner===null)return;$('oTitle').textContent=online?(iWon()?'Você venceu!':'Você perdeu'):winnerName()+' venceu!';$('oText').textContent=S.msg;$('over').classList.remove('hidden')}
+function showOver(){if(!S||S.winner===null)return;if(window.Carteira&&window.__paid!==S.shotNo+'|'+S.winner&&(online||S.bots)){window.__paid=S.shotNo+'|'+S.winner;const w=online?iWon():(S.mode==='8'?S.winner===tm(0):S.winner===0);Carteira.add(w?100:-20,'sinuca 2D');toast((w?'+100':'-20')+' fichas (carteira do bar: '+Carteira.get()+')',3000)}$('oTitle').textContent=online?(iWon()?'Você venceu!':'Você perdeu'):winnerName()+' venceu!';$('oText').textContent=S.msg;$('over').classList.remove('hidden')}
 function rematch(mode){if(!S)return;const nb=(S.breaker+1)%nP();if(!online)startNewGame(mode,nb,S.names,null,S.bots);else if(isHost)startNewGame(mode,nb,S.names,S.ids,S.bots);else{net&&netSend({t:'rematch',mode});toast('Pedido de revanche enviado.')}}
 function backToMenu(){if(peer){try{peer.destroy()}catch(_){}}if(net&&net.close)try{net.close()}catch(_){}
   peer=null;conn=null;net=null;online=false;S=null;moving=false;shot=null;hideAll();$('lobby').classList.remove('hidden');$('lobbyErr').textContent='';history.replaceState(null,'',location.pathname+(NETKIND==='bc'?'?net=bc':''))}

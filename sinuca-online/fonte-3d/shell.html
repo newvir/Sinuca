@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Derivan">
+<title>Sinuca da Roleta 3D</title>
+<!-- Ícones: Font Awesome Free (fontawesome.com), licença CC BY 4.0, embutidos como SVG -->
+<script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/jsm/"}}</script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="cartas.js"></script>
+<script src="carteira.js"></script>
+<script src="ia.js"></script>
+<style>
+.fa{width:1em;height:1em;fill:currentColor;vertical-align:-.125em;flex:0 0 auto}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b0705;color:#eee;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;user-select:none}
+#c3d{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+#order{position:absolute;left:12px;top:10px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:60vw;text-shadow:0 1px 3px #000}
+#order span{display:inline-flex;align-items:center;gap:4px;opacity:.8}
+#order span.cur{opacity:1;font-weight:800;font-size:15px}
+#order span.dead{text-decoration:line-through;opacity:.5}
+#order small{font-size:11px;opacity:.85}
+#order .arr{opacity:.5;font-weight:400}
+.drum{width:15px;height:15px;color:#eee}.drum.dead{color:#777}
+#curName{position:absolute;right:16px;top:10px;font-size:26px;font-weight:800;text-align:right;text-shadow:0 2px 6px #000;display:flex;align-items:center;gap:8px}
+#curName .drum{width:24px;height:24px}
+#modeTag{position:absolute;right:16px;top:48px;font-size:12px;color:#c9b8a8;text-shadow:0 1px 3px #000}
+#timer{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:24px;font-weight:800;text-shadow:0 2px 6px #000}
+#timer.low{color:#ff5a5a}
+#cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+#hint{position:absolute;left:50%;bottom:48px;transform:translateX(-50%);font-size:13px;background:rgba(0,0,0,.55);padding:6px 12px;border-radius:8px;max-width:min(520px,36vw);text-align:center}
+#hint:empty{display:none}
+#ballNow{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-size:14px;display:flex;align-items:center;gap:6px;text-shadow:0 1px 3px #000}
+.bd{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;box-shadow:inset -2px -2px 4px rgba(0,0,0,.4)}
+.bd i{font-style:normal;font-size:9px;font-weight:800;color:#111;background:#fff;border-radius:50%;width:11px;height:11px;display:grid;place-items:center}
+#logBox{position:absolute;right:14px;bottom:44px;width:min(380px,29vw);font-size:13px;display:flex;flex-direction:column;gap:3px;text-shadow:0 1px 3px #000}
+#logBox div{background:rgba(0,0,0,.35);padding:3px 8px;border-radius:6px;transition:opacity 1s}
+#logBox div.old{opacity:.35}
+#f1tip{position:absolute;left:14px;bottom:10px;font-size:11.5px;opacity:.7;max-width:min(420px,27vw);line-height:1.35}
+#powerWrap{position:absolute;left:24px;top:50%;transform:translateY(-50%);width:16px;height:220px;border-radius:8px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.3);overflow:hidden}
+#powerFill{position:absolute;left:0;right:0;top:0;background:linear-gradient(#ffd54a,#ff8a1f,#ff2d2d)}
+#powerMax{position:absolute;left:0;right:0;height:2px;background:#fff;transform:scaleY(-1)}
+#spinBox{position:absolute;right:24px;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d4c7 60%,#a9a293);border:2px solid rgba(255,255,255,.5)}
+#spinDot{position:absolute;width:10px;height:10px;border-radius:50%;background:#e0262b;transform:translate(-50%,-50%);left:50%;top:50%}
+#chargeWrap{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);width:80px;height:4px;background:rgba(0,0,0,.4);border-radius:2px;overflow:hidden}
+#chargeBar{height:100%;width:0;background:#ffd54a}
+#chatIn{position:absolute;left:14px;bottom:44px;width:min(420px,60vw);pointer-events:auto;padding:9px 12px;border-radius:8px;border:1px solid #6a4a38;background:rgba(10,6,4,.85);color:#fff;font-size:14px;outline:none}
+#dmWrap{position:fixed;inset:3vh 3vw;z-index:9;border-radius:16px;overflow:hidden;border:2px solid #6a4a38;box-shadow:0 20px 60px rgba(0,0,0,.7);background:#081a12}#dmWrap iframe{width:100%;height:100%;border:0;display:block}#dmClose{position:absolute;right:8px;top:5px;z-index:2;padding:4px 12px!important;background:#7a2a20;color:#fff;border:1px solid #c05a4a;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer}
+#wheel{position:fixed;left:50%;top:50%;width:380px;height:380px;margin:-190px 0 0 -190px;z-index:5;pointer-events:none}
+#wheel .opt{position:absolute;width:86px;text-align:center;padding:7px 4px;border-radius:12px;font-size:11.5px!important;background:rgba(15,9,6,.85);border:1px solid #6a4a38;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#wheel .opt .fa{font-size:19px}
+#wheel .opt.on{background:#8a4a1f;border-color:#ffb36b}
+#roulette{position:fixed;left:50%;top:68%;transform:translate(-50%,-50%);z-index:6;text-align:center;pointer-events:none}
+#drum{width:180px;height:180px;filter:drop-shadow(0 6px 20px #000)}
+#rName{font-size:22px;font-weight:800;text-shadow:0 2px 6px #000;margin-top:8px}
+#rRes{font-size:30px;font-weight:900;margin-top:6px;text-shadow:0 2px 8px #000}
+#rRes.bang{color:#ff3b3b}#rRes.click{color:#9fe39f}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s;z-index:4}
+#fade.on{opacity:.92}
+.overlay>.card{margin:auto}
+.overlay{position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;background:rgba(8,4,2,.72);z-index:10;padding:16px;overflow:auto}
+.card{background:linear-gradient(#2a1810,#160c07);border:1px solid #6a4a38;border-radius:16px;padding:22px;width:min(480px,100%);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.card h1{font-size:24px;display:flex;align-items:center;gap:10px}
+.card h2{font-size:20px;text-align:center;margin-bottom:6px}
+.card p{color:#c9b8a8;font-size:13px;margin:4px 0 10px}
+label{display:block;font-size:12px;color:#c9b8a8;margin:10px 0 4px}
+input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #6a4a38;background:#120a06;color:#fff;font-size:15px;outline:none}
+input[type=checkbox]{width:auto}input[type=range]{padding:0}
+.row{display:flex;gap:8px;align-items:flex-end}.row>*{flex:1}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:12px;border:0;background:#b5651d;color:#fff;font-weight:700;font-size:15px;cursor:pointer;margin-top:10px}
+.btn.g{background:#2e7d32}.btn.d{background:#3a2418}.btn:disabled{opacity:.5}
+.hr{height:1px;background:#4a3020;margin:14px 0}
+.err{color:#ff8a7a;font-size:13px;margin-top:8px;min-height:16px}
+.code{font-size:32px;font-weight:800;letter-spacing:8px;text-align:center;padding:8px;background:#120a06;border-radius:12px;font-family:ui-monospace,Menlo,monospace}
+.rp{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#120a06;border-radius:8px;margin-top:6px;font-size:14px}
+.rp small{margin-left:auto;color:#9a8878;font-size:11px}
+.sw{width:12px;height:12px;border-radius:3px}
+.swatches{display:flex;gap:6px}.swatches button{width:30px;height:30px;border-radius:8px;border:2px solid transparent;cursor:pointer}.swatches button.on{border-color:#fff}
+.warn{background:#5a1a10;border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px}
+.panel{position:fixed;left:16px;top:44px;z-index:7;width:min(430px,92vw);max-height:84vh;overflow:auto;background:rgba(16,9,6,.93);border:1px solid #6a4a38;border-radius:12px;padding:16px;font-size:13px;line-height:1.5}
+.panel h3{font-size:15px;margin:8px 0 4px;color:#ffb36b}
+.panel kbd{background:#3a2418;border:1px solid #6a4a38;border-radius:4px;padding:0 5px;font-size:12px}
+.panel ul{padding-left:18px}
+.panel .close{position:absolute;right:10px;top:8px;background:none;border:0;color:#ccc;font-size:18px;cursor:pointer}
+#testOut{max-height:55vh;overflow:auto;font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#120a06;border-radius:10px;padding:10px;margin-top:10px;white-space:pre-wrap}
+.ok{color:#7fe07f}.bad{color:#ff6b6b}
+#dartPanel{position:absolute;left:14px;top:44px;background:rgba(16,9,6,.85);border:1px solid #6a4a38;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.6}
+#dartPanel .dt{font-weight:800;color:#ffb36b;letter-spacing:2px}#dartPanel .ds{opacity:.5}#dartPanel .warnL{color:#ff8a7a}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:rgba(16,9,6,.95);border:1px solid #6a4a38;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;transition:opacity .3s;pointer-events:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#0b0705;z-index:30;font-size:16px;color:#c9b8a8;text-align:center;padding:20px}
+.credit{font-size:11px;color:#7a6050;text-align:center;margin-top:12px}
+body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1tip,body.cardsOn #hint{display:none}
+#loadBar{height:4px;background:#3a2418;border-radius:2px;margin-top:10px;overflow:hidden}#loadBar i{display:block;height:100%;width:0;background:#ffb36b;transition:width .2s}
+#loadTxt{font-size:11px;color:#9a8878;text-align:center;margin-top:4px;min-height:13px}
+/* mesa de cartas */
+#cards{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);width:min(1020px,97vw);z-index:8;background:rgba(14,8,5,.9);border:1px solid #6a4a38;border-radius:14px;padding:10px 14px;font-size:13px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#cards .cdHead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#cards .cdTabs{display:flex;background:#120a06;border:1px solid #4a3020;border-radius:10px;padding:3px;gap:3px}
+#cards .cdTabs button{padding:7px 16px;border:0;border-radius:8px;background:transparent;color:#c9b8a8;font-weight:800;cursor:pointer;font-size:14px}
+#cards .cdTabs button.on{background:#b5651d;color:#fff}
+#cdBank{margin-left:auto;color:#e8d8c4}
+.cdBtn{padding:9px 14px;border-radius:10px;border:0;background:#b5651d;color:#fff;font-weight:700;cursor:pointer;font-size:14px}
+.cdBtn.g{background:#2e7d32}.cdBtn.d{background:#3a2418}.cdBtn.r{background:#8e2a1e}.cdBtn:disabled{opacity:.4;cursor:default}
+.cdSeats{display:flex;gap:8px}
+.cdSeat{flex:1;background:#1c110b;border:1px solid #4a3020;border-radius:10px;padding:6px 8px;min-width:0;line-height:1.45}
+.cdSeat.on,.cdMe.on{border-color:#ffb36b;box-shadow:0 0 12px rgba(255,179,107,.35)}.cdSeat.fold{opacity:.45}
+.cdSeat .pc{width:30px;height:42px;font-size:11px;padding:2px 3px}.cdSeat .pc .s{font-size:15px}
+.cdLast{color:#ffb36b;min-height:18px}
+.cdMid{display:flex;align-items:flex-start;gap:18px;margin:8px 0;flex-wrap:wrap}
+.cdMe{background:#1c110b;border:1px solid #4a3020;border-radius:10px;padding:6px 10px}
+.cdLbl{color:#c9b8a8;margin-bottom:4px;min-height:17px}.cdLbl b{color:#fff}
+.win{color:#7fe07f}.lose{color:#ff8a7a}
+.cdAct{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:40px}
+.cdAct input[type=range]{width:200px}
+.cdWait{color:#c9b8a8;font-style:italic}.cdChk{display:inline-flex;gap:6px;align-items:center;margin:0;font-size:13px}
+#cdLog{font-size:12px;color:#c9b8a8;margin-top:6px;min-height:3.6em;line-height:1.2em}
+#cdTurn{position:absolute;left:50%;top:-46px;transform:translateX(-50%);background:#2e7d32;padding:8px 16px;border-radius:10px;font-weight:800;white-space:nowrap;animation:cdp 1s infinite}
+#cdTurn kbd{background:#1b4d1e;border-radius:4px;padding:0 5px}
+@keyframes cdp{50%{opacity:.65}}
+.pc{display:inline-flex;flex-direction:column;justify-content:space-between;vertical-align:top;width:44px;height:62px;border-radius:6px;background:#fbf8f1;color:#151515;font-weight:800;padding:3px 4px;box-shadow:0 2px 5px rgba(0,0,0,.5);margin-right:4px;font-size:14px;line-height:1;font-family:Georgia,serif}
+.pc.r{color:#c0272d}.pc .s{font-size:22px;align-self:center;font-weight:400}.pc .bt{align-self:flex-end;transform:rotate(180deg)}
+.pc.big{width:62px;height:88px;font-size:18px}.pc.big .s{font-size:34px}
+.pc.back{background:repeating-linear-gradient(45deg,#7a1420 0 5px,#8f1d2b 5px 10px);border:3px solid #fbf8f1}
+.pc.empty{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.dbtn{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#fff;color:#111;font-size:10px;font-weight:900}
+.chipBtn{width:44px;height:44px;border-radius:50%;border:3px dashed rgba(255,255,255,.75);font-weight:800;color:#fff;cursor:pointer;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+</style>
+</head>
+<body>
+<canvas id="c3d"></canvas>
+<div id="fade"></div>
+<div id="hud" class="hidden">
+  <div id="order"></div><div id="curName"></div><div id="modeTag"></div><div id="timer"></div>
+  <div id="cross"></div><div id="chargeWrap" class="hidden"><div id="chargeBar"></div></div>
+  <div id="hint"></div><div id="ballNow"></div><div id="logBox"></div>
+  <div id="f1tip">F1: ajuda · E (perto da mesa redonda): cartas · X: ações · G: dardos · R: revólver · V: câmera · Tab: vista de cima · T: chat</div>
+  <div id="dartPanel" class="hidden"></div>
+  <div id="powerWrap" class="hidden"><div id="powerFill"></div><div id="powerMax"></div></div>
+  <div id="spinBox" class="hidden"><div id="spinDot"></div></div>
+  <input id="chatIn" class="hidden" maxlength="120" placeholder="Mensagem (Enter envia, Esc cancela)">
+</div>
+<div id="stats" class="hidden" style="position:fixed;left:8px;top:30px;z-index:6;background:rgba(0,0,0,.6);color:#cfe;font:12px/1.5 monospace;padding:6px 9px;border-radius:8px;pointer-events:none"></div>
+<div id="fichasHud" class="hidden" style="position:fixed;right:14px;top:58px;z-index:5;font-size:13px;font-weight:700;color:#ffd54a;text-shadow:0 1px 3px #000"></div>
+<div id="dmWrap" class="hidden"><div style="position:absolute;left:14px;top:9px;font-weight:800;color:#e9b84a">Mesa do bar</div><div id="dmBox" style="position:absolute;inset:38px 0 0 0"></div><button id="dmClose" type="button">Levantar (voltar ao bar)</button></div>
+<div id="wheel" class="hidden">
+  <div class="opt" data-k="aplaudir" data-a="-90.0" style="left:147px;top:2px"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M344 8v64c0 13.3-10.7 24-24 24s-24-10.7-24-24V8c0-13.3 10.7-24 24-24s24 10.7 24 24m-124 2.7 32 48c7.4 11 4.4 25.9-6.7 33.3s-25.9 4.4-33.3-6.7l-32-48c-7.4-11-4.4-25.9 6.7-33.3s25.9-4.3 33.3 6.7M135 119c9.4-9.4 24.6-9.4 33.9 0l123.8 123.7c10.1 10.1 27.3 2.9 27.3-11.3V192c0-17.7 14.3-32 32-32s32 14.3 32 32v153.6c0 57.1-30 110-78.9 139.4-64 38.4-145.8 28.3-198.5-24.4L7 361c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l53 53c6.1 6.1 16 6.1 22.1 0s6.1-16 0-22.1l-93-93c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l93 93c6.1 6.1 16 6.1 22.1 0s6.1-16 0-22.1L55 185c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l117 117c6.1 6.1 16 6.1 22.1 0s6.1-16 0-22.1l-93-93c-9.4-9.4-9.4-24.6 0-33.9zm298.1 365.9c-24.2 14.5-50.9 22.1-77.7 23.1 48.1-39.6 76.6-99 76.6-162.4v-98.1c8.2-.1 16-6.4 16-16v-39.4c0-17.7 14.3-32 32-32s32 14.3 32 32v153.6c0 57.1-30 110-78.9 139.4zM453.3 4c11 7.4 14 22.3 6.7 33.3l-32 48c-7.4 11-22.3 14-33.3 6.7s-14-22.3-6.7-33.3l32-48c7.4-11 22.3-14 33.3-6.7"/></svg>Aplaudir</div>
+  <div class="opt" data-k="mao" data-a="-64.3" style="left:216px;top:18px"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M288 32c0-17.7-14.3-32-32-32s-32 14.3-32 32v208c0 8.8-7.2 16-16 16s-16-7.2-16-16V64c0-17.7-14.3-32-32-32s-32 14.3-32 32v272c0 1.5 0 3.1.1 4.6L67.6 283c-16-15.2-41.3-14.6-56.6 1.4s-14.6 41.3 1.4 56.6l112.4 107c43.1 41.1 100.4 64 160 64H304c97.2 0 176-78.8 176-176V128c0-17.7-14.3-32-32-32s-32 14.3-32 32v112c0 8.8-7.2 16-16 16s-16-7.2-16-16V64c0-17.7-14.3-32-32-32s-32 14.3-32 32v176c0 8.8-7.2 16-16 16s-16-7.2-16-16z"/></svg>Acenar</div>
+  <div class="opt" data-k="joinha" data-a="-38.6" style="left:271px;top:61px"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M80 160c17.7 0 32 14.3 32 32v256c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32V192c0-17.7 14.3-32 32-32zM270.6 16c27.3 0 49.4 22.1 49.4 49.4v4.2c0 6.8-1.3 13.6-3.8 19.9L288 160h160c26.5 0 48 21.5 48 48 0 19.7-11.9 36.6-28.9 44 17 7.4 28.9 24.3 28.9 44 0 23.4-16.8 42.9-39 47.1 4.4 7.3 7 15.8 7 24.9 0 22.2-15 40.8-35.4 46.3 2.2 5.5 3.4 11.5 3.4 17.7 0 26.5-21.5 48-48 48h-87.9c-36.3 0-71.6-12.4-99.9-35.1l-12.2-9.7c-15.2-12.1-24-30.5-24-50V198.6c0-14.9 3.5-29.6 10.1-42.9l56.2-112.4c8.4-16.7 25.5-27.3 44.3-27.3"/></svg>Joinha</div>
+  <div class="opt" data-k="beber" data-a="-12.9" style="left:301px;top:125px"><svg class="fa" viewBox="0 0 576 512" aria-hidden="true"><path d="M64 80c0-26.5 21.5-48 48-48h288c26.5 0 48 21.5 48 48v16h64c35.3 0 64 28.7 64 64v108.2c0 24.2-13.7 46.4-35.4 57.2L448 371.8V384c0 53-43 96-96 96H160c-53 0-96-43-96-96zm384 220.2 64-32V160h-64zM192 152c0-13.3-10.7-24-24-24s-24 10.7-24 24v208c0 13.3 10.7 24 24 24s24-10.7 24-24zm88 0c0-13.3-10.7-24-24-24s-24 10.7-24 24v208c0 13.3 10.7 24 24 24s24-10.7 24-24zm88 0c0-13.3-10.7-24-24-24s-24 10.7-24 24v208c0 13.3 10.7 24 24 24s24-10.7 24-24z"/></svg>Beber</div>
+  <div class="opt" data-k="jogar" data-a="12.9" style="left:301px;top:195px"><svg class="fa" viewBox="0 0 384 512" aria-hidden="true"><path d="M160 0c17.7 0 32 14.3 32 32v112h-64V32c0-17.7 14.3-32 32-32M32 64c0-17.7 14.3-32 32-32s32 14.3 32 32v80H32zm192 0c0-17.7 14.3-32 32-32s32 14.3 32 32v96c0 17.7-14.3 32-32 32s-32-14.3-32-32zm96 64c0-17.7 14.3-32 32-32s32 14.3 32 32v64c0 17.7-14.3 32-32 32s-32-14.3-32-32zm-96 88v-.6c9.4 5.4 20.3 8.6 32 8.6 13.2 0 25.4-4 35.6-10.8 8.7 24.9 32.5 42.8 60.4 42.8 11.7 0 22.6-3.1 32-8.6v8.6c0 52.3-25.1 98.8-64 128v96c0 17.7-14.3 32-32 32H128c-17.7 0-32-14.3-32-32v-78.4c-17.3-7.9-33.2-18.8-46.9-32.5l-11.6-11.6C13.5 333.5 0 300.9 0 267v-27c0-35.3 28.7-64 64-64h88c22.1 0 40 17.9 40 40s-17.9 40-40 40H96c-8.8 0-16 7.2-16 16s7.2 16 16 16h56c39.8 0 72-32.2 72-72"/></svg>Arremessar</div>
+  <div class="opt" data-k="dedo" data-a="38.6" style="left:271px;top:259px"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M232 0c-22.1 0-40 17.9-40 40v164.2c-8.5-7.6-19.7-12.2-32-12.2-26.5 0-48 21.5-48 48v80c0 8.8-7.2 16-16 16s-16-7.2-16-16v-55.7c-2 1.4-3.9 3-5.8 4.5l-19.2 16C40.4 297 32 315 32 334v38c0 38 16.9 74 46.1 98.3l5.4 4.5c28.8 24 65 37.1 102.4 37.1l118.1.1c70.7 0 128-57.3 128-128v-96c0-26.5-21.5-48-48-48-12.4 0-23.6 4.7-32.1 12.3C350 227.5 329.3 208 304 208c-12.3 0-23.5 4.6-32 12.2V40c0-22.1-17.9-40-40-40"/></svg>Dedo do meio</div>
+  <div class="opt" data-k="rir" data-a="64.3" style="left:216px;top:302px"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512M107.7 332.1C102 318 113.4 304 128.6 304h254.9c15.2 0 26.6 14 20.9 28.1-23.8 58.6-81.2 99.9-148.3 99.9s-124.6-41.3-148.3-99.9zm15-188.8c4.5-6.8 13.3-9.2 20.6-5.5l79.6 40c5.4 2.7 8.8 8.2 8.8 14.3s-3.4 11.6-8.8 14.3l-79.6 40c-7.3 3.6-16.1 1.3-20.6-5.5s-3.1-15.9 3.1-21.1L159 192l-33.2-27.7c-6.2-5.2-7.6-14.3-3.1-21.1zm263.6 21.1L353 192l33.2 27.7c6.2 5.2 7.6 14.3 3.1 21.1s-13.3 9.2-20.6 5.5l-79.6-40c-5.4-2.7-8.8-8.2-8.8-14.3s3.4-11.6 8.8-14.3l79.6-40c7.3-3.6 16.1-1.3 20.6 5.5s3.1 15.9-3.1 21.1z"/></svg>Rir</div>
+  <div class="opt" data-k="dancar" data-a="90.0" style="left:147px;top:318px"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M468 7c7.6 6.1 12 15.3 12 25v304c0 44.2-43 80-96 80s-96-35.8-96-80 43-80 96-80c11.2 0 22 1.6 32 4.6V143.9l-224 49.8V400c0 44.2-43 80-96 80S0 444.2 0 400s43-80 96-80c11.2 0 22 1.6 32 4.6V96c0-15 10.4-28 25.1-31.2l288-64c9.5-2.1 19.4.2 27 6.3z"/></svg>Dançar</div>
+  <div class="opt" data-k="dancar2" data-a="115.7" style="left:78px;top:302px">{{fa:face-grin-tongue-wink}}Dança doida</div>
+  <div class="opt" data-k="vitoria" data-a="141.4" style="left:23px;top:259px">{{fa:trophy}}Vitória</div>
+  <div class="opt" data-k="provocar" data-a="167.1" style="left:-7px;top:195px">{{fa:hand-fist}}Provocar</div>
+  <div class="opt" data-k="conversar" data-a="192.9" style="left:-7px;top:125px">{{fa:comments}}Conversar</div>
+  <div class="opt" data-k="pose" data-a="218.6" style="left:23px;top:61px">{{fa:person-dress}}Pose</div>
+  <div class="opt" data-k="pose2" data-a="244.3" style="left:78px;top:18px">{{fa:star}}Pose 2</div>
+</div>
+<div id="roulette" class="hidden"><canvas id="drum" width="260" height="260"></canvas><div id="rName"></div><div id="rRes"></div></div>
+
+<div id="help" class="panel hidden"><button class="close"><svg class="fa" viewBox="0 0 384 512" aria-hidden="true"><path d="M55.1 73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L147.2 256 9.9 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l137.3-137.4 137.4 137.3c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.8 256l137.3-137.4c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192.5 210.7z"/></svg></button>
+  <h3>Controles (teclado e mouse)</h3>
+  <ul>
+    <li><kbd>WASD</kbd> andar · <kbd>Shift</kbd> correr · mouse olha</li>
+    <li>Na sua vez: <kbd>E</kbd> se posiciona na bola / levanta</li>
+    <li>Mirar: mova o mouse · roda do mouse = ajuste fino</li>
+    <li>Tacar: segure o <b>botão esquerdo</b> (ou <kbd>Ctrl</kbd>), puxe o mouse para trás e empurre para frente. Quanto mais rápido e mais longe, mais forte.</li>
+    <li><kbd>Shift</kbd> + mouse: efeito (alto, baixo, lados)</li>
+    <li>Segure o <b>botão direito</b> para olhar em volta</li>
+    <li>Segure <kbd>Tab</kbd>: vista de cima da mesa</li>
+    <li>Bola na mão: mova o mouse e clique para confirmar</li>
+    <li><kbd>F</kbd> pegar/soltar objeto · clique para arremessar (segure para mais força)</li>
+    <li>Segure <kbd>X</kbd>: roda de ações (aplaudir, mão, beber, arremessar objeto)</li>
+    <li><kbd>G</kbd> pegar/guardar dardos: vá até a linha no chão perto do alvo, segure o clique para força e solte. 3 dardos por rodada. Dá pra jogar enquanto os outros jogam sinuca.</li>
+    <li><b>Truco</b>: mesa de pano vermelho do lado esquerdo da sinuca. <b>Porrinha</b>: mesinha alta com palitos, perto dos dardos. Chegue perto e aperte <kbd>E</kbd>; quem está na mesma sala joga junto, e dá para completar com robôs.</li>
+    <li><b>Dominó</b>: mesinha verde com banquinhos, no canto perto dos sofás. Chegue perto e aperte <kbd>E</kbd>. Quem sentar na mesma sala joga junto (de 2 a 4, dá para completar com robôs). Para levantar, clique em "Levantar" no canto da tela.</li>
+    <li><b>Faca nos dedos</b>: mesinha com vela perto da parede direita. Chegue perto e aperte <kbd>E</kbd>. Aperte Espaço (ou clique) no ritmo, quando o anel branco encostar no amarelo. Fica cada vez mais rápido; errar é facada no dedo.</li>
+    <li><b>Dardos</b>: quando o dardo chega perto do alvo, a câmera dá um zoom rápido para você ver onde ele cravou.</li>
+    <li><kbd>R</kbd> revólver. <kbd>B</kbd> troca o modo: <b>roleta russa</b> (1 bala no tambor, <kbd>C</kbd> gira) ou <b>tiro ao alvo</b> (6 balas, <kbd>C</kbd> recarrega). Segure o botão direito para mirar (zoom), clique para atirar: garrafas e canecas quebram, os outros objetos voam, jogadores desmaiam, o alvo de dardos marca o furo. Segure <kbd>Q</kbd> e clique para atirar em você mesmo. Não afeta a partida de sinuca.</li>
+    <li><kbd>V</kbd> alterna primeira/terceira pessoa (nas ações a câmera mostra o seu boneco)</li>
+    <li><kbd>E</kbd> perto da mesa redonda (ao lado da sinuca): <b>mesa de cartas</b> com Poker (Texas Hold'em contra 3 bots) e 21. Dá pra jogar enquanto espera a sua vez; quando chegar a sua vez na sinuca aparece um aviso e <kbd>E</kbd>/<kbd>Esc</kbd> levanta. As fichas ficam salvas.</li>
+    <li><kbd>T</kbd> chat · <kbd>Esc</kbd> menu</li>
+  </ul>
+  <h3>Regras (Sinuca da Roleta)</h3>
+  <ul>
+    <li>Regras do 9 bolas: acerte sempre a bola de menor número primeiro.</li>
+    <li>Encaçapou a 9 de forma legal: quem jogou antes de você puxa o gatilho.</li>
+    <li>Falta (branca na caçapa, errar a bola da vez, nenhuma bola na tabela, tempo esgotado): você puxa o gatilho e o próximo joga com bola na mão.</li>
+    <li>Golden break (9 na abertura) ou limpar a mesa sozinho: todos os outros puxam o gatilho.</li>
+    <li>Cada jogador tem um tambor de 6 câmaras com 1 bala. O contador mostra quantas vezes já puxou.</li>
+    <li>Quem vence a rodada abre a próxima. O último vivo vence.</li>
+    <li>Modo FB: a partida acaba na primeira eliminação.</li>
+  </ul>
+</div>
+
+<div id="loading">Carregando o bar...<br><small>Precisa de internet na primeira vez (three.js).</small></div>
+
+<div id="lobby" class="overlay">
+  <div class="card">
+    <h1><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M448 256a192 192 0 1 0-384 0 192 192 0 1 0 384 0M0 256a256 256 0 1 1 512 0 256 256 0 1 1-512 0m256 80a80 80 0 1 0 0-160 80 80 0 1 0 0 160m0-224a144 144 0 1 1 0 288 144 144 0 1 1 0-288m-32 144a32 32 0 1 1 64 0 32 32 0 1 1-64 0"/></svg> Sinuca da Roleta 3D</h1>
+    <p>9 bolas em primeira pessoa com até 6 amigos. Só para PC (teclado e mouse).</p>
+    <div id="mobileWarn" class="warn hidden">Este modo é para PC (teclado e mouse) e pesa no celular. <a href="index.html" style="color:#ffd54a;font-weight:bold">Abrir a versão 2D</a>, que roda liso no celular.</div>
+    <label>Seu nome</label><input id="iName" maxlength="16" placeholder="Seu nome">
+    <div class="row">
+      <div><label>Personagem</label><select id="iSkin"></select></div>
+      <div><label>Cor</label><div class="swatches" id="iColor"></div></div>
+    </div>
+    <input type="file" id="skinFiles" class="hidden" multiple accept=".fbx,.glb,.gltf,.png,.jpg,.jpeg,.bmp,.tga" style="margin-top:8px">
+    <div class="hr"></div>
+    <button class="btn g" id="bHost"><svg class="fa" viewBox="0 0 576 512" aria-hidden="true"><path d="M288 96c-90.9 0-173.2 36-233.7 94.6-12.7 12.3-33 12-45.2-.7s-12-33 .7-45.2C81.7 74.9 179.9 32 288 32s206.3 42.9 278.3 112.7c12.7 12.3 13 32.6.7 45.2s-32.6 13-45.2.7C461.2 132 378.9 96 288 96m-48 336a48 48 0 1 1 96 0 48 48 0 1 1-96 0m-72-105.8c-11.7 13.3-31.9 14.5-45.2 2.8s-14.5-31.9-2.8-45.2c41-46.4 101.1-75.8 168-75.8s127 29.4 168 75.8c11.7 13.3 10.4 33.5-2.8 45.2s-33.5 10.4-45.2-2.8c-29.4-33.3-72.2-54.2-120-54.2s-90.6 20.9-120 54.2"/></svg> Criar sala</button>
+    <div class="row"><input id="iCode" maxlength="6" placeholder="CÓDIGO" style="text-transform:uppercase"><button class="btn" id="bJoin" style="flex:0 0 auto;width:auto;padding:11px 18px"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M345 273c9.4-9.4 9.4-24.6 0-33.9L201 95c-6.9-6.9-17.2-8.9-26.2-5.2S160 102.3 160 112v80H48c-26.5 0-48 21.5-48 48v32c0 26.5 21.5 48 48 48h112v80c0 9.7 5.8 18.5 14.8 22.2s19.3 1.7 26.2-5.2zm7 143c-17.7 0-32 14.3-32 32s14.3 32 32 32h64c53 0 96-43 96-96V128c0-53-43-96-96-96h-64c-17.7 0-32 14.3-32 32s14.3 32 32 32h64c17.7 0 32 14.3 32 32v256c0 17.7-14.3 32-32 32z"/></svg> Entrar</button></div>
+    <div class="hr"></div>
+    <div class="row">
+      <div><label>Treino: modo</label><select id="soloMode"><option value="9">9 bolas</option><option value="6">6 bolas</option><option value="4">4 bolas</option><option value="8">8 bolas (sem roleta)</option></select></div>
+      <div><label>Cor da mesa</label><select id="soloFelt"><option value="cinza">Cinza</option><option value="azul" selected>Azul</option><option value="verde">Verde</option><option value="vinho">Vinho</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Bots no treino</label><select id="soloBots"><option value="0">Nenhum (treino livre)</option><option value="1">1 bot</option><option value="2">2 bots</option><option value="3">3 bots</option><option value="4">4 bots</option><option value="5">5 bots</option></select></div>
+      <div><label>Dificuldade dos bots</label><select id="soloBotLv"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option><option value="impossivel">Impossível</option></select></div>
+    </div>
+    <label>Qualidade gráfica</label><select id="iQual"><option value="baixa">Baixa (PC fraco)</option><option value="media">Média</option><option value="alta">Alta</option></select>
+    <button class="btn d" id="bSolo"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240m-29.7 56C95.8 304 16 383.8 16 482.3c0 16.4 13.3 29.7 29.7 29.7h356.6c16.4 0 29.7-13.3 29.7-29.7 0-98.5-79.8-178.3-178.3-178.3z"/></svg> Treinar sozinho</button>
+    <button class="btn d" id="bTest"><svg class="fa" viewBox="0 0 640 512" aria-hidden="true"><path d="M352 0c0-17.7-14.3-32-32-32s-32 14.3-32 32v64h-96c-53 0-96 43-96 96v224c0 53 43 96 96 96h256c53 0 96-43 96-96V160c0-53-43-96-96-96h-96zM160 368c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24M224 176a48 48 0 1 1 0 96 48 48 0 1 1 0-96m144 48a48 48 0 1 1 96 0 48 48 0 1 1-96 0m-304 0c0-17.7-14.3-32-32-32S0 206.3 0 224v96c0 17.7 14.3 32 32 32s32-14.3 32-32zm544-32c-17.7 0-32 14.3-32 32v96c0 17.7 14.3 32 32 32s32-14.3 32-32v-96c0-17.7-14.3-32-32-32"/></svg> Autoteste das regras</button>
+    <div class="err" id="lobbyErr"></div>
+    <a class="btn d" href="index.html" style="text-decoration:none"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512m0-352a96 96 0 1 1 0 192 96 96 0 1 1 0-192"/></svg> Versão 2D (celular)</a>
+    <div id="loadBar" class="hidden"><i></i></div><div id="loadTxt"></div>
+    <div class="credit">por Derivan</div>
+  </div>
+</div>
+
+<div id="room" class="overlay hidden">
+  <div class="card">
+    <h2><svg class="fa" viewBox="0 0 640 512" aria-hidden="true"><path d="M320 16a104 104 0 1 1 0 208 104 104 0 1 1 0-208M96 88a72 72 0 1 1 0 144 72 72 0 1 1 0-144M0 416c0-70.7 57.3-128 128-128 12.8 0 25.2 1.9 36.9 5.4C132 330.2 112 378.8 112 432v16c0 11.4 2.4 22.2 6.7 32H32c-17.7 0-32-14.3-32-32zm521.3 64c4.3-9.8 6.7-20.6 6.7-32v-16c0-53.2-20-101.8-52.9-138.6 11.7-3.5 24.1-5.4 36.9-5.4 70.7 0 128 57.3 128 128v32c0 17.7-14.3 32-32 32zM472 160a72 72 0 1 1 144 0 72 72 0 1 1-144 0M160 432c0-88.4 71.6-160 160-160s160 71.6 160 160v16c0 17.7-14.3 32-32 32H192c-17.7 0-32-14.3-32-32z"/></svg> Sala</h2>
+    <div class="code" id="rCode">-----</div>
+    <button class="btn d" id="bCopy"><svg class="fa" viewBox="0 0 576 512" aria-hidden="true"><path d="M419.5 96c-16.6 0-32.7 4.5-46.8 12.7-15.8-16-34.2-29.4-54.5-39.5 28.2-24 64.1-37.2 101.3-37.2C505.9 32 576 102 576 188.5c0 41.5-16.5 81.3-45.8 110.6l-71.1 71.1C429.8 399.5 390 416 348.5 416 262.1 416 192 346 192 259.5c0-1.5 0-3 .1-4.5.5-17.7 15.2-31.6 32.9-31.1s31.6 15.2 31.1 32.9v2.6c0 51.1 41.4 92.5 92.5 92.5 24.5 0 48-9.7 65.4-27.1l71.1-71.1c17.3-17.3 27.1-40.9 27.1-65.4 0-51.1-41.4-92.5-92.5-92.5zm-144.3 77.3c-1.9-.8-3.8-1.9-5.5-3.1-12.6-6.5-27-10.2-42.1-10.2-24.5 0-48 9.7-65.4 27.1l-71.1 71.1C73.8 275.5 64 299.1 64 323.6c0 51.1 41.4 92.5 92.5 92.5 16.5 0 32.6-4.4 46.7-12.6 15.8 16 34.2 29.4 54.6 39.5-28.2 23.9-64 37.2-101.3 37.2C70.1 480.2 0 410.2 0 323.7c0-41.5 16.5-81.3 45.8-110.6l71.1-71.1c29.3-29.3 69.1-45.8 110.6-45.8 86.6 0 156.5 70.6 156.5 156.9v3.9c-.4 17.7-15.1 31.6-32.8 31.2s-31.6-15.1-31.2-32.8v-2.3c0-33.7-18-63.3-44.8-79.6z"/></svg> Copiar link de convite</button>
+    <div id="rPlayers"></div>
+    <div class="row">
+      <div><label>Modo</label><select id="sMode" data-set><option value="9">9 bolas</option><option value="6">6 bolas</option><option value="4">4 bolas</option><option value="8">8 bolas (sem roleta)</option></select></div>
+      <div><label>Tempo por tacada</label><select id="sTimer" data-set><option value="0">Sem limite</option><option value="60">60 s</option><option value="30">30 s</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Cor da mesa</label><select id="sFelt" data-set><option value="cinza">Cinza</option><option value="azul" selected>Azul</option><option value="verde">Verde</option><option value="vinho">Vinho</option></select></div>
+      <div><label style="display:flex;gap:8px;align-items:center;margin-top:30px"><input type="checkbox" id="sFb" data-set> Modo FB (acaba na 1ª eliminação)</label></div>
+    </div>
+    <div class="row hidden" id="rBots"><div><label>Bots (só o host)</label><select id="rBotLv"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option><option value="impossivel">Impossível</option></select></div>
+      <div style="display:flex;gap:6px;align-items:flex-end"><button class="btn" id="bAddBot" type="button" style="margin:0">+ Bot</button><button class="btn d" id="bDelBot" type="button" style="margin:0">- Bot</button></div></div>
+    <button class="btn g" id="bStart"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M91.2 36.9c-12.4-6.8-27.4-6.5-39.6.7S32 57.9 32 72v368c0 14.1 7.5 27.2 19.6 34.4s27.2 7.5 39.6.7l336-184c12.8-7 20.8-20.5 20.8-35.1s-8-28.1-20.8-35.1z"/></svg> Iniciar partida</button>
+    <p id="rWait" style="text-align:center;margin-top:12px">Aguardando o host iniciar...</p>
+    <button class="btn d" id="bLeaveRoom"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M288 64h64v416c0 17.7 14.3 32 32 32h32c17.7 0 32-14.3 32-32s-14.3-32-32-32V64c0-35.3-28.7-64-64-64H96C60.7 0 32 28.7 32 64v384c-17.7 0-32 14.3-32 32s14.3 32 32 32h224c17.7 0 32-14.3 32-32zM160 256a32 32 0 1 1 64 0 32 32 0 1 1-64 0"/></svg> Sair</button>
+    <div class="err" id="roomErr"></div>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="card">
+    <h2>Pausado</h2>
+    <p style="text-align:center">Clique para voltar ao jogo. O jogo continua rodando para os outros.</p>
+    <label>Brilho</label><input type="range" id="cBright" min="0.5" max="2.5" step="0.05">
+    <label>Sensibilidade do mouse</label><input type="range" id="cSens" min="0.3" max="2.5" step="0.05">
+    <label>Volume</label><input type="range" id="cVol" min="0" max="1" step="0.05">
+    <label>Qualidade gráfica</label><select id="cQual"><option value="baixa">Baixa (PC fraco)</option><option value="media">Média</option><option value="alta">Alta</option></select>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cStats"> Mostrar FPS e consumo de memória</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cMirror"> Espelho no bar (desligue se ficar pesado)</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cGuide"> Mostrar linha guia</label>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cFx"> Efeitos de luz (brilho das lâmpadas, oclusão de ambiente e vinheta; só no Alta)</label>
+    <button class="btn g" id="bResume"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M91.2 36.9c-12.4-6.8-27.4-6.5-39.6.7S32 57.9 32 72v368c0 14.1 7.5 27.2 19.6 34.4s27.2 7.5 39.6.7l336-184c12.8-7 20.8-20.5 20.8-35.1s-8-28.1-20.8-35.1z"/></svg> Voltar ao jogo</button>
+    <button class="btn d" id="bQuit"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M288 64h64v416c0 17.7 14.3 32 32 32h32c17.7 0 32-14.3 32-32s-14.3-32-32-32V64c0-35.3-28.7-64-64-64H96C60.7 0 32 28.7 32 64v384c-17.7 0-32 14.3-32 32s14.3 32 32 32h224c17.7 0 32-14.3 32-32zM160 256a32 32 0 1 1 64 0 32 32 0 1 1-64 0"/></svg> Sair da partida</button>
+  </div>
+</div>
+
+<div id="over" class="overlay hidden">
+  <div class="card" style="text-align:center">
+    <div style="font-size:44px;color:#ffd54a"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M144.3 0h224c26.5 0 48.1 21.8 47.1 48.2-.2 5.3-.4 10.6-.7 15.8h49.6c26.1 0 49.1 21.6 47.1 49.8-7.5 103.7-60.5 160.7-118 190.5-15.8 8.2-31.9 14.3-47.2 18.8-20.2 28.6-41.2 43.7-57.9 51.8V448h64c17.7 0 32 14.3 32 32s-14.3 32-32 32h-192c-17.7 0-32-14.3-32-32s14.3-32 32-32h64v-73.1c-16-7.7-35.9-22-55.3-48.3-18.4-4.8-38.4-12.1-57.9-23.1C57 273.2 8.2 216.1 1.2 113.6c-1.9-28.1 21-49.7 47.1-49.7h49.6c-.3-5.2-.5-10.4-.7-15.8-1-26.5 20.6-48.2 47.1-48.2zm-42.8 112H49.1c6.2 84.7 45.1 127.1 85.2 149.6-14.4-37.3-26.3-86-32.8-149.6M380 256.8c40.5-23.8 77.1-66.1 83.3-144.8H411c-6.2 60.9-17.4 108.2-31 144.8"/></svg></div>
+    <h2 id="oTitle">Fim de jogo</h2>
+    <p id="oText" style="text-align:center"></p>
+    <button class="btn g" id="bAgain"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M480.1 192h7.9c13.3 0 24-10.7 24-24V24c0-9.7-5.8-18.5-14.8-22.2S477.9.2 471 7l-51.7 51.8C375 22.1 318 0 256 0 127 0 20.3 95.4 2.6 219.5c-2.5 17.5 9.6 33.7 27.1 36.2s33.7-9.7 36.2-27.1C79.2 135.5 159.3 64 256 64c44.4 0 85.2 15 117.7 40.3L327 151c-6.9 6.9-8.9 17.2-5.2 26.2S334.3 192 344 192zm29.4 100.5c2.5-17.5-9.7-33.7-27.1-36.2s-33.7 9.7-36.2 27.1c-13.3 93-93.4 164.5-190.1 164.5-44.4 0-85.2-15-117.7-40.3L185 361c6.9-6.9 8.9-17.2 5.2-26.2S177.7 320 168 320H24c-13.3 0-24 10.7-24 24v144c0 9.7 5.8 18.5 14.8 22.2s19.3 1.6 26.2-5.2l51.8-51.8C137 489.9 194 512 256 512c129 0 235.7-95.4 253.4-219.5z"/></svg> Jogar de novo</button>
+    <p id="oWait" class="hidden" style="text-align:center">Aguardando o host começar outra partida...</p>
+    <button class="btn d" id="bOverLeave"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M277.8 8.6c-12.3-11.4-31.3-11.4-43.5 0l-224 208c-9.6 9-12.8 22.9-8 35.1S18.8 272 32 272h16v176c0 35.3 28.7 64 64 64h288c35.3 0 64-28.7 64-64V272h16c13.2 0 25-8.1 29.8-20.3s1.6-26.2-8-35.1zM240 320h32c26.5 0 48 21.5 48 48v96H192v-96c0-26.5 21.5-48 48-48"/></svg> Menu</button>
+  </div>
+</div>
+
+<div id="testBox" class="overlay hidden"><div class="card" style="width:min(680px,100%)"><h2><svg class="fa" viewBox="0 0 640 512" aria-hidden="true"><path d="M352 0c0-17.7-14.3-32-32-32s-32 14.3-32 32v64h-96c-53 0-96 43-96 96v224c0 53 43 96 96 96h256c53 0 96-43 96-96V160c0-53-43-96-96-96h-96zM160 368c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24M224 176a48 48 0 1 1 0 96 48 48 0 1 1 0-96m144 48a48 48 0 1 1 96 0 48 48 0 1 1-96 0m-304 0c0-17.7-14.3-32-32-32S0 206.3 0 224v96c0 17.7 14.3 32 32 32s32-14.3 32-32zm544-32c-17.7 0-32 14.3-32 32v96c0 17.7 14.3 32 32 32s32-14.3 32-32v-96c0-17.7-14.3-32-32-32"/></svg> Autoteste</h2><div id="testOut"></div><button class="btn d" id="bTestClose"><svg class="fa" viewBox="0 0 384 512" aria-hidden="true"><path d="M55.1 73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L147.2 256 9.9 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l137.3-137.4 137.4 137.3c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.8 256l137.3-137.4c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192.5 210.7z"/></svg> Fechar</button></div></div>
+<div id="ff" class="hidden" style="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;border:2px solid #6a4a38;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.7)"><canvas id="ffCanvas" width="820" height="560" style="display:block;width:min(820px,96vw);height:auto;cursor:pointer"></canvas></div>
+<div id="cards" class="hidden">
+  <div id="cdTurn" class="hidden">Sua vez na sinuca! Aperte <kbd>E</kbd> ou <kbd>Esc</kbd></div>
+  <div class="cdHead"><div class="cdTabs"><button data-g="poker">Poker</button><button data-g="bj">21</button><button id="cdOnline" type="button" title="Poker com quem está na sala">Poker com os amigos</button></div>
+    <div id="cdBank"></div><button id="cdLeave" class="cdBtn d">Levantar (Esc)</button></div>
+  <div id="cdBody"></div><div id="cdLog"></div>
+</div>
+<div id="toast" style="opacity:0"></div>
+<script>/*CORE*/</script>
+<script>
+(function(){const box=document.getElementById('iColor');const C=['#d62828','#1d5ad6','#18934a','#f5c518','#8e44ad','#f57c12'];
+ let sel=+(localStorage.getItem('s3d_color')||Math.floor(Math.random()*6));
+ C.forEach((c,i)=>{const b=document.createElement('button');b.style.background=c;b.type='button';b.onclick=()=>{sel=i;localStorage.setItem('s3d_color',i);[...box.children].forEach((x,j)=>x.classList.toggle('on',j===i));window.__color=i};box.appendChild(b)});
+ box.children[sel].classList.add('on');window.__color=sel;
+ setTimeout(()=>{if(!window.__g)document.getElementById('loading').innerHTML='Não foi possível carregar o motor 3D (three.js).<br><small>Confira a internet e recarregue. Se abriu com dois cliques, rode num servidor (GitHub Pages ou <code>python -m http.server</code>).</small>'},15000);
+})();
+</script>
+<script type="module">/*MAIN*/</script>
+</body>
+</html>

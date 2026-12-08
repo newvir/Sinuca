@@ -46,10 +46,10 @@ def setup_routes(ctx):
     src = open(os.path.join(ROOT, "sinuca3d.html"), encoding="utf-8").read()
     names = set(re.findall(r"THREE\.([A-Za-z0-9_]+)", src))
     three = mock_three(names)
-    ctx.route(re.compile(r".*three@.*/build/three\.module\.js"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=three))
-    ctx.route(re.compile(r".*examples/jsm/loaders/.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=LOADER))
-    ctx.route(re.compile(r".*examples/jsm/utils/SkeletonUtils.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=SKEL))
-    ctx.route(re.compile(r".*examples/jsm/objects/Reflector.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=ANY + "export const Reflector=mk();"))
+    ctx.route(re.compile(r".*(three@.*|lib/three)/build/three\.module\.js"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=three))
+    ctx.route(re.compile(r".*(examples/jsm|lib/three/jsm)/loaders/.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=LOADER))
+    ctx.route(re.compile(r".*(examples/jsm|lib/three/jsm)/utils/SkeletonUtils.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=SKEL))
+    ctx.route(re.compile(r".*(examples/jsm|lib/three/jsm)/objects/Reflector.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=ANY + "export const Reflector=mk();"))
     ctx.route(re.compile(r".*peerjs.*"), lambda r: r.fulfill(status=200, content_type="application/javascript", body=""))
 
 def watch(page, bucket, tag):
@@ -208,7 +208,7 @@ def main():
         page.evaluate("window.__g.cardsClose()")
         ok(not page.evaluate("window.__g.cardsState().on") and not page.is_visible("#cards"), "levanta da mesa de cartas")
         ok(page.evaluate("window.__g.mode") in ("stance", "place"), "ao levantar na sua vez vai direto pra sinuca", page.evaluate("window.__g.mode"))
-        ok(int(page.evaluate("localStorage.getItem('s3d_fichas')")) == page.evaluate("window.__g.cardsState().bank"), "fichas salvas")
+        ok(int(page.evaluate("localStorage.getItem('bar_fichas')")) == page.evaluate("window.__g.cardsState().bank"), "fichas salvas")
         page.screenshot(path=f"{SHOTS}/01_solo.png")
         ok(not errs, "solo: sem erros", "; ".join(errs[:4]))
         ctx.close()

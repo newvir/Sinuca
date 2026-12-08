@@ -99,8 +99,7 @@ BOTS
 
 FACA NOS DEDOS E ZOOM DOS DARDOS
 - Mesinha com vela perto da parede direita do bar: chegue perto e aperte E.
-  Aperte Espaço (ou clique) no ritmo, quando o anel branco encostar no amarelo. Em TRUQUE,
-  aperte a letra mostrada (A, S, D ou F). Fica mais rápido a cada facada; errar é facada no dedo.
+  Aperte Espaço (ou clique) no ritmo, quando o anel branco encostar no amarelo. Fica mais rápido a cada facada; errar é facada no dedo.
   O recorde fica salvo e os amigos veem o resultado no log.
 - Dardos: quando o seu dardo chega perto do alvo, a câmera dá um zoom e volta logo depois.
 
@@ -109,3 +108,39 @@ BOT DE QA (testa tudo)
   Joga o 2D e o 3D inteiros: regras, bots, movimentação/colisão, câmera, animações, vistas
   (escuro/estourado), textos sobrepostos em vários tamanhos de tela, minigames e sala online.
   Gera qa_relatorio.md com o que passou e o que falhou, e prints das falhas em qa_prints/.
+
+DOMINÓ
+- domino.html: mesa de dominó online (2 a 4 jogadores, dá para completar com robôs).
+- No bar 3D: mesinha verde com banquinhos no canto perto dos sofás. Chegue perto e aperte E.
+  Quem sentar na mesma sala do bar cai na mesma mesa automaticamente (usa o código da sala).
+  O botão "Levantar (voltar ao bar)" no alto da tela volta para o bar.
+- Também funciona sozinho: abra domino.html direto no navegador.
+
+TRUCO E PORRINHA
+- truco.html: truco paulista (manilha da vira), 2 jogadores ou 4 em duplas, até 12 pontos.
+  Truco, seis, nove e doze; aceitar, correr ou aumentar; mão de onze e mão de ferro.
+- porrinha.html: palitinho de 2 a 6 jogadores (2, 3 ou 4 palitos cada).
+- No bar 3D: truco na mesa de pano vermelho à esquerda da sinuca; porrinha na mesinha alta
+  com palitos perto dos dardos. Aperte E perto da mesa. Quem está na mesma sala do bar entra na
+  mesma mesa; dá para completar com robôs. mesa-net.js e mesa.css são usados pelos dois jogos.
+
+NOVIDADES (dezembro)
+- Fichas únicas: a carteira (carteira.js) vale para o bar 3D, poker, truco, porrinha, dominó e 2D.
+  Ganha: vitória na sinuca (2D +100, 3D +300 fora do treino), dardos, faca nos dedos, truco +150,
+  porrinha +30, dominó +100. Ficou sem fichas: empréstimo na mesa de poker.
+- Poker online com os amigos: poker.html (Texas Hold'em, 2 a 6 lugares, completa com robôs).
+  No bar 3D: botão "Poker com os amigos" na mesa de cartas abre a mesa de poker da mesma sala.
+- Sinuca 8 bolas também no 3D (lisas x listradas, sem roleta). Escolha "8 bolas" no modo.
+- Efeito lateral faz curva leve na bola branca antes de bater (2D e 3D).
+- Robôs defendem melhor: quando não há tacada boa, deixam a branca escondida ou colada.
+- Se o host sair no meio da partida do 3D, o próximo jogador da ordem assume a sala sozinho
+  e os outros reconectam (a partida continua de onde estava).
+- Camisa do CJ tingida com a cor de cada jogador.
+- Truco: quem está no bar vê as cartas jogadas, a vira e as mãos (viradas) na mesa vermelha.
+- Celular: o 3D mostra um aviso com link para a versão 2D.
+- three.js agora vem junto (pasta lib/three): carrega mais rápido e não depende do CDN.
+
+FONTES DO 3D (fonte-3d/)
+- shell.html: página, estilo e menus. core.js: regras e física. src/*.js: o jogo 3D em partes
+  (cenário, mesa, personagens, rede, bots, minigames, mesas online...). icons.json: ícones.
+- Para gerar de novo: python3 fonte-3d/build.py --out sinuca3d.html

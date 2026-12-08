@@ -102,6 +102,8 @@ def t3_anims(br):
     section('3D: animações do personagem')
     ctx, pg, errs = start3d(br)
     ev(pg, "window.__g.setView(0,2.7,0,-0.1)"); pg.wait_for_timeout(600)
+    try: pg.wait_for_function("(()=>{const p=window.__g.qa.pose();return p&&p.mc})()", timeout=30000)
+    except Exception: pass
     def sane(p, kind):
         if not p or not p.get('mc'): return 'sem esqueleto'
         vals = [v for k in ('hips', 'head', 'handP', 'handN', 'footP', 'footN') for v in (p.get(k) or [])]
