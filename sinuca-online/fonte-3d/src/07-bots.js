@@ -63,7 +63,8 @@ function botsTick(dt,now){
   // não encosta nos outros (nem em você): empurra para o lado
   for(const id in BOTS){if(!isBot(id))continue;const B=BOTS[id];if(B.mode==='stance'||B.job||S.turn===id)continue;
     for(const oid in avatars){if(oid===id)continue;const o=oid===myId?me:(BOTS[oid]||avatars[oid]);const dx=B.x-o.x,dz=B.z-o.z,d=Math.hypot(dx,dz);
-      if(d<0.6&&d>1e-4){const k=(0.6-d)/d;B.x+=dx*k*0.5;B.z+=dz*k*0.5}else if(d<=1e-4){B.x+=0.3}}
+      const R=oid===myId?0.75:0.6,f=oid===myId?1:0.5;if(d<R&&d>1e-4){const k=(R-d)/d;B.x+=dx*k*f;B.z+=dz*k*f}else if(d<=1e-4){B.x+=0.3}}
+    {const dx=B.x-camera.position.x,dz=B.z-camera.position.z,d=Math.hypot(dx,dz);if(d<0.7&&d>1e-4&&camera.position.y<2.2){const k=(0.7-d)/d;B.x+=dx*k;B.z+=dz*k}}
     {const L=OUT_L+0.12,Wd=OUT_W+0.12;if(Math.abs(B.x)<L&&Math.abs(B.z)<Wd){if(L-Math.abs(B.x)<Wd-Math.abs(B.z))B.x=Math.sign(B.x||1)*L;else B.z=Math.sign(B.z||1)*Wd}}}
   if(now-botPoseT>90){botPoseT=now;for(const id in BOTS){if(!isBot(id))continue;const B=BOTS[id];
     botAct(id,{t:'pose',x:+B.x.toFixed(3),z:+B.z.toFixed(3),yaw:+B.yaw.toFixed(3),pitch:0,mode:B.mode,aim:B.aim,pull:B.pull||0,darts:false,gun:'',cards:''})}}

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Derivan">
+<title>Truco de Boteco</title>
+<link rel="stylesheet" href="mesa.css">
+<style>
+.tbl{display:grid;grid-template-columns:1fr auto 1fr;grid-template-rows:auto 1fr auto;gap:10px;min-height:330px;align-items:center;justify-items:center}
+.seat{display:grid;gap:6px;justify-items:center;font-size:13px}
+.seat .nm{background:rgba(0,0,0,.35);border-radius:999px;padding:3px 10px;font-weight:700}
+.seat .nm.turn{outline:2px solid var(--gold)}.seat.tA .nm{border-left:5px solid #e0574b}.seat.tB .nm{border-left:5px solid #5aa7e6}
+.mini{display:flex;gap:3px}.mini .cardx{width:26px;height:38px;font-size:0}
+.center{display:grid;gap:8px;justify-items:center}
+.vira{display:flex;gap:8px;align-items:center;font-size:13px}
+.played{display:flex;gap:10px;min-height:96px;align-items:center}
+.played .who{font-size:11px;text-align:center;color:var(--mute);margin-top:2px}
+.rounds{display:flex;gap:6px}.rounds span{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.15)}.rounds .A{background:#e0574b}.rounds .B{background:#5aa7e6}.rounds .E{background:#ccc}
+.ask{background:rgba(233,184,74,.2);border:1px solid var(--gold);border-radius:12px;padding:8px 14px;font-weight:700;text-align:center}
+.big{font-size:28px;font-weight:900;color:var(--gold)}
+</style>
+</head>
+<body>
+<div id="app"></div><div class="toast" id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="carteira.js"></script>
+<script src="mesa-net.js"></script>
+<script>
+/* Truco Paulista (com manilha da vira) — 2 ou 4 jogadores, em duplas no 4. por Derivan */
+const RANKS=['4','5','6','7','Q','J','K','A','2','3'],SUITS=['♦','♠','♥','♣'],SNAME=['ouros','espadas','copas','paus'];
+const LEVEL_NAME={3:'TRUCO',6:'SEIS',9:'NOVE',12:'DOZE'},NEXT={1:3,3:6,6:9,9:12};
+const team=i=>i%2;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function power(g,c){return c.r===g.man?100+c.s:c.r}
+function newGame(names,set){const g={n:names.length,names,score:[0,0],dealer:Math.floor(Math.random()*names.length),log:[],handNo:0,over:false,winner:null};deal(g);return g}
+function L(g,s){g.log.push(s);if(g.log.length>40)g.log.shift()}
+function deal(g){
+  const deck=[];for(let r=0;r<10;r++)for(let s=0;s<4;s++)deck.push({r,s});shuffle(deck);
+  g.dealer=(g.dealer+1)%g.n;g.hands=[];for(let i=0;i<g.n;i++)g.hands.push(deck.splice(0,3));
+  g.vira=deck.pop();g.man=(g.vira.r+1)%10;g.table=[];g.rounds=[];g.starter=(g.dealer+1)%g.n;g.turn=g.starter;
+  g.value=1;g.pend=null;g.lastRaise=-1;g.handNo++;g.onze=null;g.noTruco=false;g.done=null;
+  const a=g.score[0]===11,b=g.score[1]===11;
+  if(a&&b){g.noTruco=true;L(g,'Mão de ferro: os dois times com 11. Vale 1 ponto, sem truco.')}
+  else if(a||b){const t=a?0:1;g.onze={team:t};g.noTruco=true;L(g,'Mão de onze: o time de '+teamNames(g,t)+' vê as cartas e decide se joga (vale 3) ou corre.')}
+  L(g,'Mão '+g.handNo+': vira '+RANKS[g.vira.r]+SUITS[g.vira.s]+', manilha é o '+RANKS[g.man]+'.');
+}
+function teamNames(g,t){return g.names.filter((_,i)=>team(i)===t).join(' e ')}
+function handWinner(R){if(R.length<2)return undefined;
+  if(R[0]===-1){if(R[1]!==-1)return R[1];if(R.length===3)return R[2]===-1?-2:R[2];return undefined}
+  if(R[1]===-1)return R[0];if(R[0]===R[1])return R[0];if(R.length===3)return R[2]===-1?R[0]:R[2];return undefined}
+function endHand(g,t,why){
+  if(t>=0){g.score[t]=Math.min(12,g.score[t]+g.value);L(g,why+' '+teamNames(g,t)+' ganha '+g.value+' ponto'+(g.value>1?'s':'')+'.')}
+  else L(g,why+' Ninguém pontua.');
+  g.done={team:t,value:g.value,why};
+  if(g.score[0]>=12||g.score[1]>=12){g.over=true;g.winner=g.score[0]>=12?0:1;L(g,'Fim de jogo! '+teamNames(g,g.winner)+' venceu.');return}
+  g.nextAt=Date.now()+2600}
+function responder(g){ // quem responde o pedido: o próximo adversário na ordem
+  let i=(g.pend.caller+1)%g.n;while(team(i)===g.pend.byTeam)i=(i+1)%g.n;return i}
+function act(g,i,m){
+  if(g.over)return false;
+  if(g.done){if(m.t==='next'&&Date.now()>=g.nextAt-1500){deal(g);return true}return false}
+  if(g.onze&&!g.onze.decided){if(team(i)!==g.onze.team)return false;
+    if(m.t==='onze_jogar'){g.onze.decided=true;g.value=3;L(g,g.names[i]+' decidiu jogar a mão de onze (vale 3).');return true}
+    if(m.t==='onze_correr'){g.onze.decided=true;g.value=1;endHand(g,1-g.onze.team,g.names[i]+' correu da mão de onze.');return true}return false}
+  if(g.pend){if(i!==g.pend.resp)return false;
+    if(m.t==='aceitar'){g.value=g.pend.level;g.lastRaise=g.pend.byTeam;L(g,g.names[i]+' aceitou. Vale '+g.value+'.');g.pend=null;return true}
+    if(m.t==='correr'){const t=g.pend.byTeam;L(g,g.names[i]+' correu.');g.pend=null;endHand(g,t,'');return true}
+    if(m.t==='aumentar'&&NEXT[g.pend.level]){g.value=g.pend.level;const lv=NEXT[g.pend.level];g.lastRaise=team(i);L(g,g.names[i]+' pediu '+LEVEL_NAME[lv]+'!');g.pend={level:lv,byTeam:team(i),caller:i,turnBack:g.pend.turnBack};g.pend.resp=responder(g);return true}
+    return false}
+  if(i!==g.turn)return false;
+  if(m.t==='truco'){if(g.noTruco||g.lastRaise===team(i)||!NEXT[g.value])return false;const lv=NEXT[g.value];
+    L(g,g.names[i]+' pediu '+LEVEL_NAME[lv]+'!');g.pend={level:lv,byTeam:team(i),caller:i,turnBack:i};g.pend.resp=responder(g);return true}
+  if(m.t==='play'){const h=g.hands[i],k=h.findIndex(c=>c.r===m.c.r&&c.s===m.c.s);if(k<0)return false;
+    const c=h.splice(k,1)[0];g.table.push({i,c,hidden:!!m.hidden&&g.rounds.length>0});
+    if(g.table.length<g.n){g.turn=(g.turn+1)%g.n;return true}
+    // fim da rodada (vaza)
+    let best=null,bp=-1,tie=false;for(const p of g.table){const pw=p.hidden?-1:power(g,p.c);if(pw>bp){bp=pw;best=p;tie=false}else if(pw===bp&&team(p.i)!==team(best.i))tie=true}
+    const res=tie?-1:team(best.i);g.rounds.push(res);
+    L(g,'Vaza '+g.rounds.length+': '+(tie?'empatou (cangou).':g.names[best.i]+' fez com '+RANKS[best.c.r]+SUITS[best.c.s]+'.'));
+    g.lastTable=g.table;g.table=[];g.turn=tie?g.starter:best.i;g.starter=g.turn;
+    const w=handWinner(g.rounds);
+    if(w!==undefined)endHand(g,w===-2?-1:w,w===-2?'Tudo empatado.':'');
+    else if(g.rounds.length===3)endHand(g,-1,'');
+    return true}
+  return false}
+function view(g,i){const t=team(i),showP=g.onze&&team(i)===g.onze.team&&g.n===4;
+  return {n:g.n,names:g.names,me:i,score:g.score,hand:g.hands[i],partner:showP?g.hands[(i+2)%g.n]:null,counts:g.hands.map(h=>h.length),
+    vira:g.vira,man:g.man,table:g.table.map(p=>({i:p.i,c:p.hidden?null:p.c})),lastTable:(g.lastTable||[]).map(p=>({i:p.i,c:p.hidden?null:p.c})),rounds:g.rounds,turn:g.turn,value:g.value,
+    pend:g.pend?{level:g.pend.level,byTeam:g.pend.byTeam,caller:g.pend.caller,resp:g.pend.resp}:null,lastRaise:g.lastRaise,noTruco:g.noTruco,
+    onze:g.onze?{team:g.onze.team,decided:!!g.onze.decided}:null,done:g.done,over:g.over,winner:g.winner,log:g.log.slice(-12),handNo:g.handNo}}
+/* ---------- robô ---------- */
+function strength(g,h){return h.reduce((s,c)=>s+(c.r===g.man?14+c.s:c.r),0)/3}
+function bot(g,i){
+  if(g.over)return null;
+  if(g.done)return i===0||!g.names?null:(Date.now()>=g.nextAt&&i===firstBot(g)?{t:'next'}:null);
+  const h=g.hands[i],st=strength(g,h),mans=h.filter(c=>c.r===g.man).length;
+  if(g.onze&&!g.onze.decided){if(team(i)!==g.onze.team||i!==firstOfTeam(g,g.onze.team))return null;return st>5||mans?{t:'onze_jogar'}:{t:'onze_correr'}}
+  if(g.pend){if(i!==g.pend.resp)return null;const need=4+g.pend.level*0.35;const myR=g.rounds.filter(r=>r===team(i)).length;const adj=st+myR*2+mans*1.5;
+    if(adj>need+2.5&&NEXT[g.pend.level]&&Math.random()<0.5)return {t:'aumentar'};return adj>need||Math.random()<0.12?{t:'aceitar'}:{t:'correr'}}
+  if(i!==g.turn)return null;
+  // pedir truco: mão forte, ou blefe de vez em quando
+  if(!g.noTruco&&g.lastRaise!==team(i)&&NEXT[g.value]){const myR=g.rounds.filter(r=>r===team(i)).length;
+    if((st+mans*1.5+myR*2>8.5&&Math.random()<0.55)||Math.random()<0.05)return {t:'truco'}}
+  const sorted=h.slice().sort((a,b)=>power(g,a)-power(g,b));
+  let best=null,bp=-1;for(const p of g.table){const pw=power(g,p.c);if(pw>bp){bp=pw;best=p}}
+  if(best&&team(best.i)===team(i))return {t:'play',c:sorted[0]};          // parceiro já está ganhando: joga a menor
+  if(best){const beat=sorted.find(c=>power(g,c)>bp);return {t:'play',c:beat||sorted[0]}}
+  return {t:'play',c:g.rounds.length===0&&sorted.length===3?sorted[1]:sorted[sorted.length-1]}}
+function firstBot(g){return -1}
+function firstOfTeam(g,t){for(let k=0;k<g.n;k++)if(team(k)===t)return k;return 0}
+/* ---------- desenho ---------- */
+function cardHTML(c,o={}){if(!c)return `<div class="cardx back"></div>`;const red=c.s===0||c.s===2,r=RANKS[c.r],s=SUITS[c.s];
+  const tag=o.btn?'button':'div';return `<${tag} class="cardx ${red?'red':''} ${o.man?'manilha':''}" ${o.attr||''}><span class="c">${r}${s}</span>${s}<span class="c2">${r}${s}</span></${tag}>`}
+function render(v,send,u){const g=v.game,esc=u.esc,me=g.me,myT=me%2;
+  if(g.over&&window.__paid!==g.handNo+'|'+g.score.join()){window.__paid=g.handNo+'|'+g.score.join();Carteira.add(g.winner===myT?150:-50,'truco')}
+  const seatOf=k=>(k-me+g.n)%g.n,pos=g.n===2?['b','t']:['b','r','t','l'];
+  const seat=k=>`<div class="seat ${k%2?'tB':'tA'}"><span class="nm ${g.turn===k&&!g.done&&!g.pend?'turn':''}">${esc(g.names[k])}${k===me?' (você)':''}${u.players[k]&&u.players[k].bot?' (robô)':''}</span>${k!==me?`<div class="mini">${Array.from({length:g.counts[k]},()=>'<div class="cardx back"></div>').join('')}</div>`:''}</div>`;
+  const at=p=>{for(let k=0;k<g.n;k++)if(pos[seatOf(k)]===p)return seat(k);return ''};
+  const tbl=g.table.length?g.table:(g.done?g.lastTable:[]);
+  const played=tbl.map(p=>`<div>${cardHTML(p.c,{man:p.c&&p.c.r===g.man})}<div class="who">${esc(g.names[p.i])}</div></div>`).join('');
+  const rounds=[0,1,2].map(k=>`<span class="${g.rounds[k]===undefined?'':g.rounds[k]===-1?'E':g.rounds[k]===0?'A':'B'}"></span>`).join('');
+  const my=g.turn===me&&!g.pend&&!g.done&&!g.over&&!(g.onze&&!g.onze.decided);
+  let acts='',ask='';
+  if(g.pend){ask=`<div class="ask">${esc(g.names[g.pend.caller])} pediu ${LEVEL_NAME[g.pend.level]}!</div>`;
+    if(g.pend.resp===me)acts=`<button class="btn gold" data-a="aceitar">Aceitar</button>${NEXT[g.pend.level]?`<button class="btn" data-a="aumentar">${LEVEL_NAME[NEXT[g.pend.level]]}!</button>`:''}<button class="btn red" data-a="correr">Correr</button>`;
+    else ask+=`<div class="mute">Esperando ${esc(g.names[g.pend.resp])} responder...</div>`}
+  else if(g.onze&&!g.onze.decided){ask=`<div class="ask">Mão de onze para ${g.onze.team===0?'o time vermelho':'o time azul'}</div>`;if(myT===g.onze.team)acts=`<button class="btn gold" data-a="onze_jogar">Jogar (vale 3)</button><button class="btn red" data-a="onze_correr">Correr (dá 1 ponto)</button>`}
+  else if(my&&!g.noTruco&&g.lastRaise!==myT&&NEXT[g.value])acts=`<button class="btn gold" data-a="truco">${LEVEL_NAME[NEXT[g.value]]}!</button>`;
+  if(g.done&&!g.over)acts=u.host?`<button class="btn gold" data-a="next">Próxima mão</button>`:'<span class="mute">Próxima mão já vai começar...</span>';
+  if(g.over)acts=(u.host?`<button class="btn gold" id="again">Jogar de novo</button><button class="btn" id="lob">Voltar à sala</button>`:'')+'';
+  const handOk=my;
+  const app=document.getElementById('app');
+  app.innerHTML=`<div class="game">
+    <div class="score"><span class="pill" style="border-left:6px solid #e0574b">Vermelho: ${g.score[0]}</span><span class="pill" style="border-left:6px solid #5aa7e6">Azul: ${g.score[1]}</span>
+      <span class="pill">Vale ${g.value}</span><span class="vira">Vira ${cardHTML(g.vira).replace('cardx','cardx').replace('<div class="cardx','<div style="transform:scale(.6);margin:-18px -12px" class="cardx')} manilha: <b>${RANKS[g.man]}</b></span>
+      <span class="rounds">${rounds}</span><span class="mute">Você é do time ${myT===0?'vermelho':'azul'} · até 12 · vitória vale 150 fichas</span><span class="pill">Carteira: ${Carteira.get()}</span></div>
+    <div class="felt"><div class="tbl">
+      <div></div>${at('t')}<div></div>
+      ${at('l')||'<div></div>'}<div class="center">${ask}<div class="played">${played||'<span class="mute">Mesa vazia</span>'}</div>${g.done?`<div class="big">${g.done.team<0?'Ninguém pontuou':(g.done.team===myT?'Seu time':'O outro time')+' ganhou '+g.done.value}</div>`:''}${g.over?`<div class="big">${g.winner===myT?'Vocês venceram!':'Vocês perderam.'}</div>`:''}</div>${at('r')||'<div></div>'}
+      <div></div>${at('b')}<div></div></div></div>
+    <div class="acts">${acts}</div>
+    <div class="hand">${(g.hand||[]).map((c,k)=>cardHTML(c,{btn:true,man:c.r===g.man,attr:`data-k="${k}" ${handOk?'':'disabled'}`})).join('')}</div>
+    ${g.partner?`<div class="mute" style="text-align:center">Cartas do parceiro: </div><div class="hand">${g.partner.map(c=>cardHTML(c,{man:c.r===g.man})).join('')}</div>`:''}
+    <div class="card log">${g.log.map(s=>'<div>'+esc(s)+'</div>').join('')}</div></div>`;
+  app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>send({t:b.dataset.a}));
+  app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>send({t:'play',c:g.hand[+b.dataset.k]}));
+  const a=document.getElementById('again'),l=document.getElementById('lob');if(a)a.onclick=u.again;if(l)l.onclick=u.lobby;
+  const lg=app.querySelector('.log');if(lg)lg.scrollTop=lg.scrollHeight;
+}
+/* o anfitrião passa para a próxima mão sozinho depois de uns segundos */
+setInterval(()=>{const M=window.__mesa;if(!M)return;const g=M.H.g;if(g&&g.done&&!g.over&&Date.now()>=g.nextAt){deal(g);M.hostAct(0,{t:'noop'});if(M.H.g)M.send({t:'act',m:{t:'noop'}})}},500);
+Mesa({autoSeats:2,pub:g=>({kind:'truco',n:g.n,table:g.table,vira:g.vira,score:g.score,counts:g.counts,over:g.over}),title:'Truco de Boteco',subtitle:'Truco paulista com manilha da vira. 2 jogadores ou 4 em duplas.',prefix:'truco-boteco-br-',min:2,max:4,
+  allowed:n=>n===2||n===4,allowedMsg:'Truco é com 2 jogadores ou 4 (em duplas). Adicione ou tire um robô.',
+  botNames:['Seu Bené','Tonhão','Zé Mané','Dona Neném'],botDelay:1100,
+  newGame,view,act:(g,i,m)=>{if(m.t==='noop')return true;return act(g,i,m)},bot,render,
+  help:'<ul><li>Cada um recebe 3 cartas. Ganha a mão quem fizer 2 das 3 vazas. Força: 4 5 6 7 Q J K A 2 3, e as manilhas (a carta seguinte à vira) ganham de todas: ♣ paus > ♥ copas > ♠ espadas > ♦ ouros.</li><li>Na sua vez você pode pedir TRUCO (vale 3). Quem responde pode aceitar, correr (o outro time leva o que valia) ou aumentar para SEIS, NOVE e DOZE.</li><li>Com 4 jogadores, você joga em dupla com quem senta na sua frente. Quem chegar a 12 pontos vence.</li></ul>'});
+</script>
+</body>
+</html>

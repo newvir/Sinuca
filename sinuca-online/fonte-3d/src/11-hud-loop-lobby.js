@@ -27,6 +27,7 @@ function updateAvatars(dt,now){
     av.root.visible=!p.left&&(!hideMe||cfg.mirror);
     if(id===myId&&av.layer!==(hideMe?1:0)){av.layer=hideMe?1:0;av.root.traverse(o=>o.layers.set(av.layer))}
     av.root.position.set(av.x,av.bx?RING.y:0,av.z);av.root.rotation.y=av.yaw+Math.PI;
+    if(id!==myId)av.body.visible=!camInside(av.x,av.z,av.bx?RING.y:0);
     av.body.rotation.x=av.mode==='stance'?0.45:0;av.body.position.y=av.mode==='stance'?-0.12:0;
     const mcOn=!!(av.suit.userData.mc&&ANIMS);if(mcOn&&av.mode==='stance'){av.body.rotation.x=0;av.body.position.y=0}
     if((av.ko>0||(id===myId&&me.ko>0))&&!mcOn){av.body.rotation.x=-Math.PI/2;av.body.position.y=0.18}

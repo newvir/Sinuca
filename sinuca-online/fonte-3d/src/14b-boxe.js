@@ -310,7 +310,7 @@ function bxAvatars(dt,now){
   const bots=[RG.a,RG.b].filter(x=>x&&x.bot);for(const id in BXAV)if(!bots.some(b=>b.id===id)){bxGroup.remove(BXAV[id].root);if(BXAV[id].gloves)BXAV[id].gloves.forEach(g=>bxGroup.remove(g));delete BXAV[id]}
   for(const info of bots){const f=bxState(info.id);if(!f)continue;const av=bxEnsureBot(info);av.bx=bxAvState(f);
     const k=BXF[info.id]?1:1-Math.exp(-dt*12);av.x+=(f.x-av.x)*k;av.z+=(f.z-av.z)*k;av.yaw=f.yaw+Math.PI;av.spd=0;
-    av.root.position.set(av.x,RING.y,av.z);av.root.rotation.y=av.yaw+Math.PI;av.root.visible=true;
+    av.root.position.set(av.x,RING.y,av.z);av.root.rotation.y=av.yaw+Math.PI;av.root.visible=true;av.body.visible=!camInside(av.x,av.z,RING.y);
     if(av.label){const dx=camera.position.x-av.x,dz=camera.position.z-av.z;av.label.visible=!bxIn()&&dx*dx+dz*dz>1.7*1.7}
     try{animRig(av,dt,now,null)}catch(e){}
     bxGloves(av,RG.a&&RG.a.id===info.id?'#c01818':'#1d5ad6')}}

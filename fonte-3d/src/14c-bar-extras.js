@@ -1,4 +1,6 @@
 /* ================= BAR: BRAÇO DE FERRO, JUKEBOX, LATINHAS, GARÇOM E TONTURA ================= */
+/* câmera dentro do corpo de alguém (boneco passou na frente ou parou onde a câmera está): esconde o boneco */
+function camInside(x,z,y0){const dx=camera.position.x-x,dz=camera.position.z-z,h=camera.position.y-(y0||0);return dx*dx+dz*dz<0.42*0.42&&h>-0.1&&h<2.0}
 /* bonecos de NPC (robôs do braço de ferro e o garçom) */
 function npcAvatar(info,parent){const root=new THREE.Group(),body=new THREE.Group();root.add(body);const col=info.colHex||PCOL[(info.color||0)%PCOL.length];
   const suit=makeSuit(col);body.add(suit);const label=makeLabel();root.add(label);
@@ -6,7 +8,7 @@ function npcAvatar(info,parent){const root=new THREE.Group(),body=new THREE.Grou
   (parent||scene).add(root);
   loadSkin('cj').then(tpl=>{if(!tpl)return;try{const m=buildSkinned(tpl,col,SKINS.cj.norm);body.remove(av.suit);body.add(m);av.model=m;av.suit=m}catch(e){}});
   drawLabel(av,{name:info.name,color:info.color||0,alive:true},info.sub||'');return av}
-function npcTick(av,dt,now,y){av.root.position.set(av.x,y||0,av.z);av.root.rotation.y=av.yaw+Math.PI;
+function npcTick(av,dt,now,y){av.root.position.set(av.x,y||0,av.z);av.root.rotation.y=av.yaw+Math.PI;av.body.visible=!camInside(av.x,av.z,y||0);
   if(av.emoteT>0)av.emoteT-=dt;if(av.emoteT<=0)av.emote=null;
   if(av.label){const dx=camera.position.x-av.x,dz=camera.position.z-av.z;av.label.visible=dx*dx+dz*dz>1.7*1.7&&dx*dx+dz*dz<64}
   try{animRig(av,dt,now,null)}catch(e){}}
@@ -25,7 +27,7 @@ function drunkCam(now){if(drunk<8||mode==='ring')return;const k=Math.min(1,drunk
 function drunkInput(ix,iz){if(drunk<25||(!ix&&!iz))return [ix,iz];const t=performance.now()/1000,w=(drunk-25)/90;return [ix+Math.sin(t*1.3)*w*0.9+Math.sin(t*3.1)*w*0.3,iz+Math.cos(t*0.8)*w*0.25]}
 
 /* ---------------- GARÇOM NO BALCÃO ---------------- */
-const WAITER={x:2.95,z:-3.95};let waiterAv=null;
+const WAITER={x:2.95,z:-3.95};let waiterAv=null;collider(WAITER.x-0.25,WAITER.x+0.25,0,1.8,WAITER.z-0.25,WAITER.z+0.25);
 const DRINKS=[['cerveja','🍺 Cerveja gelada',10,22],['caipirinha','🍹 Caipirinha',20,38],['cachaca','🥃 Dose de cachaça',15,32],['refri','🥤 Refrigerante',5,0],['cafe','☕ Café forte',8,-40],['agua','💧 Água',0,-15]];
 function nearCounter(){return (Math.abs(me.x)<2.6&&me.z>-3.45&&me.z<-2.55)||Math.hypot(me.x-WAITER.x,me.z-WAITER.z)<1.5}
 function drinkMenu(){barMenu('<h3>🍻 Balcão do Seu Zé</h3><p>O que vai ser? (bebida forte deixa tonto: a tela gira e o boneco anda torto; café e água ajudam)</p>'+

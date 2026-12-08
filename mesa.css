@@ -1,0 +1,55 @@
+/* visual comum das mesas (truco, porrinha) — por Derivan */
+:root{--felt:#14653f;--felt2:#0a3d26;--wood:#7a4c26;--gold:#e9b84a;--ink:#f4f0e4;--mute:#b5c6ba;--line:rgba(255,255,255,.14);--red:#d64535}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#081a12 radial-gradient(ellipse at 50% 20%,#17543a 0,#081a12 72%) fixed;color:var(--ink);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif}
+#app{min-height:100%;display:grid;place-items:center;padding:14px}
+.card{background:rgba(6,24,16,.82);border:1px solid var(--line);border-radius:16px;padding:20px}
+.home,.lobby{width:min(560px,100%);display:grid;gap:12px}
+h1,h2{margin:0;font-weight:800}h1{font-size:34px;color:var(--gold)}h2{font-size:24px}
+.mute{color:var(--mute)}
+label{display:grid;gap:6px;color:var(--mute);font-size:14px}
+input,select{min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:inherit;font:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.btn{min-height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.09);color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.16)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.gold{background:linear-gradient(#f3c862,#d29a26);color:#2a1a04;border-color:#f7d98a}
+.btn.red{background:rgba(214,69,53,.25);border-color:rgba(214,69,53,.6)}
+.btn.sm{min-height:30px;padding:0 10px;font-size:13px}
+.plist{list-style:none;padding:0;margin:0;display:grid;gap:6px}.plist li{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05);display:flex;gap:8px;align-items:center}
+.help{font-size:13px;color:var(--mute)}.help ul{margin:6px 0;padding-left:18px}
+.toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#101a14;border:1px solid var(--gold);padding:9px 16px;border-radius:12px;z-index:30;font-weight:600}
+/* mesa de jogo */
+.game{width:min(1100px,100%);display:grid;gap:12px}
+.felt{position:relative;border-radius:22px;background:radial-gradient(ellipse at 50% 45%,#1b7a4c,var(--felt) 45%,var(--felt2) 100%);border:12px solid var(--wood);box-shadow:inset 0 0 50px rgba(0,0,0,.55),0 16px 40px rgba(0,0,0,.45);min-height:360px;padding:14px}
+.score{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pill{background:rgba(0,0,0,.35);border-radius:999px;padding:5px 12px;font-weight:700}
+.pill.turn{outline:2px solid var(--gold)}
+.log{font-size:13px;color:var(--mute);max-height:110px;overflow:auto}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+/* cartas */
+.cardx{width:64px;height:92px;border-radius:9px;background:linear-gradient(160deg,#fffdf6,#ece3cc);color:#1b1b1b;box-shadow:0 3px 0 #a8996f,0 8px 16px rgba(0,0,0,.45);display:grid;place-items:center;position:relative;font-weight:800;font-size:26px;user-select:none}
+.cardx .c{position:absolute;left:7px;top:4px;font-size:16px;line-height:1}.cardx .c2{position:absolute;right:7px;bottom:4px;font-size:16px;line-height:1;transform:rotate(180deg)}
+.cardx.red{color:#c3261f}
+.cardx.back{background:repeating-linear-gradient(45deg,#7a2a20 0 6px,#5c1e17 6px 12px);border:3px solid #f2e6c9}
+.cardx.manilha{box-shadow:0 0 0 3px var(--gold),0 3px 0 #a8996f,0 8px 16px rgba(0,0,0,.45)}
+button.cardx{border:0;cursor:pointer;font-family:inherit;transition:transform .12s}button.cardx:hover:not(:disabled){transform:translateY(-8px)}button.cardx:disabled{cursor:default;opacity:.55}
+.hand{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ---------- dentro do bar 3D: senta e joga, sem cara de site ---------- */
+.sitting{display:grid;place-items:center;gap:14px;font-size:20px;color:var(--gold);text-shadow:0 2px 8px #000}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid rgba(255,255,255,.2);border-top-color:var(--gold);animation:sp 0.8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+html.embed,html.embed body{background:transparent!important}
+html.embed #app{padding:8px 10px;place-items:end center;height:100%}
+html.embed .game{width:min(980px,100%);height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:6px}
+html.embed .game>.felt{flex:1 1 auto;min-height:0;overflow:hidden;display:grid;align-content:center}
+html.embed .tbl{min-height:0}html.embed .played{min-height:0}
+html.embed .felt{background:radial-gradient(ellipse at 50% 50%,rgba(20,90,55,.55),rgba(6,30,18,.35) 75%,rgba(0,0,0,0));border:0;box-shadow:none;min-height:0;padding:8px}
+html.embed .help,html.embed .score .mute,html.embed .hint{display:none!important}
+html.embed .score{justify-content:center}
+html.embed .pill{background:rgba(0,0,0,.55);text-shadow:none}
+html.embed .log{max-height:3.2em;overflow:hidden;background:rgba(0,0,0,.45);border-radius:10px;padding:4px 10px;border:0;text-align:center}
+html.embed .acts .btn{min-height:48px;font-size:17px;padding:0 22px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+html.embed .hand .cardx,html.embed .played .cardx{width:calc(min(100px,15vh)*.7);height:min(100px,15vh);font-size:min(26px,4vh)}
+html.embed .felt .cardx{width:calc(min(92px,13vh)*.7);height:min(92px,13vh)}html.embed .mini .cardx{width:26px;height:38px}
+html.embed .score{flex-wrap:wrap;gap:6px;padding-right:150px;padding-left:150px}
+html.embed .nm,html.embed .big{text-shadow:0 2px 6px #000}
