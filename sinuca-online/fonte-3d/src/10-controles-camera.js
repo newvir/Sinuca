@@ -2,7 +2,7 @@
 const keys={};
 function requestLock(){if(inGame&&document.pointerLockElement!==canvas){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
 document.addEventListener('pointerlockchange',()=>{const L=document.pointerLockElement===canvas;
-  if(!L&&inGame&&!chatOpen&&$('help').classList.contains('hidden')&&!cardsOn&&!ffOn&&!dmOn&&!$('over').classList.contains('hidden')===false)$('pause').classList.remove('hidden');
+  if(!L&&inGame&&!chatOpen&&$('help').classList.contains('hidden')&&$('bxMenu').classList.contains('hidden')&&!cardsOn&&!ffOn&&!dmOn&&!$('over').classList.contains('hidden')===false)$('pause').classList.remove('hidden');
   if(L)$('pause').classList.add('hidden')});
 canvas.addEventListener('click',()=>{initAudio();if(inGame&&document.pointerLockElement!==canvas&&!chatOpen&&!cardsOn&&!ffOn&&!dmOn)requestLock()});
 $('pause').addEventListener('click',e=>{if(e.target.closest('button,input,label,select,option,a'))return;requestLock()});
@@ -14,9 +14,11 @@ window.addEventListener('keydown',e=>{
   if(cardsOn&&inGame){const inp=e.target.tagName==='INPUT';
     if(e.code==='Escape'||(e.code==='KeyE'&&!inp)){e.preventDefault();closeCards(true)}else if(e.code==='KeyT'&&!inp){e.preventDefault();openChat()}else if(e.code==='F1'){e.preventDefault();toggleHelp()}return}
   if(!inGame||e.target.tagName==='INPUT')return;
+  if(mode==='ring'){if(['Space','Tab','KeyQ','KeyF','KeyR','KeyC','KeyZ'].includes(e.code))e.preventDefault();bxKey(e,true);return}
   if(e.code==='F1'){e.preventDefault();toggleHelp();return}
   if(e.code==='Tab'){e.preventDefault();topView=true;return}
   keys[e.code]=true;
+  if(e.code==='KeyE'&&!e.repeat&&me.ko<=0&&mode==='walk'&&nearRing()){bxMenu();return}
   if(e.code==='KeyE'&&!e.repeat&&me.ko<=0){if(mode==='stance'||mode==='place'){mode='walk';camTrans=0.3}else if(mode==='walk'&&nearMesa())openMesa(nearMesa());else if(mode==='walk'&&nearCards())openCards();else if(mode==='walk'&&nearFF())openFF();else if(myTurnReady()){dartMode=false;myGun.has=false;autoStance()}}
   if(e.code==='KeyF'&&!e.repeat&&mode==='walk'&&!dartMode)tryGrab();
   if(e.code==='KeyG'&&!e.repeat&&mode==='walk'){dartMode=!dartMode;if(dartMode)myGun.has=false;if(dartMode&&me.held)dropHeld();toast(dartMode?'Dardos na mão. Vá até a linha no chão perto do alvo.':'Dardos guardados.')}
@@ -29,20 +31,21 @@ window.addEventListener('keydown',e=>{
   if((e.code==='ControlLeft'||e.code==='ControlRight')&&mode==='stance'){locked=true;e.preventDefault()}
   if(e.code==='KeyX'&&!e.repeat&&!wheel){wheel={x:0,y:0,sel:null};$('wheel').classList.remove('hidden');renderWheel()}
 });
-window.addEventListener('keyup',e=>{keys[e.code]=false;
+window.addEventListener('keyup',e=>{keys[e.code]=false;bxKeys[e.code]=false;
   if(e.code==='KeyQ')myGun.self=false;
   if(e.code==='Tab')topView=false;
   if((e.code==='ControlLeft'||e.code==='ControlRight')&&mode==='stance'&&!mouseL){locked=false;pull=0;maxPull=0}
   if(e.code==='KeyX'&&wheel){const sel=wheel.sel;wheel=null;$('wheel').classList.add('hidden');
     if(sel==='jogar')throwRandom();else if(sel){netSend({t:'emote',kind:sel});doEmote(myId,sel)}}
 });
-window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;topView=false});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in bxKeys)bxKeys[k]=false;topView=false});
 function openChat(){chatOpen=true;$('chatIn').classList.remove('hidden');document.exitPointerLock&&document.exitPointerLock();setTimeout(()=>$('chatIn').focus(),30)}
 function closeChat(){chatOpen=false;$('chatIn').value='';$('chatIn').classList.add('hidden');$('chatIn').blur();if(!cardsOn)requestLock()}
 let mouseL=false;
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('mousedown',e=>{
   if(!inGame||document.pointerLockElement!==canvas)return;initAudio();
+  if(mode==='ring'){bxMouse(e.button,true,e.shiftKey);return}
   if(e.button===2){if(mode==='walk'&&myGun.has){myGun.aim=true;return}lookHeld=true;return}
   if(e.button!==0)return;mouseL=true;
   if(mode==='stance'){locked=true;pull=0;maxPull=0;strokeHist.length=0;return}
@@ -63,7 +66,7 @@ function toggleHelp(){const h=$('help');h.classList.toggle('hidden');if(!h.class
 let helpOpenT=0;
 document.addEventListener('wheel',e=>{if(!$('help').classList.contains('hidden')&&document.pointerLockElement){$('help').scrollTop+=e.deltaY;return}if(mode==='stance'&&inGame&&document.pointerLockElement===canvas){aimA+=(e.deltaY>0?1:-1)*0.0012}},{passive:true});
 document.addEventListener('mousemove',e=>{
-  if(!inGame||document.pointerLockElement!==canvas)return;
+  if(!inGame||document.pointerLockElement!==canvas||mode==='ring')return;
   const mx=e.movementX*cfg.sens,my=e.movementY*cfg.sens;
   if(wheel){wheel.x=clamp(wheel.x+mx,-120,120);wheel.y=clamp(wheel.y+my,-120,120);renderWheel();return}
   if(me.stun>0.5||me.ko>0)return;
@@ -87,7 +90,8 @@ let lastPlace=0;function sendPlaceThrottled(){const t=performance.now();if(t-las
 function movePlayer(dt){
   if(me.stun>0)me.stun-=dt;me.shake=Math.max(0,me.shake-dt*1.5);me.ko=me.koUntil?Math.max(0,(me.koUntil-performance.now())/1000):0;
   if(flashT>0){flashT-=dt;gunLight.position.copy(camera.position);gunLight.intensity=flashT>0?40:0}
-  let ix=0,iz=0;
+  if(mode==='ring'){me.vx=me.vz=0;return 0}
+  let ix=0,iz=0;const px0=me.x;
   if(mode==='walk'&&me.stun<=0.3&&!chatOpen&&!cardsOn&&!ffOn&&!dmOn&&!(me.ko>0)){if(keys.KeyW)iz-=1;if(keys.KeyS)iz+=1;if(keys.KeyA)ix-=1;if(keys.KeyD)ix+=1}
   const sp=(keys.ShiftLeft||keys.ShiftRight)?3.8:2.1;const l=Math.hypot(ix,iz)||1;ix/=l;iz/=l;
   const sy=Math.sin(me.yaw),cy=Math.cos(me.yaw);
@@ -99,7 +103,7 @@ function movePlayer(dt){
   for(const b of COLLIDERS){if(b.maxy<0.5)continue;const cx=clamp(me.x,b.minx,b.maxx),cz=clamp(me.z,b.minz,b.maxz),dx=me.x-cx,dz=me.z-cz,d=Math.hypot(dx,dz);
     if(d<pr){if(d<1e-6){const opts=[[b.minx-pr,me.z],[b.maxx+pr,me.z],[me.x,b.minz-pr],[me.x,b.maxz+pr]];let bo=null,bd=1e9;for(const o of opts){const dd=Math.hypot(o[0]-me.x,o[1]-me.z);if(dd<bd){bd=dd;bo=o}}me.x=bo[0];me.z=bo[1]}
       else{me.x=cx+dx/d*pr;me.z=cz+dz/d*pr}}}
-  me.x=clamp(me.x,-ROOM.x+pr,ROOM.x-pr);me.z=clamp(me.z,-ROOM.z+pr,ROOM.z-pr);
+  worldClamp(px0,pr);
   return Math.hypot(me.vx,me.vz);
 }
 
@@ -122,6 +126,7 @@ function updateCamera(dt,speed){
   else if(dmOn&&!(me.ko>0)){const M=MESAS[dmKind];camTarget.position.set(M.x,1.35,M.z+0.72);camTarget.lookAt(M.x,M.h,M.z)}
   else if(ffOn&&!(me.ko>0)){camTarget.position.set(FF.x,1.45,FF.z+0.55);camTarget.lookAt(FF.x,FF.h,FF.z)}
   else if(typeof dartCam!=='undefined'&&dartCamTick(performance.now())){const d=dartCam.d;camTarget.position.set(BOARD.x+(d.p.x-BOARD.x)*0.3+0.12,BOARD.y+0.04,BOARD.z+0.78);camTarget.lookAt(BOARD.x+(d.p.x-BOARD.x)*0.5,BOARD.y+(d.p.y-BOARD.y)*0.5,BOARD.z)}
+  else if(mode==='ring'&&bxCam(camTarget)){}
   else if(thirdOn()||me.ko>0){const f={x:-Math.sin(me.yaw),z:-Math.cos(me.yaw)},av=avatars[myId];
     const front=!thirdPerson&&((av&&av.emoteT>0)||(myGun.has&&myGun.self));
     if(front){const a=myGun.self?0.7:0.25,fx=f.x*Math.cos(a)-f.z*Math.sin(a),fz=f.x*Math.sin(a)+f.z*Math.cos(a);

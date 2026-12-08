@@ -23,9 +23,17 @@ const wallTex=canvasTex(512,512,(g,w,h)=>{ // papel de parede listrado com arabe
   for(let i=0;i<1400;i++){g.fillStyle='rgba(0,0,0,'+Math.random()*0.07+')';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
   const vg=g.createLinearGradient(0,0,0,h);vg.addColorStop(0,'rgba(0,0,0,.25)');vg.addColorStop(0.15,'rgba(0,0,0,0)');g.fillStyle=vg;g.fillRect(0,0,w,h)},[10,3]);
 const wallMat=mat(0xffffff,0.9,{map:wallTex}),wainMat=mat(0x2a170c,0.6);
+/* parede esquerda tem a porta da academia (ringue de boxe) entre z=0.25 e z=1.65 */
+const WDOOR={z0:0.25,z1:1.65,h:2.3};
+function wallPiece(w,h,x,y,z,ry,full){const ge=new THREE.PlaneGeometry(w,h);const uv=ge.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*w/full,(uv.getY(i)*h+(y-h/2))/ROOM.h);
+  const wl=new THREE.Mesh(ge,wallMat);wl.position.set(x,y,z);wl.rotation.y=ry;wl.receiveShadow=true;scene.add(wl)}
 for(const [w,x,z,ry] of [[ROOM.x*2,0,-ROOM.z,0],[ROOM.x*2,0,ROOM.z,Math.PI],[ROOM.z*2,-ROOM.x,0,Math.PI/2],[ROOM.z*2,ROOM.x,0,-Math.PI/2]]){
-  const wl=new THREE.Mesh(new THREE.PlaneGeometry(w,ROOM.h),wallMat);wl.position.set(x,ROOM.h/2,z);wl.rotation.y=ry;wl.receiveShadow=true;scene.add(wl);
-  const wn=box(w,1.0,0.04,wainMat,0,0.5,0,null);wn.position.set(x+Math.sin(ry)*0.02,0.5,z+Math.cos(ry)*0.02);wn.rotation.y=ry;scene.add(wn);
+  const left=x<0&&Math.abs(ry-Math.PI/2)<0.01;
+  if(!left){const wl=new THREE.Mesh(new THREE.PlaneGeometry(w,ROOM.h),wallMat);wl.position.set(x,ROOM.h/2,z);wl.rotation.y=ry;wl.receiveShadow=true;scene.add(wl);
+    const wn=box(w,1.0,0.04,wainMat,0,0.5,0,null);wn.position.set(x+Math.sin(ry)*0.02,0.5,z+Math.cos(ry)*0.02);wn.rotation.y=ry;scene.add(wn);continue}
+  const a=WDOOR.z0+ROOM.z,b=ROOM.z-WDOOR.z1; // pedaços: antes da porta, depois da porta e em cima dela
+  wallPiece(a,ROOM.h,x,ROOM.h/2,-ROOM.z+a/2,ry,w);wallPiece(b,ROOM.h,x,ROOM.h/2,WDOOR.z1+b/2,ry,w);wallPiece(WDOOR.z1-WDOOR.z0,ROOM.h-WDOOR.h,x,(ROOM.h+WDOOR.h)/2,(WDOOR.z0+WDOOR.z1)/2,ry,w);
+  for(const [L,zc] of [[a,-ROOM.z+a/2],[b,WDOOR.z1+b/2]]){const wn=box(L,1.0,0.04,wainMat,0,0.5,0,null);wn.position.set(x+0.02,0.5,zc);wn.rotation.y=ry;scene.add(wn)}
 }
 const ceil=new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x*2,ROOM.z*2),mat(0x140c08,1));ceil.rotation.x=Math.PI/2;ceil.position.y=ROOM.h;scene.add(ceil);
 // balcão do bar
@@ -41,7 +49,7 @@ function collider(minx,maxx,miny,maxy,minz,maxz){COLLIDERS.push({minx,maxx,miny,
 }
 // dardos e quadros
 {
-  const pics=[[-3.5,1.9,-ROOM.z+0.03,0],[-ROOM.x+0.03,1.9,1.5,Math.PI/2],[ROOM.x-0.03,1.9,-1,-Math.PI/2],[1.5,1.9,ROOM.z-0.03,Math.PI]];
+  const pics=[[-3.5,1.9,-ROOM.z+0.03,0],[-ROOM.x+0.03,1.9,-2.7,Math.PI/2],[ROOM.x-0.03,1.9,-1,-Math.PI/2],[1.5,1.9,ROOM.z-0.03,Math.PI]];
   pics.forEach(([x,y,z,ry],i)=>{const f=box(0.9,0.65,0.04,mat(0x2a1708,0.5),x,y,z,scene,false);f.rotation.y=ry;
     const art=new THREE.Mesh(new THREE.PlaneGeometry(0.78,0.53),new THREE.MeshStandardMaterial({roughness:0.9,map:canvasTex(256,180,(g,w,h)=>{const hue=[20,200,90,330][i];
       const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'hsl('+hue+',35%,30%)');gr.addColorStop(1,'hsl('+(hue+40)+',30%,12%)');g.fillStyle=gr;g.fillRect(0,0,w,h);

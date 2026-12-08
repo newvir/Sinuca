@@ -48,6 +48,29 @@ html,body{height:100%;overflow:hidden;background:#0b0705;color:#eee;font-family:
 #chargeWrap{position:absolute;left:50%;top:calc(50% + 22px);transform:translateX(-50%);width:80px;height:4px;background:rgba(0,0,0,.4);border-radius:2px;overflow:hidden}
 #chargeBar{height:100%;width:0;background:#ffd54a}
 #chatIn{position:absolute;left:14px;bottom:44px;width:min(420px,60vw);pointer-events:auto;padding:9px 12px;border-radius:8px;border:1px solid #6a4a38;background:rgba(10,6,4,.85);color:#fff;font-size:14px;outline:none}
+
+/* boxe */
+#bxHud{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:min(760px,92vw);z-index:6;pointer-events:none;font-family:system-ui,Arial,sans-serif}
+#bxHud .bars{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+#bxHud .side .n{font-weight:800;color:#fff;text-shadow:0 2px 4px #000;font-size:15px}
+#bxHud .side.b{text-align:right}
+#bxHud .hp,#bxHud .st{height:14px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.35);border-radius:4px;overflow:hidden;margin-top:3px}
+#bxHud .st{height:6px;margin-top:2px}
+#bxHud .hp i,#bxHud .st i{display:block;height:100%;transition:width .15s}
+#bxHud .a .hp i{background:linear-gradient(90deg,#7a0d0d,#e23b2e)}#bxHud .b .hp i{background:linear-gradient(90deg,#0d2a7a,#2e6ae2);margin-left:auto}
+#bxHud .st i{background:#f1c40f}#bxHud .b .st i{margin-left:auto}
+#bxHud .kd{font-size:12px;color:#ffd27a;min-height:14px}
+#bxT{font-weight:800;color:#ffd27a;background:rgba(0,0,0,.6);padding:5px 12px;border-radius:8px;white-space:nowrap;font-size:14px}
+#bxMsg{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);font:900 clamp(30px,5vw,56px) Impact,Arial Black,sans-serif;color:#ffd27a;text-shadow:0 4px 0 #7a1d10,0 8px 18px #000;z-index:6;pointer-events:none;letter-spacing:2px;text-align:center;white-space:nowrap}
+#bxUp{position:fixed;left:50%;top:58%;transform:translateX(-50%);width:320px;z-index:6;text-align:center;color:#fff;font-weight:800;text-shadow:0 2px 4px #000}
+#bxUp div{height:16px;background:rgba(0,0,0,.6);border:1px solid #fff;border-radius:6px;overflow:hidden;margin-top:6px}#bxUp i{display:block;height:100%;background:#2ecc71}
+#bxHelp{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:6;background:rgba(0,0,0,.6);color:#eee;padding:7px 14px;border-radius:10px;font:13px system-ui,Arial;pointer-events:none;max-width:88vw;text-align:center}
+body.atRing #hud,body.atRing #stats,body.atRing #fichasHud{visibility:hidden}
+#bxMenu{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;background:#151a22;border:2px solid #e9b84a;border-radius:16px;padding:18px 22px;width:min(520px,92vw);color:#eee;font:15px system-ui,Arial;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+#bxMenu h3{margin:0 0 8px;color:#ffd27a;font-size:22px}#bxMenu p{margin:8px 0}#bxMenu .mute{color:#9aa3ad;font-size:13px}
+#bxMenu button{display:block;width:100%;margin:6px 0;padding:10px;border-radius:10px;border:1px solid #445;background:#232a36;color:#fff;font-weight:700;cursor:pointer;font-size:15px}
+#bxMenu button:hover{background:#2e3747}#bxMenu button.gold{background:linear-gradient(#f3c862,#d29a26);color:#2a1a04}
+#bxMenu .bxRow{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#bxMenu .bxRow button{margin:0}#bxMenu small{display:block;font-weight:400;color:#ffd27a;font-size:12px}
 body.atMesa #hud,body.atMesa #stats,body.atMesa #fichasHud{visibility:hidden}
 #dmWrap{position:fixed;inset:0;z-index:9;overflow:hidden;background:linear-gradient(to top,rgba(0,0,0,.6),rgba(0,0,0,.1) 55%,rgba(0,0,0,0))}#dmWrap iframe{width:100%;height:100%;border:0;display:block}#dmClose{position:absolute;right:14px;top:12px;z-index:2;padding:4px 12px!important;background:#7a2a20;color:#fff;border:1px solid #c05a4a;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer}
 #wheel{position:fixed;left:50%;top:50%;width:380px;height:380px;margin:-190px 0 0 -190px;z-index:5;pointer-events:none}
@@ -145,6 +168,10 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
 </div>
 <div id="stats" class="hidden" style="position:fixed;left:8px;top:30px;z-index:6;background:rgba(0,0,0,.6);color:#cfe;font:12px/1.5 monospace;padding:6px 9px;border-radius:8px;pointer-events:none"></div>
 <div id="fichasHud" class="hidden" style="position:fixed;right:14px;top:58px;z-index:5;font-size:13px;font-weight:700;color:#ffd54a;text-shadow:0 1px 3px #000"></div>
+<div id="bxHud" class="hidden"><div class="bars"><div class="side a" id="bxA"><div class="n"></div><div class="hp"><i></i></div><div class="st"><i></i></div><div class="kd"></div></div><div id="bxT"></div><div class="side b" id="bxB"><div class="n"></div><div class="hp"><i></i></div><div class="st"><i></i></div><div class="kd"></div></div></div></div>
+<div id="bxMsg"></div><div id="bxUp" class="hidden">Aperte ESPAÇO rápido para levantar!<div><i></i></div></div>
+<div id="bxHelp" class="hidden">Clique esq.: jab · Clique dir.: direto · Q gancho · F uppercut · Shift+golpe: no corpo · R combo · Espaço: defesa · C esquiva (S+C para trás) · Z provoca · WASD anda · E desiste</div>
+<div id="bxMenu" class="hidden"></div>
 <div id="dmWrap" class="hidden"><div id="dmBox" style="position:absolute;inset:0"></div><button id="dmClose" type="button">Levantar (Esc)</button></div>
 <div id="wheel" class="hidden">
   <div class="opt" data-k="aplaudir" data-a="-90.0" style="left:147px;top:2px"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M344 8v64c0 13.3-10.7 24-24 24s-24-10.7-24-24V8c0-13.3 10.7-24 24-24s24 10.7 24 24m-124 2.7 32 48c7.4 11 4.4 25.9-6.7 33.3s-25.9 4.4-33.3-6.7l-32-48c-7.4-11-4.4-25.9 6.7-33.3s25.9-4.3 33.3 6.7M135 119c9.4-9.4 24.6-9.4 33.9 0l123.8 123.7c10.1 10.1 27.3 2.9 27.3-11.3V192c0-17.7 14.3-32 32-32s32 14.3 32 32v153.6c0 57.1-30 110-78.9 139.4-64 38.4-145.8 28.3-198.5-24.4L7 361c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l53 53c6.1 6.1 16 6.1 22.1 0s6.1-16 0-22.1l-93-93c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l93 93c6.1 6.1 16 6.1 22.1 0s6.1-16 0-22.1L55 185c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l117 117c6.1 6.1 16 6.1 22.1 0s6.1-16 0-22.1l-93-93c-9.4-9.4-9.4-24.6 0-33.9zm298.1 365.9c-24.2 14.5-50.9 22.1-77.7 23.1 48.1-39.6 76.6-99 76.6-162.4v-98.1c8.2-.1 16-6.4 16-16v-39.4c0-17.7 14.3-32 32-32s32 14.3 32 32v153.6c0 57.1-30 110-78.9 139.4zM453.3 4c11 7.4 14 22.3 6.7 33.3l-32 48c-7.4 11-22.3 14-33.3 6.7s-14-22.3-6.7-33.3l32-48c7.4-11 22.3-14 33.3-6.7"/></svg>Aplaudir</div>
@@ -180,6 +207,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     <li><kbd>G</kbd> pegar/guardar dardos: vá até a linha no chão perto do alvo, segure o clique para força e solte. 3 dardos por rodada. Dá pra jogar enquanto os outros jogam sinuca.</li>
     <li><b>Truco</b>: mesa de pano vermelho do lado esquerdo da sinuca. <b>Porrinha</b>: mesinha alta com palitos, perto dos dardos. Chegue perto e aperte <kbd>E</kbd>; quem está na mesma sala joga junto, e dá para completar com robôs.</li>
     <li><b>Dominó</b>: mesinha verde com banquinhos, no canto perto dos sofás. Chegue perto e aperte <kbd>E</kbd>. Quem sentar na mesma sala joga junto (de 2 a 4, dá para completar com robôs). Para levantar, clique em "Levantar" no canto da tela.</li>
+    <li><b>Ringue de boxe</b>: porta na parede esquerda do bar leva à academia. Chegue perto do ringue e aperte <kbd>E</kbd> para lutar contra um robô (fácil a impossível) ou esperar um amigo. Clique esquerdo: jab · direito: direto · <kbd>Q</kbd> gancho · <kbd>F</kbd> uppercut · <kbd>Shift</kbd>+golpe no corpo · <kbd>R</kbd> combo · <kbd>Espaço</kbd> defende · <kbd>C</kbd> esquiva · <kbd>Z</kbd> provoca. 3 rounds de 1 minuto; caiu, aperte Espaço rápido para levantar antes do 10. Três quedas é nocaute.</li>
     <li><b>Faca nos dedos</b>: mesinha com vela perto da parede direita. Chegue perto e aperte <kbd>E</kbd>. Aperte Espaço (ou clique) no ritmo, quando o anel branco encostar no amarelo. Fica cada vez mais rápido; errar é facada no dedo.</li>
     <li><b>Dardos</b>: quando o dardo chega perto do alvo, a câmera dá um zoom rápido para você ver onde ele cravou.</li>
     <li><kbd>R</kbd> revólver. <kbd>B</kbd> troca o modo: <b>roleta russa</b> (1 bala no tambor, <kbd>C</kbd> gira) ou <b>tiro ao alvo</b> (6 balas, <kbd>C</kbd> recarrega). Segure o botão direito para mirar (zoom), clique para atirar: garrafas e canecas quebram, os outros objetos voam, jogadores desmaiam, o alvo de dardos marca o furo. Segure <kbd>Q</kbd> e clique para atirar em você mesmo. Não afeta a partida de sinuca.</li>

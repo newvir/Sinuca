@@ -138,6 +138,11 @@ function sfx(type,v){
     case 'vidro':for(let i=0;i<5;i++){tone(t+i*0.03,0.15,3000+Math.random()*3000,2000,0.12,'triangle')}noise(t,0.4,'highpass',3000,0.7,0.25);break;
     case 'dardo':noise(t,0.35*k,'bandpass',2200,2,0.05);break;
     case 'queda':noise(t,0.6,'lowpass',300,0.7,0.25);tone(t,0.5,90,40,0.25);break;
+    case 'sino':for(let i=0;i<3;i++){tone(t+i*0.32,0.35,1320,1300,1.1,'triangle');tone(t+i*0.32,0.2,2650,2600,0.8)}break;
+    case 'soco':noise(t,0.7*k+0.2,'lowpass',700,0.9,0.09);tone(t,0.35,160,70,0.09);break;
+    case 'soco_forte':noise(t,1,'lowpass',550,0.8,0.16);tone(t,0.6,130,45,0.16);noise(t,0.3,'highpass',2500,0.6,0.05);break;
+    case 'soco_ar':noise(t,0.18,'bandpass',900,0.7,0.12);break;
+    case 'bloqueio':noise(t,0.45,'bandpass',420,1.2,0.07);tone(t,0.2,240,180,0.06);break;
     case 'passo':noise(t,0.12*k,'lowpass',600,0.7,0.06);break;
     case 'carta':noise(t,0.22,'highpass',2600,0.8,0.045);noise(t+0.02,0.12,'bandpass',1800,1,0.03);break;
     case 'fichas':for(let i=0;i<4;i++)tone(t+i*0.035+Math.random()*0.01,0.1,2600+Math.random()*900,1900,0.03,'triangle');break;

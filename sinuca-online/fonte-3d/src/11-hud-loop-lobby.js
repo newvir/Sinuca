@@ -26,7 +26,7 @@ function updateAvatars(dt,now){
     const hideMe=id===myId&&(first||((mode==='stance'||mode==='place')&&!topView))&&!(me.ko>0);
     av.root.visible=!p.left&&(!hideMe||cfg.mirror);
     if(id===myId&&av.layer!==(hideMe?1:0)){av.layer=hideMe?1:0;av.root.traverse(o=>o.layers.set(av.layer))}
-    av.root.position.set(av.x,0,av.z);av.root.rotation.y=av.yaw+Math.PI;
+    av.root.position.set(av.x,av.bx?RING.y:0,av.z);av.root.rotation.y=av.yaw+Math.PI;
     av.body.rotation.x=av.mode==='stance'?0.45:0;av.body.position.y=av.mode==='stance'?-0.12:0;
     const mcOn=!!(av.suit.userData.mc&&ANIMS);if(mcOn&&av.mode==='stance'){av.body.rotation.x=0;av.body.position.y=0}
     if((av.ko>0||(id===myId&&me.ko>0))&&!mcOn){av.body.rotation.x=-Math.PI/2;av.body.position.y=0.18}
@@ -38,7 +38,7 @@ function updateAvatars(dt,now){
     if(av.mode==='stance'&&id===S.turn&&!moving&&!c.in&&id!==myId){const w=cueW();placeCue(av.cue,w,Math.cos(av.aim),Math.sin(av.aim),av.pull||0);av.cue.visible=true}
     else if(id!==myId||mode==='walk'){const r=av.yaw+Math.PI;let hx=av.x+Math.cos(r)*0.36,hz=av.z-Math.sin(r)*0.36,hy=1.5;
       const mcH=av.suit.userData.mc&&ANIMS&&av.suit.userData.mc.slot.handP;if(mcH&&!av.gun){const hp=mcH.getWorldPosition(new THREE.Vector3());hx=hp.x;hz=hp.z;hy=hp.y+0.62}
-      av.cue.position.set(hx,hy,hz);av.cue.lookAt(hx,hy+1.5,hz);av.cue.visible=p.alive&&!p.left&&!(id===myId&&mode==='walk'&&!topView)}
+      av.cue.position.set(hx,hy,hz);av.cue.lookAt(hx,hy+1.5,hz);av.cue.visible=p.alive&&!p.left&&!av.bx&&!(id===myId&&mode==='walk'&&!topView)}
     else av.cue.visible=false;
   }
 }
@@ -96,6 +96,7 @@ function updateHints(){
   let h='';const myTurn=S&&S.turn===myId&&alive()&&!S.over;
   if(!S||!inGame)h='';
   else if(cardsOn||ffOn||dmOn)h='';
+  else if(mode==='ring')h='';
   else if(!alive())h='Você foi eliminado. Pode andar e assistir (WASD).';
   else if(moving)h='';
   else if(rqCur||rq.length)h='';
@@ -105,7 +106,7 @@ function updateHints(){
   else if(me.ko>0)h='Você desmaiou...';
   else if(myGun.has)h=(myGun.mode==='tiro'?'Tiro ao alvo: '+myGun.ammo+'/6 balas · C recarrega':'Roleta russa: '+myGun.pulls+'/6 puxadas · C gira o tambor')+' · Botão direito: mirar · Clique: atirar · Segure Q e clique: na própria cabeça · B troca o modo · R guarda';
   else if(dartMode)h=dartsLeft>0?'Segure o clique para dar força e solte para arremessar o dardo (mire um pouco acima). G guarda os dardos.'+(myTurn?' Sua vez na sinuca: E.':''):'Buscando os dardos...';
-  else{const t=lookTarget();h=me.held?'Clique (segure para mais força) para arremessar · F para soltar':t?'F para pegar '+(ITEM_NAMES[t.type]||'objeto'):nearMesa()?'E: sentar e jogar '+MESAS[nearMesa()].nome+' (com os amigos da sala ou robôs)':nearFF()?'E: sentar e jogar faca nos dedos':nearCards()?'E: sentar na mesa de cartas (Poker e 21)':''}
+  else{const t=lookTarget();h=me.held?'Clique (segure para mais força) para arremessar · F para soltar':t?'F para pegar '+(ITEM_NAMES[t.type]||'objeto'):nearRing()?'E: subir no ringue (lutar contra robô ou amigo)':nearMesa()?'E: sentar e jogar '+MESAS[nearMesa()].nome+' (com os amigos da sala ou robôs)':nearFF()?'E: sentar e jogar faca nos dedos':nearCards()?'E: sentar na mesa de cartas (Poker e 21)':''}
   $('hint').textContent=h;
   $('powerWrap').classList.toggle('hidden',mode!=='stance');$('powerFill').style.height=(Math.max(pull,0)*100)+'%';$('powerMax').style.bottom=(maxPull*100)+'%';
   $('spinBox').classList.toggle('hidden',mode!=='stance');
@@ -142,7 +143,7 @@ function frame(now){
     acc-=STEP;steps++}
   if(steps>=6)acc=0;
   if(inGame){
-    const sp=movePlayer(dt);
+    const sp=movePlayer(dt);try{bxTick(dt,now)}catch(e){console.warn('boxe',e)}
     if(me.charging)me.charge=Math.min(1,me.charge+dt*1.25);
     if(dartCharging){dartCharge=Math.min(1,dartCharge+dt*1.1);dartHold+=dt}
     updateDartPanel();

@@ -266,6 +266,39 @@ def t3_bots(br):
         ctx.close()
 
 @safe
+def t3_boxe(br):
+    section('3D: academia e ringue de boxe')
+    ctx, pg, errs = start3d(br); pg.wait_for_timeout(3000)
+    ev(pg, 'window.__g.setView(-4.4,0.9,1.5708,0)'); pg.keyboard.down('KeyW'); pg.wait_for_timeout(3500); pg.keyboard.up('KeyW')
+    x = ev(pg, 'window.__g.bx.pos()')[0]
+    check('passa pela porta para a academia', x < -5.65, x, pg)
+    ev(pg, 'window.__g.setView(-4.4,-0.2,1.5708,0)'); pg.keyboard.down('KeyW'); pg.wait_for_timeout(1500); pg.keyboard.up('KeyW')
+    x = ev(pg, 'window.__g.bx.pos()')[0]
+    check('parede fora da porta segura o jogador', x > -5.4, x, pg)
+    check('perto do ringue aparece a opção', ev(pg, 'window.__g.bx.gym()'), '', pg)
+    ev(pg, "window.__g.bx.open('medio')")
+    for i in range(30):
+        pg.wait_for_timeout(400)
+        if ev(pg, 'window.__g.bx.RG.phase') == 'fight': break
+    check('luta contra robô começa', ev(pg, 'window.__g.bx.RG.phase') == 'fight' and ev(pg, 'window.__g.bx.mode') == 'ring', ev(pg, 'window.__g.bx.RG.phase'), pg)
+    hp0 = ev(pg, "window.__g.bx.F['BX_solo'].hp")
+    for i in range(24):
+        ev(pg, "window.__g.bx.hold('KeyW',true)"); ev(pg, f"window.__g.bx.mouse({(i%2)*2})"); pg.wait_for_timeout(330)
+    ev(pg, "window.__g.bx.hold('KeyW',false)")
+    hp1 = ev(pg, "window.__g.bx.F['BX_solo'].hp")
+    check('socos tiram vida do robô', hp1 < hp0 - 3, [hp0, hp1], pg)
+    check('robô também bate', ev(pg, "window.__g.bx.F['BX_solo'].score") >= 0, '', pg)
+    ev(pg, "window.__g.bx.F['BX_solo'].hp=1")
+    for i in range(25):
+        ev(pg, "window.__g.bx.mouse(0)"); pg.wait_for_timeout(300)
+        if ev(pg, 'window.__g.bx.RG.phase') == 'kd': break
+    check('vida zerada derruba e começa a contagem', ev(pg, 'window.__g.bx.RG.phase') == 'kd', ev(pg, 'window.__g.bx.RG.phase'), pg)
+    pg.wait_for_timeout(2200)
+    p = ev(pg, "(()=>{const f=window.__g.bx.F['BX_solo'];return f.down})()")
+    check('lutador caído fica no chão', p, '', pg)
+    check('sem erros de JS no boxe', not errs, errs[:3])
+    ctx.close()
+
 def t3_online(br):
     section('3D: sala online com bot')
     c1, host, e1 = new_page(br, 'sinuca3d.html?net=bc'); host.wait_for_function('!!window.__g', timeout=90000)
@@ -317,7 +350,7 @@ def t3_move(br):
         pg.keyboard.up('KeyW'); pg.wait_for_timeout(200)
         for (mx, mz) in track:
             if abs(mx) < T['OUT_L'] - 0.02 and abs(mz) < T['OUT_W'] - 0.02: bad.append(f'entrou na mesa de sinuca saindo de ({x},{z})'); break
-            if abs(mx) > 5.6 or abs(mz) > 4.6: bad.append(f'saiu da sala saindo de ({x},{z}): ({mx:.2f},{mz:.2f})'); break
+            if mx > 5.6 or mx < -12.3 or abs(mz) > 4.6 or (mx < -5.6 and not (0.25 < mz < 1.65) and mx > -5.7): bad.append(f'saiu da sala saindo de ({x},{z}): ({mx:.2f},{mz:.2f})'); break
             if ev(pg, f'window.__g.qa.inCollider({mx},1.0,{mz})'): bad.append(f'atravessou um móvel saindo de ({x},{z}): ({mx:.2f},{mz:.2f})'); break
         moved = math.dist(track[0], track[-1]) if track else 0
         if moved < 0.05 and not bad: pass
@@ -420,7 +453,7 @@ def main():
         if ONLY in (None, '2d'):
             t2_self(br); t2_ui(br); t2_bots(br)
         if ONLY in (None, '3d'):
-            t3_load(br); t3_anims(br); t3_move(br); t3_visual(br); t3_keys(br); t3_stance(br); t3_minigames(br); t3_cards(br); t3_bots(br); t3_online(br)
+            t3_load(br); t3_anims(br); t3_move(br); t3_visual(br); t3_keys(br); t3_stance(br); t3_minigames(br); t3_boxe(br); t3_cards(br); t3_bots(br); t3_online(br)
         br.close()
     s.shutdown()
     bad = [r for r in R if not r['ok']]

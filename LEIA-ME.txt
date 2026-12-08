@@ -150,3 +150,19 @@ MESAS "SENTA E JOGA" (dezembro)
   por cima da própria mesa 3D. Sem sala, sem código, sem botão de começar. Esc ou "Levantar" sai.
 - Amigo da sala que sentar na mesma mesa pega o lugar de um robô e já entra jogando.
 - Abrindo a página da mesa sozinha (fora do bar) continua o jeito antigo, com sala e código.
+
+RINGUE DE BOXE (dezembro)
+- Porta na parede esquerda do bar (placa RINGUE) leva para a academia dos fundos.
+- Perto do ringue, E abre o menu: lutar contra robô (Fácil, Médio, Difícil, Impossível) ou subir e esperar
+  um amigo da sala. Quem chegar depois aperta E e entra na luta.
+- Comandos: clique esquerdo jab, clique direito direto, Q gancho, F uppercut, Shift+golpe no corpo, R combo,
+  Espaço defende, C esquiva (S+C para trás), Z provoca, WASD anda, E duas vezes desiste.
+- Vida e fôlego (barra amarela). Bater e errar cansam. Defesa segura o rosto mas não a barriga; uppercut quebra a guarda.
+  Contra-ataque logo depois de esquivar vale 50% a mais.
+- Vida zerada: cai e o juiz conta até 10. Aperte Espaço rápido para levantar. Três quedas é nocaute.
+  3 rounds de 1 minuto; sem nocaute ganha quem bateu mais.
+- Fichas: vencer o robô dá 40/80/160/320 (conforme o nível), vencer um amigo dá 150, perder custa 40.
+- Animações: as do Mixamo que o Derivan mandou, adaptadas para o CJ (modelos/anims.json).
+- Modelo do ringue: "Boxe Ring" por ARTEL_3D (https://sketchfab.com/artel_3D), licença CC-BY 4.0,
+  https://sketchfab.com/3d-models/boxe-ring-d8d753c88aa9474490da32ec2509b758 — reduzido de 500 mil para 71 mil
+  triângulos e com as cores passadas para os vértices (modelos/ringue.glb).

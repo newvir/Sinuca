@@ -144,7 +144,8 @@ function animMocap(av,dt,now){
   if(spd>2.7&&!ko){base='run';const c=ANIMS.clips.run;rate=Math.min(1.6,spd/((c.speed||3)*mc.hipH))}
   else if(spd>0.35&&!ko){base='walk';const c=ANIMS.clips.walk;rate=Math.min(2.2,Math.max(0.6,spd/((c.speed||1.2)*mc.hipH)))}
   if(base!==av.mcBase){av.mcBase=base;av.locoT=0}av.locoT=(av.locoT||0)+dt*rate;
-  if(ko||dead){if(!av.koStart)av.koStart=now;mcSample(mc,'morrer',(now-av.koStart)/1000,tgt)}
+  if(av.bx&&!dead&&bxAnim(av,mc,tgt,dt)){}
+  else if(ko||dead){if(!av.koStart)av.koStart=now;mcSample(mc,'morrer',(now-av.koStart)/1000,tgt)}
   else{av.koStart=0;mcSample(mc,base,av.locoT,tgt);
     let over=null,ot=0;
     if(em&&EMOTE_CLIP[em]){over=EMOTE_CLIP[em][0];ot=emoteDur(em)-av.emoteT}
@@ -169,7 +170,7 @@ function animMocap(av,dt,now){
   const hd=tgt.hipD?tgt.hipD.clone():new THREE.Vector3();
   const sitting=av.id===myId?((typeof ffOn!=='undefined'&&ffOn)||(typeof dmOn!=='undefined'&&dmOn)):(av.cards==='ff'||av.cards==='dm'||av.cards==='truco');
   if(!ko&&!dead&&!(em&&(em==='dancar'||em==='dancar2')&&av.mcBase==='idle'))hd.x=hd.z=0;
-  if(!sitting&&!ko&&!dead&&hd.y<-0.12&&!(em==='dancar'||em==='dancar2'))hd.y=-0.12;
+  if(!sitting&&!ko&&!dead&&!(av.bx&&(av.bx.down||av.bx.act==='bx_up'))&&hd.y<-0.12&&!(em==='dancar'||em==='dancar2'))hd.y=-0.12;
   hd.applyQuaternion(mc.Rf).multiplyScalar(mc.hipH);mc.hip.lerp(hd,k);
   mc.slot.hips.position.copy(mc.hipBind).add(_mv.copy(mc.hip).applyMatrix3(mc.pinv));
   if(av.mode==='stance'&&!ko&&!dead)try{stanceIK(av,mc,m)}catch(e){}
