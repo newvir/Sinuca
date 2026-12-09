@@ -19,7 +19,7 @@ function captureEnv(){try{
   if(!pmrem)pmrem=new THREE.PMREMGenerator(renderer);
   const rt=new THREE.WebGLCubeRenderTarget(Q.env||128,{type:THREE.HalfFloatType});
   const cc=new THREE.CubeCamera(0.05,30,rt);cc.position.set(0,TOP+0.45,0);scene.add(cc);
-  const hid=[];for(const o of [myCue,guideLine,ghost,ghostBall,placeRing,fatGuide&&fatGuide.ln,mirror])if(o&&o.visible){o.visible=false;hid.push(o)}
+  const hid=[];for(const o of [myCue,guideLine,ghost,ghostBall,placeRing,guideRib,mirror])if(o&&o.visible){o.visible=false;hid.push(o)}
   const sv=shades.map(o=>o.visible);for(const o of shades)o.visible=true;
   scene.environment=null;cc.update(renderer,scene);
   const env=pmrem.fromCubemap(rt.texture);scene.remove(cc);rt.dispose();

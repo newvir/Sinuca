@@ -124,15 +124,19 @@ ghost.rotation.x=-Math.PI/2;ghost.visible=false;scene.add(ghost);
 const placeRing=new THREE.Mesh(new THREE.RingGeometry(BR*1.3,BR*1.55,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,side:THREE.DoubleSide}));
 placeRing.rotation.x=-Math.PI/2;placeRing.visible=false;scene.add(placeRing);
 const ghostBall=new THREE.Mesh(new THREE.SphereGeometry(BR,20,14),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.16,depthWrite:false}));ghostBall.visible=false;scene.add(ghostBall);
-Promise.all([addon('lines/LineSegments2.js'),addon('lines/LineSegmentsGeometry.js'),addon('lines/LineMaterial.js')]).then(([A,B,M])=>{
-  const geo=new B.LineSegmentsGeometry();geo.setPositions(new Float32Array(18));geo.setColors(new Float32Array([1,1,1,1,1,1, 1,1,1,1,1,1, .55,.55,.55,.55,.55,.55]));
-  const mt=new M.LineMaterial({color:0xffffff,linewidth:2.4,vertexColors:true,transparent:true,opacity:0.85});mt.resolution.set(window.innerWidth,window.innerHeight);
-  const ln=new A.LineSegments2(geo,mt);ln.frustumCulled=false;ln.visible=false;ln.renderOrder=2;scene.add(ln);fatGuide={ln,geo,mt,buf:geo.attributes.instanceStart.data};
-}).catch(e=>console.warn('linha guia grossa indisponível',e));
-addEventListener('resize',()=>{if(fatGuide)fatGuide.mt.resolution.set(window.innerWidth,window.innerHeight)});
-function setGuide(arr,vis){if(fatGuide){fatGuide.buf.array.set(arr);fatGuide.buf.needsUpdate=true;
-    /* só desenha os trechos usados: trecho "escondido" (tamanho zero) virava uma faixa cinza enorme na mesa com a linha grossa */
-    const n=1+(arr[7]!==-5?1:0)+(arr[13]!==-5&&arr[7]!==-5?1:0);fatGuide.geo.instanceCount=n;
-    fatGuide.ln.visible=vis;guideLine.visible=false}
+/* linha guia como faixa fina deitada no pano (geometria comum): a linha "grossa" de tela fazia faixas cinzas e cunhas escuras */
+const ribGeo=new THREE.BufferGeometry(),ribPos=new Float32Array(36),ribCol=new Float32Array(36);
+ribGeo.setAttribute('position',new THREE.BufferAttribute(ribPos,3));ribGeo.setAttribute('color',new THREE.BufferAttribute(ribCol,3));
+ribGeo.setIndex([0,1,2,2,1,3, 4,5,6,6,5,7, 8,9,10,10,9,11]);
+for(let k=0;k<12;k++){const c=k<8?1:0.6;ribCol.set([c,c,c],k*3)}
+const guideRib=new THREE.Mesh(ribGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.8,depthWrite:false,side:THREE.DoubleSide}));
+guideRib.frustumCulled=false;guideRib.visible=false;guideRib.renderOrder=2;scene.add(guideRib);
+function setGuide(arr,vis){ribPos.fill(0);
+  for(let k=0;k<3;k++){const o=k*6,ax=arr[o],ay=arr[o+1],az=arr[o+2],bx=arr[o+3],bz=arr[o+5],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz);
+    if(ay===-5||l<1e-4)continue;if(k>0&&arr[7]===-5)continue;
+    const hw=(k===0?0.0035:0.0025),px=-dz/l*hw,pz=dx/l*hw,y=TOP+0.0012;
+    ribPos.set([ax+px,y,az+pz, ax-px,y,az-pz, bx+px,y,bz+pz, bx-px,y,bz-pz],k*12)}
+  ribGeo.attributes.position.needsUpdate=true;guideRib.visible=vis;guideLine.visible=false}
+function setGuideOld(arr,vis){if(false){}
   else{guideGeo.attributes.position.array.set(arr);guideGeo.attributes.position.needsUpdate=true;guideLine.visible=vis}}
 

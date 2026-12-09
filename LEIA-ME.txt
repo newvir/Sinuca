@@ -285,3 +285,11 @@ MENU
 - Carregamento mais suave: os modelos baixam juntos, mas são montados um por vez com um quadro livre entre eles;
   as texturas sobem uma por quadro e o reflexo é preparado uma face por vez. Sobram 2 ou 3 travadinhas curtas
   (sombras e efeitos sendo preparados), só no primeiro carregamento.
+
+LINHA GUIA E CÂMERA DA TACADA
+- A linha guia agora é uma faixa fina desenhada no pano. A linha "grossa" antiga (que vinha da internet) às vezes
+  fazia uma faixa cinza ou uma cunha escura enorme na mesa.
+- Câmera que acompanha a tacada e replay: a tacada é prevista no início (mesma física do jogo, 200 de 200 iguais).
+  A câmera vai atrás da branca até a batida e depois desliza para trás da bola que vai cair, olhando para a caçapa
+  certa, com direção fixa (não gira mais a cada tabela nem troca de bola no meio). Sem bola caindo, acompanha a
+  primeira bola tocada.

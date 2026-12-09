@@ -1,6 +1,6 @@
 /* ================= VISUAIS DO TURNO ================= */
 function aimVisuals(){
-  myCue.visible=false;guideLine.visible=false;ghost.visible=false;ghostBall.visible=false;placeRing.visible=false;if(fatGuide)fatGuide.ln.visible=false;
+  myCue.visible=false;guideLine.visible=false;ghost.visible=false;ghostBall.visible=false;placeRing.visible=false;guideRib.visible=false;
   if(!S||!inGame)return;const c=C.getBall(0);if(c.in)return;const w=cueW();
   if(mode==='place'){placeRing.visible=true;placeRing.position.set(w.x,TOP+0.002,w.z);placeRing.material.color.setHex(C.canPlace(c.x,c.y,S.kitchen)?0xffffff:0xff3333)}
   if(mode==='stance'&&!moving){const dx=Math.cos(aimA),dz=Math.sin(aimA);

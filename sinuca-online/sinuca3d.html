@@ -654,6 +654,16 @@ function computeGuide(cx,cy,a){
   return {gx,gy,ball,t,od,cd,dot};
 }
 
+/* ---------- previsão da tacada (para a câmera): roda a física numa cópia e devolve as posições de cada quadro ---------- */
+function predict(maxF){maxF=maxF||1800;const saved={S,shot},hk={...hooks},out={f:[],pots:[],firstF:-1,first:null};
+  try{S=JSON.parse(JSON.stringify(S));shot=shot?JSON.parse(JSON.stringify(shot)):null;hooks.ball=hooks.rail=null;
+    hooks.pocket=(b,p)=>out.pots.push({n:b.n,f:out.f.length,p:{x:p.x,y:p.y,r:p.r}});
+    out.f.push(S.balls.map(b=>[b.n,b.x,b.y,b.in?1:0]));
+    for(let k=0;k<maxF;k++){const any=physicsFrame();out.f.push(S.balls.map(b=>[b.n,b.x,b.y,b.in?1:0]));
+      if(out.firstF<0&&shot&&shot.first!==null){out.firstF=out.f.length-1;out.first=shot.first}if(!any)break}}
+  finally{S=saved.S;shot=saved.shot;Object.assign(hooks,hk)}
+  return out}
+
 /* ---------- autoteste ---------- */
 function runTests(opt){
   opt=opt||{};const fuzzN=opt.fuzz||300;const saved={S,shot},res=[],hk={...hooks};hooks.pocket=hooks.ball=hooks.rail=null;
@@ -754,7 +764,7 @@ function runTests(opt){
 
 return {W,H,R,MAXV,HEAD_X,FOOT_X,POCKETS,MODES,hooks,
   get S(){return S},setState(s){S=s},get shot(){return shot},clearShot(){shot=null},
-  newGame,newRack,physicsFrame,startShot,timeoutShot,evaluate,removePlayer,canPlace,freeSpot,computeGuide,legalFirst,lowestOnTable,
+  newGame,newRack,physicsFrame,predict,startShot,timeoutShot,evaluate,removePlayer,canPlace,freeSpot,computeGuide,legalFirst,lowestOnTable,
   getBall,nextAlive,aliveIds,runTests,targetsFor,groupOf,teamOf,groupLeft,BRV,BRN,BRSPOT};
 })();
 
@@ -1072,16 +1082,20 @@ ghost.rotation.x=-Math.PI/2;ghost.visible=false;scene.add(ghost);
 const placeRing=new THREE.Mesh(new THREE.RingGeometry(BR*1.3,BR*1.55,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,side:THREE.DoubleSide}));
 placeRing.rotation.x=-Math.PI/2;placeRing.visible=false;scene.add(placeRing);
 const ghostBall=new THREE.Mesh(new THREE.SphereGeometry(BR,20,14),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.16,depthWrite:false}));ghostBall.visible=false;scene.add(ghostBall);
-Promise.all([addon('lines/LineSegments2.js'),addon('lines/LineSegmentsGeometry.js'),addon('lines/LineMaterial.js')]).then(([A,B,M])=>{
-  const geo=new B.LineSegmentsGeometry();geo.setPositions(new Float32Array(18));geo.setColors(new Float32Array([1,1,1,1,1,1, 1,1,1,1,1,1, .55,.55,.55,.55,.55,.55]));
-  const mt=new M.LineMaterial({color:0xffffff,linewidth:2.4,vertexColors:true,transparent:true,opacity:0.85});mt.resolution.set(window.innerWidth,window.innerHeight);
-  const ln=new A.LineSegments2(geo,mt);ln.frustumCulled=false;ln.visible=false;ln.renderOrder=2;scene.add(ln);fatGuide={ln,geo,mt,buf:geo.attributes.instanceStart.data};
-}).catch(e=>console.warn('linha guia grossa indisponível',e));
-addEventListener('resize',()=>{if(fatGuide)fatGuide.mt.resolution.set(window.innerWidth,window.innerHeight)});
-function setGuide(arr,vis){if(fatGuide){fatGuide.buf.array.set(arr);fatGuide.buf.needsUpdate=true;
-    /* só desenha os trechos usados: trecho "escondido" (tamanho zero) virava uma faixa cinza enorme na mesa com a linha grossa */
-    const n=1+(arr[7]!==-5?1:0)+(arr[13]!==-5&&arr[7]!==-5?1:0);fatGuide.geo.instanceCount=n;
-    fatGuide.ln.visible=vis;guideLine.visible=false}
+/* linha guia como faixa fina deitada no pano (geometria comum): a linha "grossa" de tela fazia faixas cinzas e cunhas escuras */
+const ribGeo=new THREE.BufferGeometry(),ribPos=new Float32Array(36),ribCol=new Float32Array(36);
+ribGeo.setAttribute('position',new THREE.BufferAttribute(ribPos,3));ribGeo.setAttribute('color',new THREE.BufferAttribute(ribCol,3));
+ribGeo.setIndex([0,1,2,2,1,3, 4,5,6,6,5,7, 8,9,10,10,9,11]);
+for(let k=0;k<12;k++){const c=k<8?1:0.6;ribCol.set([c,c,c],k*3)}
+const guideRib=new THREE.Mesh(ribGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.8,depthWrite:false,side:THREE.DoubleSide}));
+guideRib.frustumCulled=false;guideRib.visible=false;guideRib.renderOrder=2;scene.add(guideRib);
+function setGuide(arr,vis){ribPos.fill(0);
+  for(let k=0;k<3;k++){const o=k*6,ax=arr[o],ay=arr[o+1],az=arr[o+2],bx=arr[o+3],bz=arr[o+5],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz);
+    if(ay===-5||l<1e-4)continue;if(k>0&&arr[7]===-5)continue;
+    const hw=(k===0?0.0035:0.0025),px=-dz/l*hw,pz=dx/l*hw,y=TOP+0.0012;
+    ribPos.set([ax+px,y,az+pz, ax-px,y,az-pz, bx+px,y,bz+pz, bx-px,y,bz-pz],k*12)}
+  ribGeo.attributes.position.needsUpdate=true;guideRib.visible=vis;guideLine.visible=false}
+function setGuideOld(arr,vis){if(false){}
   else{guideGeo.attributes.position.array.set(arr);guideGeo.attributes.position.needsUpdate=true;guideLine.visible=vis}}
 
 /* ================= OTIMIZAÇÃO, AMBIENTE E EFEITOS ================= */
@@ -1105,7 +1119,7 @@ function captureEnv(){try{
   if(!pmrem)pmrem=new THREE.PMREMGenerator(renderer);
   const rt=new THREE.WebGLCubeRenderTarget(Q.env||128,{type:THREE.HalfFloatType});
   const cc=new THREE.CubeCamera(0.05,30,rt);cc.position.set(0,TOP+0.45,0);scene.add(cc);
-  const hid=[];for(const o of [myCue,guideLine,ghost,ghostBall,placeRing,fatGuide&&fatGuide.ln,mirror])if(o&&o.visible){o.visible=false;hid.push(o)}
+  const hid=[];for(const o of [myCue,guideLine,ghost,ghostBall,placeRing,guideRib,mirror])if(o&&o.visible){o.visible=false;hid.push(o)}
   const sv=shades.map(o=>o.visible);for(const o of shades)o.visible=true;
   scene.environment=null;cc.update(renderer,scene);
   const env=pmrem.fromCubemap(rt.texture);scene.remove(cc);rt.dispose();
@@ -2180,7 +2194,7 @@ const SC={on:false,p:new THREE.Vector3(),l:new THREE.Vector3(),dir:{x:1,z:0},foc
 function rpBegin(){RP.rec={f:[],rails:{},pots:[],firstF:-1,cueRails:0,mine:!!S&&S.turn===myId}}
 function rpFrame(){if(!S)return;if(!RP.rec)rpBegin();const r=RP.rec;
   if(r.f.length<1800)r.f.push(S.balls.map(b=>[b.n,b.x,b.y,b.in?1:0]));
-  if(r.firstF<0&&C.shot&&C.shot.first!==null)r.firstF=r.f.length}
+  if(r.firstF<0&&C.shot&&C.shot.first!==null){r.firstF=r.f.length;r.first=C.shot.first}}
 {const oR=C.hooks.rail,oP=C.hooks.pocket;
   C.hooks.rail=(v,b)=>{if(oR)oR(v,b);const r=RP.rec;if(!r||!b||v<0.6)return;const fr=r.f.length,e=r.rails[b.n]||(r.rails[b.n]={c:0,lf:-99});
     if(fr-e.lf>6){e.c++;e.lf=fr;if(b.n===0&&r.firstF<0)r.cueRails++}};
@@ -2198,7 +2212,7 @@ function rpEnd(sh){const r=RP.rec;RP.rec=null;if(SC.on){SC.on=false;camTrans=0.6
 function rpPlay(r,why){if(!r||moving)return;r=r||RP.last;
   const pots=r.pots.filter(q=>q.n>0),lastF=pots.length?pots[pots.length-1].f:r.f.length-1;
   let a=Math.max(0,(r.firstF>0?r.firstF:0)-25),b=Math.min(r.f.length-1,lastF+45);if(b-a>300)a=b-300;
-  RP.play={r,a,b,t:a,why};SC.on=false;
+  RP.play={r,a,b,t:a,why,plan:null};SC.on=false;
   $('rpBar').innerHTML='<b>REPLAY</b> '+esc(why||'Última tacada')+' <small>Espaço ou clique pula</small>';$('rpBar').classList.remove('hidden');document.body.classList.add('replay');sfx('sino',3)}
 function rpStop(){if(!RP.play)return;RP.play=null;RP.view.length=0;$('rpBar').classList.add('hidden');document.body.classList.remove('replay');SC.on=false;camTrans=0.6;
   for(const k in drops)delete drops[k];for(const k in ballMeshes)ballMeshes[k].userData.last=null}
@@ -2208,23 +2222,38 @@ function rpTick(dtMs){const P=RP.play;if(!P)return;if(moving||!inGame){rpStop();
   const i=Math.floor(P.t),fr=P.t-i,A=P.r.f[i],B=P.r.f[Math.min(P.b,i+1)];
   RP.view=A.map((q,k)=>{const w=B[k];return {n:q[0],x:q[1]+(w[1]-q[1])*fr,y:q[2]+(w[2]-q[2])*fr,in:!!q[3],vx:w[1]-q[1],vy:w[2]-q[2]}});
   for(let j=prevI+1;j<=i;j++)for(const pq of P.r.pots)if(pq.f===j&&pq.n>0){const q=P.r.f[Math.max(0,j-1)].find(x=>x[0]===pq.n);if(!q)continue;const f=t2w(q[1],q[2]),t=pocketW(pq.p);drops[pq.n]={t0:performance.now(),fx:f.x,fz:f.z,tx:t.x,tz:t.z};sfx('pocket',8)}}
-/* bola que a câmera acompanha: a branca até a primeira batida, depois a bola mais rápida */
-function scFocus(list,firstHit){let best=null,bs=0.4;
-  for(const b of list){if(b.in)continue;const s=Math.hypot(b.vx||0,b.vy||0);if(!firstHit&&b.n!==0)continue;const w=b.n===0&&firstHit?0.6:1;if(s*w>bs){bs=s*w;best=b}}
-  return best||list.find(b=>b.n===SC.focus&&!b.in)||list.find(b=>b.n===0)}
+/* ===== diretor da câmera =====
+   Antes: seguia "a bola mais rápida" e virava junto com cada tabela, então pulava de bola em bola e girava à toa.
+   Agora a tacada é prevista (ou lida da gravação) e a câmera escolhe UMA bola principal: a primeira bola que cai
+   (senão a primeira bola tocada). Até a batida ela vai atrás da branca; depois desliza para trás da bola principal
+   olhando para a caçapa onde ela vai cair, com a direção fixa (não gira a cada tabela). */
+function scPlan(r){const pots=(r.pots||[]).filter(q=>q.n>0),hero=pots.length?pots[0].n:(r.first!=null?r.first:null);
+  const at=(n,fi)=>{const fr=r.f[Math.max(0,Math.min(r.f.length-1,fi))];const q=fr&&fr.find(x=>x[0]===n);return q?{x:q[1],y:q[2]}:null};
+  const c0=at(0,0),c1=at(0,Math.min(r.f.length-1,6));let cdx=1,cdz=0;
+  if(c0&&c1){const a=t2w(c0.x,c0.y),b=t2w(c1.x,c1.y),l=Math.hypot(b.x-a.x,b.z-a.z);if(l>1e-4){cdx=(b.x-a.x)/l;cdz=(b.z-a.z)/l}}
+  const pl={hero,cdx,cdz,firstF:r.firstF,pocket:null,hdx:cdx,hdz:cdz,potF:pots.length?pots[0].f:-1};
+  if(hero!=null&&r.firstF>=0&&at(hero,r.firstF)){const h0=at(hero,r.firstF);
+    if(pots.length){const pw=pocketW(pots[0].p),hw=t2w(h0.x,h0.y),l=Math.hypot(pw.x-hw.x,pw.z-hw.z)||1;pl.pocket=pw;pl.hdx=(pw.x-hw.x)/l;pl.hdz=(pw.z-hw.z)/l}
+    else{const h1=at(hero,r.firstF+10)||h0,a=t2w(h0.x,h0.y),b=t2w(h1.x,h1.y),l=Math.hypot(b.x-a.x,b.z-a.z);if(l>1e-3){pl.hdx=(b.x-a.x)/l;pl.hdz=(b.z-a.z)/l}}}
+  return pl}
+const _tp=new THREE.Vector3(),_tl=new THREE.Vector3();
 function shotCam(ct,dt){
   const live=cfg.follow&&moving&&RP.rec&&(RP.rec.mine||SPEC.on)&&!topView&&(mode==='stance'||mode==='walk')&&!(me.ko>0);
-  if(!RP.play&&!live){return false}
+  if(!RP.play&&!live){SC.plan=null;return false}
   const list=RP.play?RP.view:S.balls;if(!list.length)return false;
-  const firstHit=RP.play?RP.play.t>=RP.play.r.firstF&&RP.play.r.firstF>=0:!!(C.shot&&C.shot.first!==null);
-  const b=scFocus(list,firstHit);if(!b)return false;SC.focus=b.n;
-  const w=t2w(b.x,b.y),sp=Math.hypot(b.vx||0,b.vy||0);
-  if(sp>0.5){const k=1-Math.exp(-dt*3);SC.dir.x+=((b.vx/sp)-SC.dir.x)*k;SC.dir.z+=((b.vy/sp)-SC.dir.z)*k;const l=Math.hypot(SC.dir.x,SC.dir.z)||1;SC.dir.x/=l;SC.dir.z/=l}
-  const back=RP.play?0.55:0.8,hy=RP.play?0.32:0.55;
-  let px=w.x-SC.dir.x*back,pz=w.z-SC.dir.z*back;px=clamp(px,-ROOM.x+0.4,ROOM.x-0.4);pz=clamp(pz,-ROOM.z+0.4,ROOM.z-0.4);
-  const tp=new THREE.Vector3(px,BALLY+hy,pz),tl=new THREE.Vector3(w.x+SC.dir.x*0.25,BALLY,w.z+SC.dir.z*0.25);
-  if(!SC.on){SC.on=true;SC.p.copy(camera.position);SC.l.copy(tl)}
-  SC.p.lerp(tp,1-Math.exp(-dt*(RP.play?3.5:2.6)));SC.l.lerp(tl,1-Math.exp(-dt*5));
+  if(RP.play){if(!RP.play.plan)RP.play.plan=scPlan(RP.play.r);SC.plan=RP.play.plan}
+  else if(!SC.plan||SC.planRec!==RP.rec){SC.planRec=RP.rec;try{SC.plan=scPlan(C.predict(1800))}catch(e){console.warn('prever tacada',e);SC.plan=scPlan({f:[S.balls.map(b=>[b.n,b.x,b.y,b.in?1:0])],pots:[],firstF:-1})}}
+  const pl=SC.plan,hit=RP.play?(pl.firstF>=0&&RP.play.t>=pl.firstF):!!(C.shot&&C.shot.first!==null);
+  const heroB=pl.hero!=null?list.find(b=>b.n===pl.hero):null,cue=list.find(b=>b.n===0);
+  let w,dx,dz,back,hy,look;
+  if(hit&&heroB){const hw=t2w(heroB.x,heroB.y);
+    if(heroB.in&&pl.pocket)w=pl.pocket;else w=hw;dx=pl.hdx;dz=pl.hdz;back=RP.play?0.75:0.9;hy=RP.play?0.45:0.6;
+    if(pl.pocket){const k=0.45;look=[w.x+(pl.pocket.x-w.x)*k,w.z+(pl.pocket.z-w.z)*k]}else look=[w.x+dx*0.3,w.z+dz*0.3]}
+  else{if(!cue||cue.in)return SC.on;w=t2w(cue.x,cue.y);dx=pl.cdx;dz=pl.cdz;back=RP.play?0.6:0.8;hy=RP.play?0.35:0.5;look=[w.x+dx*0.35,w.z+dz*0.35]}
+  let px=w.x-dx*back,pz=w.z-dz*back;px=clamp(px,-ROOM.x+0.4,ROOM.x-0.4);pz=clamp(pz,-ROOM.z+0.4,ROOM.z-0.4);
+  _tp.set(px,BALLY+hy,pz);_tl.set(look[0],BALLY,look[1]);
+  if(!SC.on){SC.on=true;SC.p.copy(camera.position);SC.l.copy(_tl)}
+  SC.p.lerp(_tp,1-Math.exp(-dt*(RP.play?2.6:2.2)));SC.l.lerp(_tl,1-Math.exp(-dt*6));
   ct.position.copy(SC.p);ct.lookAt(SC.l);return true}
 addEventListener('keydown',e=>{if(!RP.play)return;if(['Space','Escape','KeyE','Enter'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();rpStop()}},true);
 addEventListener('mousedown',e=>{if(RP.play&&inGame&&!e.target.closest('button,input,select,label,a')){e.stopImmediatePropagation();rpStop()}},true);
@@ -2511,7 +2540,7 @@ function updateCamera(dt,speed){
 
 /* ================= VISUAIS DO TURNO ================= */
 function aimVisuals(){
-  myCue.visible=false;guideLine.visible=false;ghost.visible=false;ghostBall.visible=false;placeRing.visible=false;if(fatGuide)fatGuide.ln.visible=false;
+  myCue.visible=false;guideLine.visible=false;ghost.visible=false;ghostBall.visible=false;placeRing.visible=false;guideRib.visible=false;
   if(!S||!inGame)return;const c=C.getBall(0);if(c.in)return;const w=cueW();
   if(mode==='place'){placeRing.visible=true;placeRing.position.set(w.x,TOP+0.002,w.z);placeRing.material.color.setHex(C.canPlace(c.x,c.y,S.kitchen)?0xffffff:0xff3333)}
   if(mode==='stance'&&!moving){const dx=Math.cos(aimA),dz=Math.sin(aimA);
@@ -3946,6 +3975,16 @@ window.__g.spec=()=>({on:SPEC.on,rp:!!RP.play,sc:SC.on,camTrans,top:topView,thir
 window.__g.specCam=()=>{const o=new THREE.Object3D();const r=true;o.position.copy(SPEC.p||o.position);return [r,o.position.x,o.position.y,o.position.z,BALLY]};
 window.__g.mirrorInfo=()=>[cfg.mirror,!!mirror,mirror&&mirror.visible,QUAL];
 window.__g.deadShow=()=>deadShow();
+/* teste da câmera da tacada: joga a tacada que a IA "impossível" escolhe e registra, a cada quadro, onde a bola principal e a caçapa aparecem na tela */
+window.__g.aiShot=()=>{if(!S||S.turn!==myId||moving)return null;const j=SinucaIA.plan(adapter3d(myId),'impossivel');let g=0;while(!j.step(50)&&g++<400);const sh=j&&j.shot;if(!sh)return null;
+  const c=C.getBall(0);if(S.ballInHand&&sh.cx!=null){c.x=sh.cx;c.y=sh.cy;c.in=false}enterStance();aimA=sh.ang;doShoot(sh.power);return {ang:sh.ang,p:sh.power}};
+window.__g.camLog=[];
+{const v=new THREE.Vector3();const ndc=(x,y,z)=>{v.set(x,y,z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2),v.z<1?1:0]};
+  const tick=()=>{requestAnimationFrame(tick);if(!SC.on||!SC.plan)return;const pl=SC.plan,list=RP.play?RP.view:S.balls,h=pl.hero!=null&&list.find(b=>b.n===pl.hero);
+    const e={rp:!!RP.play,cam:[camera.position.x,camera.position.y,camera.position.z].map(x=>+x.toFixed(3)),hero:pl.hero};
+    if(h&&!h.in){const w=t2w(h.x,h.y);e.h=ndc(w.x,BALLY,w.z)}if(pl.pocket)e.p=ndc(pl.pocket.x,TOP,pl.pocket.z);
+    const c=list.find(b=>b.n===0);if(c&&!c.in){const w=t2w(c.x,c.y);e.c=ndc(w.x,BALLY,w.z)}e.hit=!!(RP.play?RP.play.t>=pl.firstF&&pl.firstF>=0:C.shot&&C.shot.first!==null);
+    window.__g.camLog.push(e)};tick()}
 /* ================= PEBOLIM (TOTÓ) =================
    Mesa 3D no lado direito do bar. 1x1 ou 2x2, com robôs; amigo da sala que chega pega o lugar de um robô.
    Quem manda na partida é o host da sala (ou você, no treino): ele roda a física e manda o estado para todos.

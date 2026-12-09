@@ -281,6 +281,16 @@ function computeGuide(cx,cy,a){
   return {gx,gy,ball,t,od,cd,dot};
 }
 
+/* ---------- previsão da tacada (para a câmera): roda a física numa cópia e devolve as posições de cada quadro ---------- */
+function predict(maxF){maxF=maxF||1800;const saved={S,shot},hk={...hooks},out={f:[],pots:[],firstF:-1,first:null};
+  try{S=JSON.parse(JSON.stringify(S));shot=shot?JSON.parse(JSON.stringify(shot)):null;hooks.ball=hooks.rail=null;
+    hooks.pocket=(b,p)=>out.pots.push({n:b.n,f:out.f.length,p:{x:p.x,y:p.y,r:p.r}});
+    out.f.push(S.balls.map(b=>[b.n,b.x,b.y,b.in?1:0]));
+    for(let k=0;k<maxF;k++){const any=physicsFrame();out.f.push(S.balls.map(b=>[b.n,b.x,b.y,b.in?1:0]));
+      if(out.firstF<0&&shot&&shot.first!==null){out.firstF=out.f.length-1;out.first=shot.first}if(!any)break}}
+  finally{S=saved.S;shot=saved.shot;Object.assign(hooks,hk)}
+  return out}
+
 /* ---------- autoteste ---------- */
 function runTests(opt){
   opt=opt||{};const fuzzN=opt.fuzz||300;const saved={S,shot},res=[],hk={...hooks};hooks.pocket=hooks.ball=hooks.rail=null;
@@ -381,6 +391,6 @@ function runTests(opt){
 
 return {W,H,R,MAXV,HEAD_X,FOOT_X,POCKETS,MODES,hooks,
   get S(){return S},setState(s){S=s},get shot(){return shot},clearShot(){shot=null},
-  newGame,newRack,physicsFrame,startShot,timeoutShot,evaluate,removePlayer,canPlace,freeSpot,computeGuide,legalFirst,lowestOnTable,
+  newGame,newRack,physicsFrame,predict,startShot,timeoutShot,evaluate,removePlayer,canPlace,freeSpot,computeGuide,legalFirst,lowestOnTable,
   getBall,nextAlive,aliveIds,runTests,targetsFor,groupOf,teamOf,groupLeft,BRV,BRN,BRSPOT};
 })();

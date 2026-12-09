@@ -38,3 +38,13 @@ window.__g.spec=()=>({on:SPEC.on,rp:!!RP.play,sc:SC.on,camTrans,top:topView,thir
 window.__g.specCam=()=>{const o=new THREE.Object3D();const r=true;o.position.copy(SPEC.p||o.position);return [r,o.position.x,o.position.y,o.position.z,BALLY]};
 window.__g.mirrorInfo=()=>[cfg.mirror,!!mirror,mirror&&mirror.visible,QUAL];
 window.__g.deadShow=()=>deadShow();
+/* teste da câmera da tacada: joga a tacada que a IA "impossível" escolhe e registra, a cada quadro, onde a bola principal e a caçapa aparecem na tela */
+window.__g.aiShot=()=>{if(!S||S.turn!==myId||moving)return null;const j=SinucaIA.plan(adapter3d(myId),'impossivel');let g=0;while(!j.step(50)&&g++<400);const sh=j&&j.shot;if(!sh)return null;
+  const c=C.getBall(0);if(S.ballInHand&&sh.cx!=null){c.x=sh.cx;c.y=sh.cy;c.in=false}enterStance();aimA=sh.ang;doShoot(sh.power);return {ang:sh.ang,p:sh.power}};
+window.__g.camLog=[];
+{const v=new THREE.Vector3();const ndc=(x,y,z)=>{v.set(x,y,z).project(camera);return [+v.x.toFixed(2),+v.y.toFixed(2),v.z<1?1:0]};
+  const tick=()=>{requestAnimationFrame(tick);if(!SC.on||!SC.plan)return;const pl=SC.plan,list=RP.play?RP.view:S.balls,h=pl.hero!=null&&list.find(b=>b.n===pl.hero);
+    const e={rp:!!RP.play,cam:[camera.position.x,camera.position.y,camera.position.z].map(x=>+x.toFixed(3)),hero:pl.hero};
+    if(h&&!h.in){const w=t2w(h.x,h.y);e.h=ndc(w.x,BALLY,w.z)}if(pl.pocket)e.p=ndc(pl.pocket.x,TOP,pl.pocket.z);
+    const c=list.find(b=>b.n===0);if(c&&!c.in){const w=t2w(c.x,c.y);e.c=ndc(w.x,BALLY,w.z)}e.hit=!!(RP.play?RP.play.t>=pl.firstF&&pl.firstF>=0:C.shot&&C.shot.first!==null);
+    window.__g.camLog.push(e)};tick()}
