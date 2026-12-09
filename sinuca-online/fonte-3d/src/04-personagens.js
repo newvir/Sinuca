@@ -277,7 +277,6 @@ function buildSkinned(tpl,color,norm){
   const thumb=box(0.022,0.08,0.022,skin,0,0.05,0,hand,false);thumb.visible=false;
   const mug=itemTpl.caneca?itemTpl.caneca.clone():cyl(0.04,0.035,0.1,mat(0xb8862b,0.2,{transparent:true,opacity:0.85}),0,0,0,null);mug.position.set(0,0.03,0.03);mug.visible=false;handL.add(mug);
   for(const h of new Set([hand,handL])){h.updateMatrixWorld(true);const ws=h.getWorldScale(new THREE.Vector3()).x||1;if(Math.abs(ws-1)>0.01)for(const c of h.children)if(!c.isBone){c.scale.multiplyScalar(1/ws);c.position.multiplyScalar(1/ws)}}
-  m.visible=false;m.userData.born=performance.now(); // fica escondido até a primeira pose (nada de boneco em T)
   m.userData.skel={B,rest,cur:{}};m.userData.mc=mc;m.userData.rig={legs:[],arms:[],torso:B.chest||new THREE.Group(),head:new THREE.Group(),finger,thumb,gun,mug};return m;
 }
 const _v3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -356,7 +355,7 @@ function ensureAvatar(id){
   const av={id,root,body,suit,label,cue,x:0,z:0,tx:0,tz:0,yaw:0,tyaw:0,pitch:0,mode:'walk',aim:0,pull:0,held:null,emote:null,emoteT:0,hitT:0,model:null};
   scene.add(root);avatars[id]=av;
   let skin=id===myId&&mySkinLocal?mySkinLocal:p.skin;if(!SKINS[skin]||skin==='personagem')skin='cj';
-  loadSkin(skin).then(tpl=>{if(!tpl||!avatars[id])return;try{const sk=SKINS[skin]||{};const m=sk.rigged?buildSkinned(tpl,PCOL[p.color%PCOL.length],sk.norm):SkeletonUtils.clone(tpl);body.remove(av.suit);body.add(m);av.model=m;if(sk.rigged)av.suit=m;av.layer=-1}catch(e){console.warn(e)}});
+  loadSkin(skin).then(tpl=>{if(!tpl||!avatars[id])return;try{const sk=SKINS[skin]||{};const m=sk.rigged?buildSkinned(tpl,PCOL[p.color%PCOL.length],sk.norm):SkeletonUtils.clone(tpl);if(sk.rigged){m.visible=false;m.userData.born=performance.now()} /* jogador: escondido até a primeira pose (nada de boneco em T) */body.remove(av.suit);body.add(m);av.model=m;if(sk.rigged)av.suit=m;av.layer=-1}catch(e){console.warn(e)}});
   drawLabel(av,p);return av;
 }
 function removeAvatars(){for(const id in avatars){scene.remove(avatars[id].root);scene.remove(avatars[id].cue);delete avatars[id]}}

@@ -71,7 +71,7 @@ function cosApply(id){const av=avatars[id];if(!av||!S||!S.players[id])return;try
   const cos=cosOf(id),sh=SHIRT_HEX[cos.shirt]||'';if((av.shirt||'')!==sh&&av.model){av.shirt=sh;avRebuild(id)}else{av.shirt=sh;try{accApply(av)}catch(e){console.warn('acessório',e)}}}
 function avRebuild(id){const av=avatars[id],p=S&&S.players[id];if(!av||!p)return;let skin=id===myId&&mySkinLocal?mySkinLocal:p.skin;if(!SKINS[skin]||skin==='personagem')skin='cj';
   loadSkin(skin).then(tpl=>{if(!tpl||avatars[id]!==av)return;const sk=SKINS[skin]||{};if(!sk.rigged)return;try{accRemove(av);av.accKey='';
-    const m=buildSkinned(tpl,av.shirt||PCOL[p.color%PCOL.length],sk.norm);if(av.model)av.body.remove(av.model);av.body.add(m);av.model=m;av.suit=m;av.layer=-1;accApply(av)}catch(e){console.warn(e)}})}
+    const m=buildSkinned(tpl,av.shirt||PCOL[p.color%PCOL.length],sk.norm);m.visible=false;m.userData.born=performance.now();if(av.model)av.body.remove(av.model);av.body.add(m);av.model=m;av.suit=m;av.layer=-1;accApply(av)}catch(e){console.warn(e)}})}
 function cosTick(now){if(!S||!inGame)return;if(now-(window.__cosT||0)<700)return;window.__cosT=now;
   for(const id in avatars){const av=avatars[id];if(!av.model)continue;const cos=cosOf(id),k=JSON.stringify(cos);if(av.cosSeen!==k+'|'+av.model.uuid){av.cosSeen=k+'|'+av.model.uuid;cosApply(id)}}}
 function cosPose(){const now=performance.now();if(now-(window.__cosS||0)<3000)return undefined;window.__cosS=now;return myCos}
