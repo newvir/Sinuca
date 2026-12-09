@@ -129,6 +129,10 @@ Promise.all([addon('lines/LineSegments2.js'),addon('lines/LineSegmentsGeometry.j
   const mt=new M.LineMaterial({color:0xffffff,linewidth:2.4,vertexColors:true,transparent:true,opacity:0.85});mt.resolution.set(window.innerWidth,window.innerHeight);
   const ln=new A.LineSegments2(geo,mt);ln.frustumCulled=false;ln.visible=false;ln.renderOrder=2;scene.add(ln);fatGuide={ln,geo,mt,buf:geo.attributes.instanceStart.data};
 }).catch(e=>console.warn('linha guia grossa indisponível',e));
-function setGuide(arr,vis){if(fatGuide){fatGuide.buf.array.set(arr);fatGuide.buf.needsUpdate=true;fatGuide.ln.visible=vis;guideLine.visible=false}
+addEventListener('resize',()=>{if(fatGuide)fatGuide.mt.resolution.set(window.innerWidth,window.innerHeight)});
+function setGuide(arr,vis){if(fatGuide){fatGuide.buf.array.set(arr);fatGuide.buf.needsUpdate=true;
+    /* só desenha os trechos usados: trecho "escondido" (tamanho zero) virava uma faixa cinza enorme na mesa com a linha grossa */
+    const n=1+(arr[7]!==-5?1:0)+(arr[13]!==-5&&arr[7]!==-5?1:0);fatGuide.geo.instanceCount=n;
+    fatGuide.ln.visible=vis;guideLine.visible=false}
   else{guideGeo.attributes.position.array.set(arr);guideGeo.attributes.position.needsUpdate=true;guideLine.visible=vis}}
 

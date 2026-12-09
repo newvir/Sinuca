@@ -267,3 +267,5 @@ NOVO / CORREÇÕES (dezembro, noite):
 - Replay automático só aparece da sua tacada ou de quem você está assistindo (O). H revê qualquer tacada.
 - Corrigido: boneco sumindo (às vezes ficava só o taco e o nome). E a regra "só quem tem a vez fica na pose de tacada"
   agora vale para todos os bonecos, não só o seu.
+- Faixa cinza na mesa (às vezes "seguindo" outra bola): era a linha guia grossa desenhando um trecho escondido de tamanho
+  zero, que virava uma faixa enorme. Agora só os trechos usados são desenhados.
