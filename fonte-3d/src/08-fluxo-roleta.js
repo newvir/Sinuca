@@ -2,11 +2,11 @@
 function startSolo(){solo=true;online=false;isHost=true;myId='solo';
   let nb=+($('soloBots')?$('soloBots').value:0);if(settings.mode==='8'&&nb>0&&nb%2===0){nb=Math.min(5,nb+1);toast('8 bolas é em duplas: entrou mais 1 bot para fechar '+(nb+1)+' jogadores.')}const lv=$('soloBotLv')?$('soloBotLv').value:'medio',pl=[{id:myId,name:myName,skin:mySkin,color:myColor}],bots={};
   for(let k=1;k<=nb;k++){const id='B'+k;pl.push({id,name:botName3(lv,k),skin:'cj',color:(myColor+k)%6});bots[id]=lv}
-  const s=C.newGame(pl,{mode:settings.mode,fb:false,timer:0,felt:settings.felt,practice:nb===0||(settings.mode!=='br'&&settings.mode!=='8'&&!($('soloRol')&&$('soloRol').checked))});s.bots=nb?bots:null;for(const k in BOTS)delete BOTS[k];startFromState(s)}
+  const s=C.newGame(pl,{mode:settings.mode,fb:false,timer:0,felt:settings.felt,practice:nb===0||(settings.mode!=='br'&&settings.mode!=='8'&&!($('soloRol')&&$('soloRol').checked))});s.bots=nb?bots:null;s.meme=!!($('soloMeme')&&$('soloMeme').checked);for(const k in BOTS)delete BOTS[k];startFromState(s)}
 function botName3(lv,k){return (SinucaIA.NAMES[(k*3+Math.floor(Math.random()*3))%SinucaIA.NAMES.length])+' ('+SinucaIA.LEVELS[lv].name+')'}
 function hostStart(){
   if(settings.mode==='8'&&lobbyPlayers.length>1&&lobbyPlayers.length%2===1){lobbyErr('8 bolas é em duplas: precisa de 2, 4 ou 6 jogadores. Adicione ou tire um bot.');return}
-  const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,timer:settings.timer,felt:settings.felt});s.gid=Math.random().toString(36).slice(2,10);s.stake=settings.stake|0;const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
+  const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,timer:settings.timer,felt:settings.felt});s.gid=Math.random().toString(36).slice(2,10);s.stake=settings.stake|0;s.meme=!!settings.meme;const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
   netSend({t:'start',S:s});startFromState(s);
 }
 function startFromState(s){if(!assetsReady&&performance.now()-(window.__waitT||performance.now())<12000){const a=arguments;if(!window.__waitT){window.__waitT=performance.now();toast('Preparando os gráficos, só um instante...')}setTimeout(()=>startFromState(...a),300);return}window.__waitT=0; // entrar no meio da preparação travava o jogo
@@ -91,7 +91,7 @@ function rouletteTick(now){
     if(gunCyl){const ang=k<1.5?k*k*14:Math.round(1.5*1.5*14/(Math.PI/3))*(Math.PI/3);gunCyl.quaternion.copy(gunCyl.userData.q0).multiply(new THREE.Quaternion().setFromAxisAngle(gunCyl.userData.axis,ang))}
     gunFlash.intensity=rqCur.bang&&k>1.6&&k<1.75?60:0;}
   if(k>1.6&&rqCur.phase===0){rqCur.phase=1;
-    if(rqCur.bang){sfx('bang',16);$('rRes').textContent='BANG! '+(rqCur.id===myId?'Você foi eliminado.':p.name+' foi eliminado.');if(rqCur.id===myId)setTimeout(()=>toast('Você foi eliminado. Pode assistir os outros até o fim, ou apertar Esc e sair pelo menu.'),2500);$('rRes').className='bang';shakeAll(rqCur.id===myId?1.2:0.4);
+    if(rqCur.bang){sfx('bang',16);$('rRes').textContent='BANG! '+(rqCur.id===myId?'Você foi eliminado.':p.name+' foi eliminado.');if(rqCur.id===myId)setTimeout(()=>deadShow(),1200);$('rRes').className='bang';shakeAll(rqCur.id===myId?1.2:0.4);
       if(rqCur.id===myId){$('fade').classList.add('on');setTimeout(()=>$('fade').classList.remove('on'),1600)}}
     else{sfx('click',10);$('rRes').textContent='CLICK. Sobreviveu ('+rqCur.pulls+'/6)';$('rRes').className='click'}}
   if(k>3.1){try{botReact(rqCur)}catch(e){}rqCur=null;$('roulette').classList.add('hidden');if(gun){gun.visible=false;gunFlash.intensity=0}$('drum').style.visibility='';turnT=performance.now();
@@ -150,3 +150,13 @@ function tryGrab(){
 function lookTarget(){const eye=camera.position,d=lookDir();for(const id in props){const pr=props[id];if(pr.holder||pr.broken)continue;const to=pr.p.clone().sub(eye),dist=to.length();if(dist<2.3&&to.normalize().dot(d)>0.93)return pr}return null}
 function alive(){return S&&S.players[myId]&&S.players[myId].alive}
 
+
+/* eliminado: aparece um quadro com "Jogar de novo" (sozinho) ou "Assistir" (online, o host decide a próxima) */
+function deadShow(){if(!inGame||!S||S.over)return;const el=$('deadBox');
+  el.innerHTML='<b>Você foi eliminado</b><div>'+(solo?'<button id="dAgain" class="btn g">Jogar de novo (Enter)</button>':'')+'<button id="dWatch" class="btn">Assistir até o fim</button></div><small>'+(solo?'':'A próxima partida começa quando o dono da sala mandar. ')+'O: assistir pela visão de quem joga</small>';
+  el.classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>$('pause').classList.add('hidden'),150);
+  const a=$('dAgain');if(a)a.onclick=()=>{el.classList.add('hidden');startSolo()};
+  $('dWatch').onclick=()=>{el.classList.add('hidden');try{requestLock()}catch(e){}}}
+addEventListener('keydown',e=>{const el=$('deadBox');if(!el||el.classList.contains('hidden'))return;if(e.code==='Enter'&&solo){e.preventDefault();el.classList.add('hidden');startSolo()}});
+setInterval(()=>{const el=$('deadBox');if(el&&!el.classList.contains('hidden'))$('pause').classList.add('hidden'); /* o quadro já dá as opções: o menu de pausa não abre por trás */
+  if(el&&!el.classList.contains('hidden')&&(!inGame||!S||S.over||(S.players[myId]&&S.players[myId].alive)))el.classList.add('hidden')},500);

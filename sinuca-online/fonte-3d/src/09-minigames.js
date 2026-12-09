@@ -65,6 +65,8 @@ function rayHit(o,d){ // primeiro alvo na direção d (jogadores, alvo de dardos
     const px=o.x+d.x*t-av.x,pz=o.z+d.z*t-av.z,py=o.y+d.y*t;if(Math.hypot(px,pz)<0.3&&py>0&&py<1.95&&t<best.t)best={t,type:'player',id}}
   if(d.z<0){const t=(BOARD.z-o.z)/d.z;const x=o.x+d.x*t,y=o.y+d.y*t;if(t>0&&t<best.t&&Math.hypot(x-BOARD.x,y-BOARD.y)<=BOARD.r)best={t,type:'board',p:[x,y,BOARD.z+0.002]}}
   best=canHitTest(o,d,best);
+  if(memeCan())for(const b of S.balls){if(b.in)continue;const w=t2w(b.x,b.y),ox=w.x-o.x,oy=BALLY-o.y,oz=w.z-o.z,t=ox*d.x+oy*d.y+oz*d.z;if(t<=0||t>=best.t)continue; // modo meme: dá tiro nas bolas
+    const qx=o.x+d.x*t-w.x,qy=o.y+d.y*t-BALLY,qz=o.z+d.z*t-w.z;if(qx*qx+qy*qy+qz*qz<(BR*1.35)**2)best={t,type:'ball',n:b.n,p:[o.x+d.x*t,o.y+d.y*t,o.z+d.z*t]}}
   for(const id in props){const pr=props[id];if(pr.broken)continue;const ox=pr.p.x-o.x,oy=pr.p.y-o.y,oz=pr.p.z-o.z,t=ox*d.x+oy*d.y+oz*d.z;if(t<=0||t>=best.t)continue;
     const r=Math.max(pr.rad,0.06),qx=o.x+d.x*t-pr.p.x,qy=o.y+d.y*t-pr.p.y,qz=o.z+d.z*t-pr.p.z;if(qx*qx+qy*qy+qz*qz<r*r)best={t,type:'prop',id,p:[o.x+d.x*t,o.y+d.y*t,o.z+d.z*t]}}
   for(const b of COLLIDERS){let t0=0,t1=best.t,ok=true;for(const [a,mn,mx] of [['x',b.minx,b.maxx],['y',b.miny,b.maxy],['z',b.minz,b.maxz]]){const v=d[a];
@@ -79,18 +81,21 @@ function addHole(p){const m=new THREE.Mesh(new THREE.CircleGeometry(0.012,10),ne
   const n=new THREE.Vector3(-p[0],1.5-p[1],-p[2]);m.lookAt(p[0]+n.x,p[1]+n.y,p[2]+n.z);scene.add(m);holes.push(m);if(holes.length>30)scene.remove(holes.shift())}
 function fireGun(){
   const tnow=performance.now();if(!myGun.has||me.ko>0||!S||tnow<myGun.cd||myGun.reload>0)return;
-  let bang;
-  if(myGun.mode==='tiro'){if(myGun.ammo<=0){sfx('click',10);toast('Sem balas. Aperte C para recarregar.');myGun.cd=tnow+250;return}myGun.ammo--;bang=true;myGun.cd=tnow+380}
+  let bang,memeH=null;
+  if(memeCan()&&!myGun.self){const o=camera.position,d=lookDir(),h=rayHit({x:o.x,y:o.y,z:o.z},{x:d.x,y:d.y,z:d.z});if(h.type==='ball')memeH=h} // tiro na bola sempre dispara
+  if(memeH){bang=true;myGun.cd=tnow+380}
+  else if(myGun.mode==='tiro'){if(myGun.ammo<=0){sfx('click',10);toast('Sem balas. Aperte C para recarregar.');myGun.cd=tnow+250;return}myGun.ammo--;bang=true;myGun.cd=tnow+380}
   else{myGun.pulls++;bang=myGun.pulls>=myGun.bullet;myGun.cd=tnow+300}
   playAnim(myId,'shoot');netSend({t:'anim',kind:'shoot'});vmKick=bang?1:0.25;camShake=bang?0.2:0.12;
   if(!bang){sfx('click',10);netSend({t:'gun',bang:false});toast('CLICK ('+myGun.pulls+'/6)');return}
-  if(myGun.mode==='roleta'){myGun.pulls=0;myGun.bullet=1+Math.floor(Math.random()*6)}
+  if(myGun.mode==='roleta'&&!memeH){myGun.pulls=0;myGun.bullet=1+Math.floor(Math.random()*6)}
   sfx('bang',16);me.shake=Math.max(me.shake,myGun.aim?0.3:0.6);flashT=0.12;
   let hit;
   if(myGun.self)hit={type:'self'};
   else{const o=camera.position,d=lookDir();const h=rayHit({x:o.x,y:o.y,z:o.z},{x:d.x,y:d.y,z:d.z});hit=h;
     if(h.type==='board'){const sc=dartScore(h.p[0]-BOARD.x,h.p[1]-BOARD.y);hit.label=sc.label}
     if(h.type==='can'){canKnock(h.i,[d.x,d.y,d.z],myId);netSend({t:'can',i:h.i,d:[d.x,d.y,d.z]})}
+    if(h.type==='ball'){memeShot(h.n,d.x,d.z);hit={type:'wall',p:h.p}}
     if(h.type==='prop'){const pr=props[h.id];
       if(pr){if(pr.holder===myId)me.held=null;
         if(ITEM_TYPES[pr.type].breaks){netSend({t:'break',id:pr.id});breakProp(pr)}
@@ -113,3 +118,15 @@ function knockOut(id){sfx('queda',12);const av=avatars[id];if(av){av.ko=4;av.koU
   if(id===myId){me.ko=4;me.koUntil=performance.now()+4000;myGun.self=false;$('fade').classList.add('on');setTimeout(()=>$('fade').classList.remove('on'),1400);if(mode!=='walk'){mode='walk'}if(me.held)dropHeld();toast('Você desmaiou!')}}
 let flashT=0;const gunLight=new THREE.PointLight(0xffc070,0,4,2);scene.add(gunLight);
 
+
+/* ================= MODO MEME: TACADA DE BALA =================
+   Na sua vez (bolas paradas), com o revólver na mão, um tiro numa bola é a sua tacada: a bola atingida sai com força na
+   direção do tiro. Acertou a branca: tacada normal. Acertou outra bola: ela sai andando e a branca nem tocou em nada,
+   então é falta (é meme). Fora da sua vez a bala passa pelas bolas. */
+function memeCan(){return !!(S&&S.meme&&inGame&&S.turn===myId&&!moving&&!S.over&&mode==='walk')}
+function memeShot(n,dx,dz){const l=Math.hypot(dx,dz)||1,v=C.MAXV*(0.62+Math.random()*0.25),vx=dx/l*v,vy=dz/l*v,c=C.getBall(0),obs=tableObstacles();
+  S.ballInHand=false;S.kitchen=false;
+  if(n===0){netSend({t:'shot',cx:c.x,cy:c.y,vx,vy,spin:{x:0,y:0},obs});C.setState(S);C.startShot(c.x,c.y,vx,vy,{x:0,y:0},true,obs)}
+  else{netSend({t:'shot',cx:c.x,cy:c.y,vx:0,vy:0,spin:{x:0,y:0},obs,hit:{n,vx,vy}});C.setState(S);C.startShot(c.x,c.y,0,0,{x:0,y:0},true,obs);const b=C.getBall(n);b.vx=vx;b.vy=vy}
+  moving=true;sfx('cue',20);toast(n===0?'Tacada de bala!':'Tiro na bola '+(n>20?n-20:n)+'! A branca não tocou em nada: falta.')}
+try{if(typeof barHint==='function'){const _bh=barHint;barHint=function(){const h=_bh();if(h)return h;if(S&&S.meme&&inGame&&S.turn===myId&&!moving&&mode==='walk')return myGun.has?'Modo meme: atire numa bola para tacar (a branca = tacada normal)':'Modo meme: R pega o revólver e você taca dando tiro';return h}}}catch(e){}

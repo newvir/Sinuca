@@ -100,7 +100,7 @@ if(LB.on)setInterval(()=>{try{lightBudget()}catch(e){}},250);
 const wStep=(i,t)=>{const el=$('loadTxt');if(el)el.textContent='Preparando gráficos '+i+'/6: '+t+'...';const b=$('loadBar');if(b){b.classList.remove('hidden');b.querySelector('i').style.width=Math.round(i/6*100)+'%'}};
 async function warmUp(){lightBudget();wStep(1,'texturas');
   try{const tex=new Set();scene.traverse(o=>{const m=o.material;if(!m)return;for(const mm of Array.isArray(m)?m:[m])for(const k of ['map','normalMap','roughnessMap','emissiveMap','alphaMap'])if(mm[k])tex.add(mm[k])});
-    let n=0;for(const t of tex){try{renderer.initTexture(t)}catch(e){}if(++n%4===0)await idle(60)}}catch(e){}
+    for(const t of tex){try{renderer.initTexture(t)}catch(e){}await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)))}}catch(e){} // uma textura por quadro
   wStep(2,'materiais');await idle(60);await warmShaders();await idle(120);wStep(4,'reflexos');await idle(60);captureEnv();await idle(150);
   wStep(5,'espelho');await idle(60);
   if(cfg.mirror){setMirror(true);await idle(60);try{if(mirror&&renderer.compileAsync)await renderer.compileAsync(mirror,camera)}catch(e){}}await idle(120);
@@ -118,7 +118,8 @@ async function warmShaders(){const hid=[];let dummy=null;try{const cam=camera.cl
   /* o espelho (e o reflexo do ambiente) desenham a cena numa textura, sem tone mapping: são outras versões de cada shader.
      Compila essas também agora, senão cada objeto que aparece no espelho pela primeira vez dá uma travada */
   try{const crt=new THREE.WebGLCubeRenderTarget(16),cc=new THREE.CubeCamera(0.05,40,crt);cc.layers.enableAll();scene.add(cc); // olha pros 6 lados: todo objeto entra
-    for(const p of [[0,1.4,0],[3.5,1.4,-2.5],[-3.5,1.4,2.5],[-8.9,1.4,0]]){cc.position.set(p[0],p[1],p[2]);cc.update(renderer,scene);await idle(40)}
+    for(const p of [[0,1.4,0],[3.5,1.4,-2.5],[-3.5,1.4,2.5],[-8.9,1.4,0]]){if(cc.coordinateSystem!==renderer.coordinateSystem){cc.coordinateSystem=renderer.coordinateSystem;cc.updateCoordinateSystem()}cc.position.set(p[0],p[1],p[2]);cc.updateMatrixWorld(true);const prt=renderer.getRenderTarget(),xr=renderer.xr.enabled;renderer.xr.enabled=false; // uma face do cubo por vez
+      for(let f=0;f<6;f++){renderer.setRenderTarget(crt,f);renderer.render(scene,cc.children[f]);renderer.setRenderTarget(prt);await idle(30)}renderer.xr.enabled=xr}
     scene.remove(cc);crt.dispose()}catch(e){console.warn('pré-compilar reflexo',e)}
   wStep(3,'sombras');await idle(80);renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera); // sombras (inclusive de boneco com esqueleto) também
   /* camisas: a cor de cada jogador é pintada na textura do CJ; faz agora, uma por vez, e não na hora de entrar no bar */
@@ -126,6 +127,15 @@ async function warmShaders(){const hid=[];let dummy=null;try{const cam=camera.cl
     if(map)for(const c of [...PCOL,...Object.values(SHIRT_HEX||{})]){const t=shirtTex(map,c);if(t&&renderer.initTexture)renderer.initTexture(t);await idle(25)}}catch(e){}
 }catch(e){console.warn('pré-compilar',e)}finally{for(const o of hid)o.visible=false;if(dummy)scene.remove(dummy)}}
 const gltfLoader=new GLTFLoader(LM);
+/* Carregar sem travar o menu: os arquivos baixam todos juntos, mas a "montagem" de cada modelo (a parte pesada, que roda
+   na mesma linha que a tela) é feita um por vez, com um quadro livre entre um e outro. */
+{const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));const fl=new THREE.FileLoader();fl.setResponseType('arraybuffer');
+  const q=[];let busy=false;
+  async function pump(){if(busy)return;busy=true;while(q.length){const j=q.shift();await nextFrame();
+      await new Promise(done=>{try{gltfLoader.parse(j.buf,THREE.LoaderUtils.extractUrlBase(j.url),g=>{try{j.onLoad&&j.onLoad(g)}catch(e){console.error(e)}done()},e=>{j.onError?j.onError(e):console.warn(j.url,e);done()})}catch(e){j.onError&&j.onError(e);done()}});
+      LM.itemEnd('fila:'+j.url)}busy=false}
+  gltfLoader.load=function(url,onLoad,onProgress,onError){LM.itemStart('fila:'+url);
+    fl.load(url,buf=>{q.push({url,buf,onLoad,onError});pump()},onProgress,e=>{try{onError?onError(e):console.warn(url,e)}finally{LM.itemError('fila:'+url);LM.itemEnd('fila:'+url)}})}}
 const procTable=[...tableGroup.children];
 gltfLoader.load('modelos/mesa.glb',g=>{
   const m=g.scene;m.traverse(o=>{if(!o.isMesh)return;o.castShadow=Q.shadow>0;o.receiveShadow=Q.shadow>0;

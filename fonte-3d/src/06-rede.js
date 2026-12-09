@@ -105,7 +105,7 @@ function onNet(m,fromConn,noRelay){
       if((m.cards||'')!==(av.cards||'')){av.cards=m.cards||'';drawLabel(av,S.players[m.from],av.cards?(av.cards==='poker'?'jogando poker':av.cards==='ff'?'faca nos dedos':av.cards==='dm'?'jogando dominó':av.cards==='truco'?'jogando truco':av.cards==='porrinha'?'jogando porrinha':'jogando 21'):undefined)}
       av.tx=m.x;av.tz=m.z;av.tyaw=m.yaw;av.pitch=m.pitch;av.mode=m.mode;av.aim=m.aim;av.pull=m.pull;av.darts=!!m.darts;av.gun=m.gun||'';if(m.ko>0&&!(av.ko>0)){av.ko=m.ko;av.koUntil=performance.now()+m.ko*1000}break}
     case 'place':if(S&&S.ballInHand&&S.turn===m.from){const c=C.getBall(0);c.x=m.x;c.y=m.y;c.in=false}break;
-    case 'shot':if(S&&S.turn===m.from&&!moving){const brk=S.isBreak&&Math.hypot(m.vx,m.vy)>16;C.setState(S);C.startShot(m.cx,m.cy,m.vx,m.vy,m.spin,false,m.obs||[]);moving=true;sfx(brk&&sndBuf.abertura?'abertura':'cue',Math.hypot(m.vx,m.vy))}break;
+    case 'shot':if(S&&S.turn===m.from&&!moving){const brk=S.isBreak&&Math.hypot(m.vx,m.vy)>16;C.setState(S);C.startShot(m.cx,m.cy,m.vx,m.vy,m.spin,false,m.obs||[]);if(m.hit&&S.meme){const b=C.getBall(m.hit.n);if(b){b.vx=m.hit.vx;b.vy=m.hit.vy}}moving=true;sfx(brk&&sndBuf.abertura?'abertura':'cue',Math.hypot(m.vx,m.vy))}break;
     case 'grab':{const pr=props[m.id];if(pr&&!pr.broken){pr.holder=m.from;pr.resting=false;pr.by=m.from}break}
     case 'throw':{let pr=props[m.id];if(!pr&&m.item)pr=addProp(m.id,m.item,m.p[0],m.p[1],m.p[2],true);if(!pr)return;
       pr.holder=null;pr.resting=false;pr.broken=false;pr.mesh.visible=true;pr.by=m.from;pr.hit={};pr.p.set(m.p[0],m.p[1],m.p[2]);pr.v.set(m.v[0],m.v[1],m.v[2]);pr.spin.set(m.s[0],m.s[1],m.s[2]);break}

@@ -270,3 +270,18 @@ NOVO / CORREÇÕES (dezembro, noite):
 - Faixa cinza na mesa (às vezes "seguindo" outra bola): era a linha guia grossa desenhando um trecho escondido de tamanho
   zero, que virava uma faixa enorme. Agora só os trechos usados são desenhados.
 - Corrigido: o robô do boxe (e o garçom e os robôs do braço de ferro) ficavam invisíveis, só com as luvas.
+- Eliminado na roleta: aparece um quadro com "Jogar de novo" (sozinho; Enter também) e "Assistir até o fim".
+
+MODO MEME (tacar com tiro)
+- Ative em "Modo meme" no treino (solo) ou nas opções da sala (o anfitrião escolhe).
+- Na sua vez, com as bolas paradas, aperte R para pegar o revólver e atire numa bola.
+  Tiro na branca = tacada normal na direção do tiro. Tiro em outra bola = ela sai andando, mas é falta.
+- O tacador normal continua funcionando: você escolhe taco ou revólver.
+- Os bots às vezes também tacam "no tiro". Fora da sua vez a bala atravessa as bolas.
+
+MENU
+- O bar atrás do menu agora gira liso (~30 quadros por segundo) em resolução reduzida e sem refazer sombras,
+  em vez de pular de meio em meio segundo. Ao entrar no jogo a resolução normal volta.
+- Carregamento mais suave: os modelos baixam juntos, mas são montados um por vez com um quadro livre entre eles;
+  as texturas sobem uma por quadro e o reflexo é preparado uma face por vez. Sobram 2 ou 3 travadinhas curtas
+  (sombras e efeitos sendo preparados), só no primeiro carregamento.

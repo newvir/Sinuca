@@ -160,10 +160,13 @@ function frame(now){
     if(online&&now-poseT>66){poseT=now;const avm=avatars[myId]||me;netSend({t:'pose',cos:cosPose(),cards:cardsOn?cardGame:ffOn?'ff':dmOn?(dmKind==='domino'?'dm':dmKind):'',x:+avm.x.toFixed(3),z:+avm.z.toFixed(3),yaw:+avm.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),mode,aim:aimA,pull,darts:dartMode,gun:myGun.has?(myGun.self?'self':myGun.aim?'aim':'hold'):'',ko:me.ko>0?me.ko:0})}
   }else{const t=now/9000;camera.position.set(Math.cos(t)*3.4,2.1,Math.sin(t)*2.6);camera.lookAt(0,TOP,0);
     // menu: só desenha o bar depois de tudo pronto, e a 30 quadros por segundo (o menu fica leve para digitar e clicar)
-    if(!assetsReady||document.hidden)return;const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='SELECT')&&window.__menuR)return;if(now-(window.__menuR||0)<(QUAL==='baixa'?200:450))return;window.__menuR=now} // Média/Alta: menu a ~2 quadros por segundo, sem espelho e sem refazer sombras
+    // menu: gira liso a ~30 quadros por segundo, em resolução baixa (fica atrás do painel) e sem refazer sombras
+    if(!assetsReady||document.hidden)return;if(now-(window.__menuR||0)<32)return;window.__menuR=now;
+    const mpr=Math.min(0.6,Q.pr);if(Math.abs(renderer.getPixelRatio()-mpr)>0.001){renderer.setPixelRatio(mpr);if(composer)composer.setPixelRatio(mpr)}}
+  if(inGame&&Math.abs(renderer.getPixelRatio()-dyn.pr)>0.001){renderer.setPixelRatio(dyn.pr);if(composer)composer.setPixelRatio(dyn.pr)}
   if(window.__noRender)return;
-  updateBalls(now);dynRes(dtMs);fxTick(now);dustTick(now);
-  window.__shF=(window.__shF||0)+1;renderer.shadowMap.needsUpdate=inGame?(moving||window.__shF%2===0):window.__shF%20===0;
+  updateBalls(now);if(inGame)dynRes(dtMs);fxTick(now);dustTick(now);
+  window.__shF=(window.__shF||0)+1;renderer.shadowMap.needsUpdate=inGame?(moving||window.__shF%2===0):window.__shF<3;
   if(typeof mirror!=='undefined'&&mirror)mirror.visible=inGame||QUAL==='baixa'; // sombras: todo quadro com bola andando, senão um sim um não
   if(composer&&cfg.fx&&inGame)composer.render(dt);else renderer.render(scene,camera);
   updateVM(Math.min(0.05,(now-(window.__lastVM||now))/1000));window.__lastVM=now;
@@ -178,10 +181,10 @@ function renderRoom(){
   $('rCode').textContent=roomCode;
   $('rPlayers').innerHTML=lobbyPlayers.map(p=>'<div class="rp"><span class="sw" style="background:'+PCOL[p.color%6]+'"></span>'+esc(p.name)+(p.id===myId?' (você)':'')+(p.id.startsWith('H')?' <small>host</small>':'')+'<small>'+(SKINS[p.skin]?SKINS[p.skin].name:'Terno')+'</small></div>').join('');
   document.querySelectorAll('#room [data-set]').forEach(el=>{el.disabled=!isHost});
-  $('sMode').value=settings.mode;$('sFb').checked=settings.fb;$('sTimer').value=String(settings.timer);$('sFelt').value=settings.felt;$('sStake').value=String(settings.stake||0);
+  $('sMode').value=settings.mode;$('sFb').checked=settings.fb;$('sMeme').checked=!!settings.meme;$('sTimer').value=String(settings.timer);$('sFelt').value=settings.felt;$('sStake').value=String(settings.stake||0);
   $('bStart').classList.toggle('hidden',!isHost);$('rBots').classList.toggle('hidden',!isHost);$('rWait').classList.toggle('hidden',isHost);setFelt(settings.felt);
 }
-function readSettings(){settings={mode:$('sMode').value,fb:$('sFb').checked,timer:+$('sTimer').value,felt:$('sFelt').value,stake:+$('sStake').value||0};setFelt(settings.felt);if(isHost)netSend({t:'lobby',players:lobbyPlayers,settings,code:roomCode})}
+function readSettings(){settings={mode:$('sMode').value,fb:$('sFb').checked,timer:+$('sTimer').value,felt:$('sFelt').value,stake:+$('sStake').value||0,meme:$('sMeme').checked};setFelt(settings.felt);if(isHost)netSend({t:'lobby',players:lobbyPlayers,settings,code:roomCode})}
 document.querySelectorAll('#room [data-set]').forEach(el=>el.addEventListener('change',readSettings));
 $('iName').value=localStorage.getItem('s3d_name')||'';
 {const sel=$('iSkin');for(const k in SKINS){if(SKINS[k].hidden)continue;const o=document.createElement('option');o.value=k;o.textContent=SKINS[k].name;sel.appendChild(o)}

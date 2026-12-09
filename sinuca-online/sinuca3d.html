@@ -71,6 +71,8 @@ html,body{height:100%;overflow:hidden;background:#0b0705;color:#eee;font-family:
 #betBox{position:fixed;right:14px;top:110px;z-index:4;background:rgba(10,6,4,.72);border:1px solid #6a4a20;border-radius:10px;padding:8px 12px;color:#ffeccb;font:13px system-ui,sans-serif;max-width:260px;pointer-events:none}#betBox b{color:#ffd27a}#betBox kbd{background:#f3e2c0;color:#2a1a0e;border-radius:4px;padding:0 5px;font:700 12px monospace}
 #bxMenu .betRow{display:flex;gap:4px;align-items:center;margin:4px 0}#bxMenu .betRow b{flex:1}#bxMenu .betRow button{padding:5px 8px}
 #specBar{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:6;background:rgba(10,6,4,.75);border:1px solid #6fb0ff;border-radius:10px;padding:7px 14px;color:#e8f2ff;font:600 14px system-ui,sans-serif;pointer-events:none}#specBar b{color:#6fb0ff;letter-spacing:2px;margin-right:8px}#specBar small{opacity:.7;margin-left:10px}
+#deadBox{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:20;background:linear-gradient(#2a1a0e,#140b05);border:2px solid #c0392b;border-radius:14px;padding:16px 22px;color:#ffeccb;font:15px system-ui,sans-serif;text-align:center;box-shadow:0 12px 40px #000c}
+#deadBox b{display:block;font:900 22px Georgia,serif;color:#ff6a50;margin-bottom:10px}#deadBox div{display:flex;gap:10px;justify-content:center;margin-bottom:8px}#deadBox small{opacity:.7}
 #rpBar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:7;background:rgba(10,6,4,.78);border:1px solid #e9b84a;border-radius:10px;padding:8px 16px;color:#ffe8b0;font:600 15px system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 20px #000a}
 #rpBar b{color:#ff4d3a;letter-spacing:2px;margin-right:8px;animation:rpb 1s steps(2) infinite}#rpBar small{opacity:.7;margin-left:10px}@keyframes rpb{50%{opacity:.3}}
 body.replay::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 120px 30px #000c}
@@ -199,7 +201,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
 <div id="stats" class="hidden" style="position:fixed;left:8px;top:30px;z-index:6;background:rgba(0,0,0,.6);color:#cfe;font:12px/1.5 monospace;padding:6px 9px;border-radius:8px;pointer-events:none"></div>
 <div id="fichasHud" class="hidden" style="position:fixed;right:14px;top:58px;z-index:5;font-size:13px;font-weight:700;color:#ffd54a;text-shadow:0 1px 3px #000"></div>
 <div id="bxHud" class="hidden"><div class="bars"><div class="side a" id="bxA"><div class="n"></div><div class="hp"><i></i></div><div class="st"><i></i></div><div class="kd"></div></div><div id="bxT"></div><div class="side b" id="bxB"><div class="n"></div><div class="hp"><i></i></div><div class="st"><i></i></div><div class="kd"></div></div></div></div>
-<div id="rpBar" class="hidden"></div><div id="specBar" class="hidden"></div><div id="betBox" class="hidden"></div><div id="tut" class="hidden"></div><div id="bxMsg"></div><div id="bxUp" class="hidden">Aperte ESPAÇO rápido para levantar!<div><i></i></div></div>
+<div id="rpBar" class="hidden"></div><div id="deadBox" class="hidden"></div><div id="specBar" class="hidden"></div><div id="betBox" class="hidden"></div><div id="tut" class="hidden"></div><div id="bxMsg"></div><div id="bxUp" class="hidden">Aperte ESPAÇO rápido para levantar!<div><i></i></div></div>
 <div id="bxHelp" class="hidden">Clique esq.: jab · Clique dir.: direto · Q gancho · F uppercut · Shift+golpe: no corpo · R combo · Espaço: defesa · C esquiva (S+C para trás) · Z provoca · WASD anda · E desiste</div>
 <div id="bxMenu" class="hidden"></div>
 <div id="drunkHud" class="hidden">Tontura<div><i></i></div></div><div id="canHud" class="hidden"></div><div id="jbNow" class="hidden"></div>
@@ -292,6 +294,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
       <div><label>Dificuldade dos bots</label><select id="soloBotLv"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option><option value="impossivel">Impossível</option></select></div>
     </div>
     <label class="chk"><input type="checkbox" id="soloRol"> Roleta russa valendo contra os bots (se perder as 6, você é eliminado e assiste)</label>
+    <label class="chk"><input type="checkbox" id="soloMeme"> Modo meme: na sua vez dá para tacar dando TIRO na bola (R pega o revólver)</label>
     <label>Qualidade gráfica</label><select id="iQual"><option value="baixa">Baixa (PC fraco)</option><option value="media">Média (bonita, recomendada)</option><option value="alta">Alta (máximo: PC forte)</option></select>
     <button class="btn d" id="bSolo"><svg class="fa" viewBox="0 0 448 512" aria-hidden="true"><path d="M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240m-29.7 56C95.8 304 16 383.8 16 482.3c0 16.4 13.3 29.7 29.7 29.7h356.6c16.4 0 29.7-13.3 29.7-29.7 0-98.5-79.8-178.3-178.3-178.3z"/></svg> Treinar sozinho</button>
     <button class="btn d" id="bTest"><svg class="fa" viewBox="0 0 640 512" aria-hidden="true"><path d="M352 0c0-17.7-14.3-32-32-32s-32 14.3-32 32v64h-96c-53 0-96 43-96 96v224c0 53 43 96 96 96h256c53 0 96-43 96-96V160c0-53-43-96-96-96h-96zM160 368c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24m120 0c0-13.3 10.7-24 24-24h32c13.3 0 24 10.7 24 24s-10.7 24-24 24h-32c-13.3 0-24-10.7-24-24M224 176a48 48 0 1 1 0 96 48 48 0 1 1 0-96m144 48a48 48 0 1 1 96 0 48 48 0 1 1-96 0m-304 0c0-17.7-14.3-32-32-32S0 206.3 0 224v96c0 17.7 14.3 32 32 32s32-14.3 32-32zm544-32c-17.7 0-32 14.3-32 32v96c0 17.7 14.3 32 32 32s32-14.3 32-32v-96c0-17.7-14.3-32-32-32"/></svg> Autoteste das regras</button>
@@ -315,7 +318,8 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     </div>
     <div class="row">
       <div><label>Cor da mesa</label><select id="sFelt" data-set><option value="cinza">Cinza</option><option value="azul" selected>Azul</option><option value="verde">Verde</option><option value="vinho">Vinho</option></select></div>
-      <div><label style="display:flex;gap:8px;align-items:center;margin-top:30px"><input type="checkbox" id="sFb" data-set> Modo FB (acaba na 1ª eliminação)</label></div>
+      <div><label style="display:flex;gap:8px;align-items:center;margin-top:30px"><input type="checkbox" id="sFb" data-set> Modo FB (acaba na 1ª eliminação)</label>
+        <label style="display:flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="sMeme" data-set> Modo meme: tacar com tiro</label></div>
     </div>
     <div class="row hidden" id="rBots"><div><label>Bots (só o host)</label><select id="rBotLv"><option value="facil">Fácil</option><option value="medio" selected>Médio</option><option value="dificil">Difícil</option><option value="impossivel">Impossível</option></select></div>
       <div style="display:flex;gap:6px;align-items:flex-end"><button class="btn" id="bAddBot" type="button" style="margin:0">+ Bot</button><button class="btn d" id="bDelBot" type="button" style="margin:0">- Bot</button></div></div>
@@ -1182,7 +1186,7 @@ if(LB.on)setInterval(()=>{try{lightBudget()}catch(e){}},250);
 const wStep=(i,t)=>{const el=$('loadTxt');if(el)el.textContent='Preparando gráficos '+i+'/6: '+t+'...';const b=$('loadBar');if(b){b.classList.remove('hidden');b.querySelector('i').style.width=Math.round(i/6*100)+'%'}};
 async function warmUp(){lightBudget();wStep(1,'texturas');
   try{const tex=new Set();scene.traverse(o=>{const m=o.material;if(!m)return;for(const mm of Array.isArray(m)?m:[m])for(const k of ['map','normalMap','roughnessMap','emissiveMap','alphaMap'])if(mm[k])tex.add(mm[k])});
-    let n=0;for(const t of tex){try{renderer.initTexture(t)}catch(e){}if(++n%4===0)await idle(60)}}catch(e){}
+    for(const t of tex){try{renderer.initTexture(t)}catch(e){}await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)))}}catch(e){} // uma textura por quadro
   wStep(2,'materiais');await idle(60);await warmShaders();await idle(120);wStep(4,'reflexos');await idle(60);captureEnv();await idle(150);
   wStep(5,'espelho');await idle(60);
   if(cfg.mirror){setMirror(true);await idle(60);try{if(mirror&&renderer.compileAsync)await renderer.compileAsync(mirror,camera)}catch(e){}}await idle(120);
@@ -1200,7 +1204,8 @@ async function warmShaders(){const hid=[];let dummy=null;try{const cam=camera.cl
   /* o espelho (e o reflexo do ambiente) desenham a cena numa textura, sem tone mapping: são outras versões de cada shader.
      Compila essas também agora, senão cada objeto que aparece no espelho pela primeira vez dá uma travada */
   try{const crt=new THREE.WebGLCubeRenderTarget(16),cc=new THREE.CubeCamera(0.05,40,crt);cc.layers.enableAll();scene.add(cc); // olha pros 6 lados: todo objeto entra
-    for(const p of [[0,1.4,0],[3.5,1.4,-2.5],[-3.5,1.4,2.5],[-8.9,1.4,0]]){cc.position.set(p[0],p[1],p[2]);cc.update(renderer,scene);await idle(40)}
+    for(const p of [[0,1.4,0],[3.5,1.4,-2.5],[-3.5,1.4,2.5],[-8.9,1.4,0]]){if(cc.coordinateSystem!==renderer.coordinateSystem){cc.coordinateSystem=renderer.coordinateSystem;cc.updateCoordinateSystem()}cc.position.set(p[0],p[1],p[2]);cc.updateMatrixWorld(true);const prt=renderer.getRenderTarget(),xr=renderer.xr.enabled;renderer.xr.enabled=false; // uma face do cubo por vez
+      for(let f=0;f<6;f++){renderer.setRenderTarget(crt,f);renderer.render(scene,cc.children[f]);renderer.setRenderTarget(prt);await idle(30)}renderer.xr.enabled=xr}
     scene.remove(cc);crt.dispose()}catch(e){console.warn('pré-compilar reflexo',e)}
   wStep(3,'sombras');await idle(80);renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera); // sombras (inclusive de boneco com esqueleto) também
   /* camisas: a cor de cada jogador é pintada na textura do CJ; faz agora, uma por vez, e não na hora de entrar no bar */
@@ -1208,6 +1213,15 @@ async function warmShaders(){const hid=[];let dummy=null;try{const cam=camera.cl
     if(map)for(const c of [...PCOL,...Object.values(SHIRT_HEX||{})]){const t=shirtTex(map,c);if(t&&renderer.initTexture)renderer.initTexture(t);await idle(25)}}catch(e){}
 }catch(e){console.warn('pré-compilar',e)}finally{for(const o of hid)o.visible=false;if(dummy)scene.remove(dummy)}}
 const gltfLoader=new GLTFLoader(LM);
+/* Carregar sem travar o menu: os arquivos baixam todos juntos, mas a "montagem" de cada modelo (a parte pesada, que roda
+   na mesma linha que a tela) é feita um por vez, com um quadro livre entre um e outro. */
+{const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));const fl=new THREE.FileLoader();fl.setResponseType('arraybuffer');
+  const q=[];let busy=false;
+  async function pump(){if(busy)return;busy=true;while(q.length){const j=q.shift();await nextFrame();
+      await new Promise(done=>{try{gltfLoader.parse(j.buf,THREE.LoaderUtils.extractUrlBase(j.url),g=>{try{j.onLoad&&j.onLoad(g)}catch(e){console.error(e)}done()},e=>{j.onError?j.onError(e):console.warn(j.url,e);done()})}catch(e){j.onError&&j.onError(e);done()}});
+      LM.itemEnd('fila:'+j.url)}busy=false}
+  gltfLoader.load=function(url,onLoad,onProgress,onError){LM.itemStart('fila:'+url);
+    fl.load(url,buf=>{q.push({url,buf,onLoad,onError});pump()},onProgress,e=>{try{onError?onError(e):console.warn(url,e)}finally{LM.itemError('fila:'+url);LM.itemEnd('fila:'+url)}})}}
 const procTable=[...tableGroup.children];
 gltfLoader.load('modelos/mesa.glb',g=>{
   const m=g.scene;m.traverse(o=>{if(!o.isMesh)return;o.castShadow=Q.shadow>0;o.receiveShadow=Q.shadow>0;
@@ -1898,7 +1912,7 @@ function onNet(m,fromConn,noRelay){
       if((m.cards||'')!==(av.cards||'')){av.cards=m.cards||'';drawLabel(av,S.players[m.from],av.cards?(av.cards==='poker'?'jogando poker':av.cards==='ff'?'faca nos dedos':av.cards==='dm'?'jogando dominó':av.cards==='truco'?'jogando truco':av.cards==='porrinha'?'jogando porrinha':'jogando 21'):undefined)}
       av.tx=m.x;av.tz=m.z;av.tyaw=m.yaw;av.pitch=m.pitch;av.mode=m.mode;av.aim=m.aim;av.pull=m.pull;av.darts=!!m.darts;av.gun=m.gun||'';if(m.ko>0&&!(av.ko>0)){av.ko=m.ko;av.koUntil=performance.now()+m.ko*1000}break}
     case 'place':if(S&&S.ballInHand&&S.turn===m.from){const c=C.getBall(0);c.x=m.x;c.y=m.y;c.in=false}break;
-    case 'shot':if(S&&S.turn===m.from&&!moving){const brk=S.isBreak&&Math.hypot(m.vx,m.vy)>16;C.setState(S);C.startShot(m.cx,m.cy,m.vx,m.vy,m.spin,false,m.obs||[]);moving=true;sfx(brk&&sndBuf.abertura?'abertura':'cue',Math.hypot(m.vx,m.vy))}break;
+    case 'shot':if(S&&S.turn===m.from&&!moving){const brk=S.isBreak&&Math.hypot(m.vx,m.vy)>16;C.setState(S);C.startShot(m.cx,m.cy,m.vx,m.vy,m.spin,false,m.obs||[]);if(m.hit&&S.meme){const b=C.getBall(m.hit.n);if(b){b.vx=m.hit.vx;b.vy=m.hit.vy}}moving=true;sfx(brk&&sndBuf.abertura?'abertura':'cue',Math.hypot(m.vx,m.vy))}break;
     case 'grab':{const pr=props[m.id];if(pr&&!pr.broken){pr.holder=m.from;pr.resting=false;pr.by=m.from}break}
     case 'throw':{let pr=props[m.id];if(!pr&&m.item)pr=addProp(m.id,m.item,m.p[0],m.p[1],m.p[2],true);if(!pr)return;
       pr.holder=null;pr.resting=false;pr.broken=false;pr.mesh.visible=true;pr.by=m.from;pr.hit={};pr.p.set(m.p[0],m.p[1],m.p[2]);pr.v.set(m.v[0],m.v[1],m.v[2]);pr.spin.set(m.s[0],m.s[1],m.s[2]);break}
@@ -1966,7 +1980,8 @@ function botsTick(dt,now){
           B.pull=el<T*0.5?0:Math.min(1,(el-T*0.5)/(T*0.35))*sh.power*0.8;
           if(el>T){const v=Math.max(0.8,Math.pow(sh.power,1.15)*C.MAXV),vx=Math.cos(sh.ang)*v,vy=Math.sin(sh.ang)*v,obs=tableObstacles();
             if(online)netSend({t:'shot',from:id,cx:c.x,cy:c.y,vx,vy,spin:sh.spin,obs});
-            const brk=S.isBreak&&sh.power>0.55;C.setState(S);C.startShot(c.x,c.y,vx,vy,sh.spin,true,obs);moving=true;sfx(brk&&sndBuf.abertura?'abertura':'cue',v);
+            const brk=S.isBreak&&sh.power>0.55;C.setState(S);C.startShot(c.x,c.y,vx,vy,sh.spin,true,obs);moving=true;
+            if(S.meme&&Math.random()<0.35){B.gunT=now+1200;sfx('bang',16);playAnim(id,'shoot')}else sfx(brk&&sndBuf.abertura?'abertura':'cue',v); // modo meme: o robô às vezes taca no tiro
             B.mode='walk';B.pull=0;B.job=null;B.after=now}}}
     }else{
       if(B.mode==='stance'){B.mode='walk';B.pull=0}
@@ -1988,7 +2003,7 @@ function botsTick(dt,now){
     {const dx=B.x-camera.position.x,dz=B.z-camera.position.z,d=Math.hypot(dx,dz);if(d<0.7&&d>1e-4&&camera.position.y<2.2){const k=(0.7-d)/d;B.x+=dx*k;B.z+=dz*k}}
     {const L=OUT_L+0.12,Wd=OUT_W+0.12;if(Math.abs(B.x)<L&&Math.abs(B.z)<Wd){if(L-Math.abs(B.x)<Wd-Math.abs(B.z))B.x=Math.sign(B.x||1)*L;else B.z=Math.sign(B.z||1)*Wd}}}
   if(now-botPoseT>90){botPoseT=now;for(const id in BOTS){if(!isBot(id))continue;const B=BOTS[id];
-    botAct(id,{t:'pose',x:+B.x.toFixed(3),z:+B.z.toFixed(3),yaw:+B.yaw.toFixed(3),pitch:0,mode:B.mode,aim:B.aim,pull:B.pull||0,darts:false,gun:(typeof rqCur!=='undefined'&&rqCur&&rqCur.id===id)?'self':'',cards:''})}}
+    botAct(id,{t:'pose',x:+B.x.toFixed(3),z:+B.z.toFixed(3),yaw:+B.yaw.toFixed(3),pitch:0,mode:B.mode,aim:B.aim,pull:B.pull||0,darts:false,gun:(typeof rqCur!=='undefined'&&rqCur&&rqCur.id===id)?'self':(B.gunT>performance.now()?'aim':''),cards:''})}}
 }
 function botReact(ev){ // reage a acontecimentos (roleta)
   if(!S||!S.bots||(online&&!isHost))return;
@@ -1998,11 +2013,11 @@ function botReact(ev){ // reage a acontecimentos (roleta)
 function startSolo(){solo=true;online=false;isHost=true;myId='solo';
   let nb=+($('soloBots')?$('soloBots').value:0);if(settings.mode==='8'&&nb>0&&nb%2===0){nb=Math.min(5,nb+1);toast('8 bolas é em duplas: entrou mais 1 bot para fechar '+(nb+1)+' jogadores.')}const lv=$('soloBotLv')?$('soloBotLv').value:'medio',pl=[{id:myId,name:myName,skin:mySkin,color:myColor}],bots={};
   for(let k=1;k<=nb;k++){const id='B'+k;pl.push({id,name:botName3(lv,k),skin:'cj',color:(myColor+k)%6});bots[id]=lv}
-  const s=C.newGame(pl,{mode:settings.mode,fb:false,timer:0,felt:settings.felt,practice:nb===0||(settings.mode!=='br'&&settings.mode!=='8'&&!($('soloRol')&&$('soloRol').checked))});s.bots=nb?bots:null;for(const k in BOTS)delete BOTS[k];startFromState(s)}
+  const s=C.newGame(pl,{mode:settings.mode,fb:false,timer:0,felt:settings.felt,practice:nb===0||(settings.mode!=='br'&&settings.mode!=='8'&&!($('soloRol')&&$('soloRol').checked))});s.bots=nb?bots:null;s.meme=!!($('soloMeme')&&$('soloMeme').checked);for(const k in BOTS)delete BOTS[k];startFromState(s)}
 function botName3(lv,k){return (SinucaIA.NAMES[(k*3+Math.floor(Math.random()*3))%SinucaIA.NAMES.length])+' ('+SinucaIA.LEVELS[lv].name+')'}
 function hostStart(){
   if(settings.mode==='8'&&lobbyPlayers.length>1&&lobbyPlayers.length%2===1){lobbyErr('8 bolas é em duplas: precisa de 2, 4 ou 6 jogadores. Adicione ou tire um bot.');return}
-  const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,timer:settings.timer,felt:settings.felt});s.gid=Math.random().toString(36).slice(2,10);s.stake=settings.stake|0;const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
+  const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,timer:settings.timer,felt:settings.felt});s.gid=Math.random().toString(36).slice(2,10);s.stake=settings.stake|0;s.meme=!!settings.meme;const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
   netSend({t:'start',S:s});startFromState(s);
 }
 function startFromState(s){if(!assetsReady&&performance.now()-(window.__waitT||performance.now())<12000){const a=arguments;if(!window.__waitT){window.__waitT=performance.now();toast('Preparando os gráficos, só um instante...')}setTimeout(()=>startFromState(...a),300);return}window.__waitT=0; // entrar no meio da preparação travava o jogo
@@ -2087,7 +2102,7 @@ function rouletteTick(now){
     if(gunCyl){const ang=k<1.5?k*k*14:Math.round(1.5*1.5*14/(Math.PI/3))*(Math.PI/3);gunCyl.quaternion.copy(gunCyl.userData.q0).multiply(new THREE.Quaternion().setFromAxisAngle(gunCyl.userData.axis,ang))}
     gunFlash.intensity=rqCur.bang&&k>1.6&&k<1.75?60:0;}
   if(k>1.6&&rqCur.phase===0){rqCur.phase=1;
-    if(rqCur.bang){sfx('bang',16);$('rRes').textContent='BANG! '+(rqCur.id===myId?'Você foi eliminado.':p.name+' foi eliminado.');if(rqCur.id===myId)setTimeout(()=>toast('Você foi eliminado. Pode assistir os outros até o fim, ou apertar Esc e sair pelo menu.'),2500);$('rRes').className='bang';shakeAll(rqCur.id===myId?1.2:0.4);
+    if(rqCur.bang){sfx('bang',16);$('rRes').textContent='BANG! '+(rqCur.id===myId?'Você foi eliminado.':p.name+' foi eliminado.');if(rqCur.id===myId)setTimeout(()=>deadShow(),1200);$('rRes').className='bang';shakeAll(rqCur.id===myId?1.2:0.4);
       if(rqCur.id===myId){$('fade').classList.add('on');setTimeout(()=>$('fade').classList.remove('on'),1600)}}
     else{sfx('click',10);$('rRes').textContent='CLICK. Sobreviveu ('+rqCur.pulls+'/6)';$('rRes').className='click'}}
   if(k>3.1){try{botReact(rqCur)}catch(e){}rqCur=null;$('roulette').classList.add('hidden');if(gun){gun.visible=false;gunFlash.intensity=0}$('drum').style.visibility='';turnT=performance.now();
@@ -2146,6 +2161,16 @@ function tryGrab(){
 function lookTarget(){const eye=camera.position,d=lookDir();for(const id in props){const pr=props[id];if(pr.holder||pr.broken)continue;const to=pr.p.clone().sub(eye),dist=to.length();if(dist<2.3&&to.normalize().dot(d)>0.93)return pr}return null}
 function alive(){return S&&S.players[myId]&&S.players[myId].alive}
 
+
+/* eliminado: aparece um quadro com "Jogar de novo" (sozinho) ou "Assistir" (online, o host decide a próxima) */
+function deadShow(){if(!inGame||!S||S.over)return;const el=$('deadBox');
+  el.innerHTML='<b>Você foi eliminado</b><div>'+(solo?'<button id="dAgain" class="btn g">Jogar de novo (Enter)</button>':'')+'<button id="dWatch" class="btn">Assistir até o fim</button></div><small>'+(solo?'':'A próxima partida começa quando o dono da sala mandar. ')+'O: assistir pela visão de quem joga</small>';
+  el.classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();setTimeout(()=>$('pause').classList.add('hidden'),150);
+  const a=$('dAgain');if(a)a.onclick=()=>{el.classList.add('hidden');startSolo()};
+  $('dWatch').onclick=()=>{el.classList.add('hidden');try{requestLock()}catch(e){}}}
+addEventListener('keydown',e=>{const el=$('deadBox');if(!el||el.classList.contains('hidden'))return;if(e.code==='Enter'&&solo){e.preventDefault();el.classList.add('hidden');startSolo()}});
+setInterval(()=>{const el=$('deadBox');if(el&&!el.classList.contains('hidden'))$('pause').classList.add('hidden'); /* o quadro já dá as opções: o menu de pausa não abre por trás */
+  if(el&&!el.classList.contains('hidden')&&(!inGame||!S||S.over||(S.players[myId]&&S.players[myId].alive)))el.classList.add('hidden')},500);
 /* ================= CÂMERA DA TACADA E REPLAY ================= */
 /* A física roda em passos fixos de 60 Hz: cada passo da tacada é gravado (posição de cada bola). Lance bonito
    (3 bolas na mesma tacada, tabela dupla, bola de tabela) passa de novo em câmera lenta com a câmera seguindo a bola. */
@@ -2271,6 +2296,8 @@ function rayHit(o,d){ // primeiro alvo na direção d (jogadores, alvo de dardos
     const px=o.x+d.x*t-av.x,pz=o.z+d.z*t-av.z,py=o.y+d.y*t;if(Math.hypot(px,pz)<0.3&&py>0&&py<1.95&&t<best.t)best={t,type:'player',id}}
   if(d.z<0){const t=(BOARD.z-o.z)/d.z;const x=o.x+d.x*t,y=o.y+d.y*t;if(t>0&&t<best.t&&Math.hypot(x-BOARD.x,y-BOARD.y)<=BOARD.r)best={t,type:'board',p:[x,y,BOARD.z+0.002]}}
   best=canHitTest(o,d,best);
+  if(memeCan())for(const b of S.balls){if(b.in)continue;const w=t2w(b.x,b.y),ox=w.x-o.x,oy=BALLY-o.y,oz=w.z-o.z,t=ox*d.x+oy*d.y+oz*d.z;if(t<=0||t>=best.t)continue; // modo meme: dá tiro nas bolas
+    const qx=o.x+d.x*t-w.x,qy=o.y+d.y*t-BALLY,qz=o.z+d.z*t-w.z;if(qx*qx+qy*qy+qz*qz<(BR*1.35)**2)best={t,type:'ball',n:b.n,p:[o.x+d.x*t,o.y+d.y*t,o.z+d.z*t]}}
   for(const id in props){const pr=props[id];if(pr.broken)continue;const ox=pr.p.x-o.x,oy=pr.p.y-o.y,oz=pr.p.z-o.z,t=ox*d.x+oy*d.y+oz*d.z;if(t<=0||t>=best.t)continue;
     const r=Math.max(pr.rad,0.06),qx=o.x+d.x*t-pr.p.x,qy=o.y+d.y*t-pr.p.y,qz=o.z+d.z*t-pr.p.z;if(qx*qx+qy*qy+qz*qz<r*r)best={t,type:'prop',id,p:[o.x+d.x*t,o.y+d.y*t,o.z+d.z*t]}}
   for(const b of COLLIDERS){let t0=0,t1=best.t,ok=true;for(const [a,mn,mx] of [['x',b.minx,b.maxx],['y',b.miny,b.maxy],['z',b.minz,b.maxz]]){const v=d[a];
@@ -2285,18 +2312,21 @@ function addHole(p){const m=new THREE.Mesh(new THREE.CircleGeometry(0.012,10),ne
   const n=new THREE.Vector3(-p[0],1.5-p[1],-p[2]);m.lookAt(p[0]+n.x,p[1]+n.y,p[2]+n.z);scene.add(m);holes.push(m);if(holes.length>30)scene.remove(holes.shift())}
 function fireGun(){
   const tnow=performance.now();if(!myGun.has||me.ko>0||!S||tnow<myGun.cd||myGun.reload>0)return;
-  let bang;
-  if(myGun.mode==='tiro'){if(myGun.ammo<=0){sfx('click',10);toast('Sem balas. Aperte C para recarregar.');myGun.cd=tnow+250;return}myGun.ammo--;bang=true;myGun.cd=tnow+380}
+  let bang,memeH=null;
+  if(memeCan()&&!myGun.self){const o=camera.position,d=lookDir(),h=rayHit({x:o.x,y:o.y,z:o.z},{x:d.x,y:d.y,z:d.z});if(h.type==='ball')memeH=h} // tiro na bola sempre dispara
+  if(memeH){bang=true;myGun.cd=tnow+380}
+  else if(myGun.mode==='tiro'){if(myGun.ammo<=0){sfx('click',10);toast('Sem balas. Aperte C para recarregar.');myGun.cd=tnow+250;return}myGun.ammo--;bang=true;myGun.cd=tnow+380}
   else{myGun.pulls++;bang=myGun.pulls>=myGun.bullet;myGun.cd=tnow+300}
   playAnim(myId,'shoot');netSend({t:'anim',kind:'shoot'});vmKick=bang?1:0.25;camShake=bang?0.2:0.12;
   if(!bang){sfx('click',10);netSend({t:'gun',bang:false});toast('CLICK ('+myGun.pulls+'/6)');return}
-  if(myGun.mode==='roleta'){myGun.pulls=0;myGun.bullet=1+Math.floor(Math.random()*6)}
+  if(myGun.mode==='roleta'&&!memeH){myGun.pulls=0;myGun.bullet=1+Math.floor(Math.random()*6)}
   sfx('bang',16);me.shake=Math.max(me.shake,myGun.aim?0.3:0.6);flashT=0.12;
   let hit;
   if(myGun.self)hit={type:'self'};
   else{const o=camera.position,d=lookDir();const h=rayHit({x:o.x,y:o.y,z:o.z},{x:d.x,y:d.y,z:d.z});hit=h;
     if(h.type==='board'){const sc=dartScore(h.p[0]-BOARD.x,h.p[1]-BOARD.y);hit.label=sc.label}
     if(h.type==='can'){canKnock(h.i,[d.x,d.y,d.z],myId);netSend({t:'can',i:h.i,d:[d.x,d.y,d.z]})}
+    if(h.type==='ball'){memeShot(h.n,d.x,d.z);hit={type:'wall',p:h.p}}
     if(h.type==='prop'){const pr=props[h.id];
       if(pr){if(pr.holder===myId)me.held=null;
         if(ITEM_TYPES[pr.type].breaks){netSend({t:'break',id:pr.id});breakProp(pr)}
@@ -2319,6 +2349,18 @@ function knockOut(id){sfx('queda',12);const av=avatars[id];if(av){av.ko=4;av.koU
   if(id===myId){me.ko=4;me.koUntil=performance.now()+4000;myGun.self=false;$('fade').classList.add('on');setTimeout(()=>$('fade').classList.remove('on'),1400);if(mode!=='walk'){mode='walk'}if(me.held)dropHeld();toast('Você desmaiou!')}}
 let flashT=0;const gunLight=new THREE.PointLight(0xffc070,0,4,2);scene.add(gunLight);
 
+
+/* ================= MODO MEME: TACADA DE BALA =================
+   Na sua vez (bolas paradas), com o revólver na mão, um tiro numa bola é a sua tacada: a bola atingida sai com força na
+   direção do tiro. Acertou a branca: tacada normal. Acertou outra bola: ela sai andando e a branca nem tocou em nada,
+   então é falta (é meme). Fora da sua vez a bala passa pelas bolas. */
+function memeCan(){return !!(S&&S.meme&&inGame&&S.turn===myId&&!moving&&!S.over&&mode==='walk')}
+function memeShot(n,dx,dz){const l=Math.hypot(dx,dz)||1,v=C.MAXV*(0.62+Math.random()*0.25),vx=dx/l*v,vy=dz/l*v,c=C.getBall(0),obs=tableObstacles();
+  S.ballInHand=false;S.kitchen=false;
+  if(n===0){netSend({t:'shot',cx:c.x,cy:c.y,vx,vy,spin:{x:0,y:0},obs});C.setState(S);C.startShot(c.x,c.y,vx,vy,{x:0,y:0},true,obs)}
+  else{netSend({t:'shot',cx:c.x,cy:c.y,vx:0,vy:0,spin:{x:0,y:0},obs,hit:{n,vx,vy}});C.setState(S);C.startShot(c.x,c.y,0,0,{x:0,y:0},true,obs);const b=C.getBall(n);b.vx=vx;b.vy=vy}
+  moving=true;sfx('cue',20);toast(n===0?'Tacada de bala!':'Tiro na bola '+(n>20?n-20:n)+'! A branca não tocou em nada: falta.')}
+try{if(typeof barHint==='function'){const _bh=barHint;barHint=function(){const h=_bh();if(h)return h;if(S&&S.meme&&inGame&&S.turn===myId&&!moving&&mode==='walk')return myGun.has?'Modo meme: atire numa bola para tacar (a branca = tacada normal)':'Modo meme: R pega o revólver e você taca dando tiro';return h}}}catch(e){}
 /* ================= CONTROLES ================= */
 const keys={};
 function requestLock(){if(inGame&&document.pointerLockElement!==canvas){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}}
@@ -2629,10 +2671,13 @@ function frame(now){
     if(online&&now-poseT>66){poseT=now;const avm=avatars[myId]||me;netSend({t:'pose',cos:cosPose(),cards:cardsOn?cardGame:ffOn?'ff':dmOn?(dmKind==='domino'?'dm':dmKind):'',x:+avm.x.toFixed(3),z:+avm.z.toFixed(3),yaw:+avm.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),mode,aim:aimA,pull,darts:dartMode,gun:myGun.has?(myGun.self?'self':myGun.aim?'aim':'hold'):'',ko:me.ko>0?me.ko:0})}
   }else{const t=now/9000;camera.position.set(Math.cos(t)*3.4,2.1,Math.sin(t)*2.6);camera.lookAt(0,TOP,0);
     // menu: só desenha o bar depois de tudo pronto, e a 30 quadros por segundo (o menu fica leve para digitar e clicar)
-    if(!assetsReady||document.hidden)return;const ae=document.activeElement;if(ae&&(ae.tagName==='INPUT'||ae.tagName==='SELECT')&&window.__menuR)return;if(now-(window.__menuR||0)<(QUAL==='baixa'?200:450))return;window.__menuR=now} // Média/Alta: menu a ~2 quadros por segundo, sem espelho e sem refazer sombras
+    // menu: gira liso a ~30 quadros por segundo, em resolução baixa (fica atrás do painel) e sem refazer sombras
+    if(!assetsReady||document.hidden)return;if(now-(window.__menuR||0)<32)return;window.__menuR=now;
+    const mpr=Math.min(0.6,Q.pr);if(Math.abs(renderer.getPixelRatio()-mpr)>0.001){renderer.setPixelRatio(mpr);if(composer)composer.setPixelRatio(mpr)}}
+  if(inGame&&Math.abs(renderer.getPixelRatio()-dyn.pr)>0.001){renderer.setPixelRatio(dyn.pr);if(composer)composer.setPixelRatio(dyn.pr)}
   if(window.__noRender)return;
-  updateBalls(now);dynRes(dtMs);fxTick(now);dustTick(now);
-  window.__shF=(window.__shF||0)+1;renderer.shadowMap.needsUpdate=inGame?(moving||window.__shF%2===0):window.__shF%20===0;
+  updateBalls(now);if(inGame)dynRes(dtMs);fxTick(now);dustTick(now);
+  window.__shF=(window.__shF||0)+1;renderer.shadowMap.needsUpdate=inGame?(moving||window.__shF%2===0):window.__shF<3;
   if(typeof mirror!=='undefined'&&mirror)mirror.visible=inGame||QUAL==='baixa'; // sombras: todo quadro com bola andando, senão um sim um não
   if(composer&&cfg.fx&&inGame)composer.render(dt);else renderer.render(scene,camera);
   updateVM(Math.min(0.05,(now-(window.__lastVM||now))/1000));window.__lastVM=now;
@@ -2647,10 +2692,10 @@ function renderRoom(){
   $('rCode').textContent=roomCode;
   $('rPlayers').innerHTML=lobbyPlayers.map(p=>'<div class="rp"><span class="sw" style="background:'+PCOL[p.color%6]+'"></span>'+esc(p.name)+(p.id===myId?' (você)':'')+(p.id.startsWith('H')?' <small>host</small>':'')+'<small>'+(SKINS[p.skin]?SKINS[p.skin].name:'Terno')+'</small></div>').join('');
   document.querySelectorAll('#room [data-set]').forEach(el=>{el.disabled=!isHost});
-  $('sMode').value=settings.mode;$('sFb').checked=settings.fb;$('sTimer').value=String(settings.timer);$('sFelt').value=settings.felt;$('sStake').value=String(settings.stake||0);
+  $('sMode').value=settings.mode;$('sFb').checked=settings.fb;$('sMeme').checked=!!settings.meme;$('sTimer').value=String(settings.timer);$('sFelt').value=settings.felt;$('sStake').value=String(settings.stake||0);
   $('bStart').classList.toggle('hidden',!isHost);$('rBots').classList.toggle('hidden',!isHost);$('rWait').classList.toggle('hidden',isHost);setFelt(settings.felt);
 }
-function readSettings(){settings={mode:$('sMode').value,fb:$('sFb').checked,timer:+$('sTimer').value,felt:$('sFelt').value,stake:+$('sStake').value||0};setFelt(settings.felt);if(isHost)netSend({t:'lobby',players:lobbyPlayers,settings,code:roomCode})}
+function readSettings(){settings={mode:$('sMode').value,fb:$('sFb').checked,timer:+$('sTimer').value,felt:$('sFelt').value,stake:+$('sStake').value||0,meme:$('sMeme').checked};setFelt(settings.felt);if(isHost)netSend({t:'lobby',players:lobbyPlayers,settings,code:roomCode})}
 document.querySelectorAll('#room [data-set]').forEach(el=>el.addEventListener('change',readSettings));
 $('iName').value=localStorage.getItem('s3d_name')||'';
 {const sel=$('iSkin');for(const k in SKINS){if(SKINS[k].hidden)continue;const o=document.createElement('option');o.value=k;o.textContent=SKINS[k].name;sel.appendChild(o)}
@@ -3900,6 +3945,7 @@ window.__g.finger=ax=>{const s=ax[0]==='-'?-1:1,k=ax.slice(-1);FINGER_AX=new THR
 window.__g.spec=()=>({on:SPEC.on,rp:!!RP.play,sc:SC.on,camTrans,top:topView,third:thirdOn(),ko:me.ko});
 window.__g.specCam=()=>{const o=new THREE.Object3D();const r=true;o.position.copy(SPEC.p||o.position);return [r,o.position.x,o.position.y,o.position.z,BALLY]};
 window.__g.mirrorInfo=()=>[cfg.mirror,!!mirror,mirror&&mirror.visible,QUAL];
+window.__g.deadShow=()=>deadShow();
 /* ================= PEBOLIM (TOTÓ) =================
    Mesa 3D no lado direito do bar. 1x1 ou 2x2, com robôs; amigo da sala que chega pega o lugar de um robô.
    Quem manda na partida é o host da sala (ou você, no treino): ele roda a física e manda o estado para todos.

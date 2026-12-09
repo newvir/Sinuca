@@ -45,7 +45,8 @@ function botsTick(dt,now){
           B.pull=el<T*0.5?0:Math.min(1,(el-T*0.5)/(T*0.35))*sh.power*0.8;
           if(el>T){const v=Math.max(0.8,Math.pow(sh.power,1.15)*C.MAXV),vx=Math.cos(sh.ang)*v,vy=Math.sin(sh.ang)*v,obs=tableObstacles();
             if(online)netSend({t:'shot',from:id,cx:c.x,cy:c.y,vx,vy,spin:sh.spin,obs});
-            const brk=S.isBreak&&sh.power>0.55;C.setState(S);C.startShot(c.x,c.y,vx,vy,sh.spin,true,obs);moving=true;sfx(brk&&sndBuf.abertura?'abertura':'cue',v);
+            const brk=S.isBreak&&sh.power>0.55;C.setState(S);C.startShot(c.x,c.y,vx,vy,sh.spin,true,obs);moving=true;
+            if(S.meme&&Math.random()<0.35){B.gunT=now+1200;sfx('bang',16);playAnim(id,'shoot')}else sfx(brk&&sndBuf.abertura?'abertura':'cue',v); // modo meme: o robô às vezes taca no tiro
             B.mode='walk';B.pull=0;B.job=null;B.after=now}}}
     }else{
       if(B.mode==='stance'){B.mode='walk';B.pull=0}
@@ -67,7 +68,7 @@ function botsTick(dt,now){
     {const dx=B.x-camera.position.x,dz=B.z-camera.position.z,d=Math.hypot(dx,dz);if(d<0.7&&d>1e-4&&camera.position.y<2.2){const k=(0.7-d)/d;B.x+=dx*k;B.z+=dz*k}}
     {const L=OUT_L+0.12,Wd=OUT_W+0.12;if(Math.abs(B.x)<L&&Math.abs(B.z)<Wd){if(L-Math.abs(B.x)<Wd-Math.abs(B.z))B.x=Math.sign(B.x||1)*L;else B.z=Math.sign(B.z||1)*Wd}}}
   if(now-botPoseT>90){botPoseT=now;for(const id in BOTS){if(!isBot(id))continue;const B=BOTS[id];
-    botAct(id,{t:'pose',x:+B.x.toFixed(3),z:+B.z.toFixed(3),yaw:+B.yaw.toFixed(3),pitch:0,mode:B.mode,aim:B.aim,pull:B.pull||0,darts:false,gun:(typeof rqCur!=='undefined'&&rqCur&&rqCur.id===id)?'self':'',cards:''})}}
+    botAct(id,{t:'pose',x:+B.x.toFixed(3),z:+B.z.toFixed(3),yaw:+B.yaw.toFixed(3),pitch:0,mode:B.mode,aim:B.aim,pull:B.pull||0,darts:false,gun:(typeof rqCur!=='undefined'&&rqCur&&rqCur.id===id)?'self':(B.gunT>performance.now()?'aim':''),cards:''})}}
 }
 function botReact(ev){ // reage a acontecimentos (roleta)
   if(!S||!S.bots||(online&&!isHost))return;

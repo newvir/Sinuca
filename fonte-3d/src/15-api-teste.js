@@ -37,3 +37,4 @@ window.__g.finger=ax=>{const s=ax[0]==='-'?-1:1,k=ax.slice(-1);FINGER_AX=new THR
 window.__g.spec=()=>({on:SPEC.on,rp:!!RP.play,sc:SC.on,camTrans,top:topView,third:thirdOn(),ko:me.ko});
 window.__g.specCam=()=>{const o=new THREE.Object3D();const r=true;o.position.copy(SPEC.p||o.position);return [r,o.position.x,o.position.y,o.position.z,BALLY]};
 window.__g.mirrorInfo=()=>[cfg.mirror,!!mirror,mirror&&mirror.visible,QUAL];
+window.__g.deadShow=()=>deadShow();
