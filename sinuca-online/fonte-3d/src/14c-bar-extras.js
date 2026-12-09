@@ -32,7 +32,7 @@ function drunkInput(ix,iz){if(drunk<25||(!ix&&!iz))return [ix,iz];const t=perfor
 const WAITER={x:2.95,z:-3.95};let waiterAv=null;collider(WAITER.x-0.25,WAITER.x+0.25,0,1.8,WAITER.z-0.25,WAITER.z+0.25);
 const DRINKS=[['cerveja','Cerveja gelada',10,22],['caipirinha','Caipirinha',20,38],['cachaca','Dose de cachaça',15,32],['refri','Refrigerante',5,0],['cafe','Café forte',8,-40],['agua','Água',0,-15]];
 function nearCounter(){return (Math.abs(me.x)<2.6&&me.z>-3.45&&me.z<-2.55)||Math.hypot(me.x-WAITER.x,me.z-WAITER.z)<1.5}
-function drinkMenu(){barMenu('<h3>Balcão do Seu Zé</h3><button data-m="loja" class="lojaBtn">Lojinha: tacos, camisas, boné, corrente, giz e feltro</button><p>O que vai ser? (bebida forte deixa tonto: a tela gira e o boneco anda torto; café e água ajudam)</p>'+
+function drinkMenu(){barMenu('<h3>Balcão do Seu Zé</h3><p class="mute">A lojinha (tacos, roupas, feltro) fica no suporte de tacos da parede do fundo.</p><p>O que vai ser? (bebida forte deixa tonto: a tela gira e o boneco anda torto; café e água ajudam)</p>'+
   DRINKS.map(([k,n,p,d])=>`<button data-m="${k}">${n} <small>${p?p+' fichas':'grátis'}${d>0?' · tontura +'+d:d<0?' · tontura '+d:''}</small></button>`).join('')+`<p class="mute">Suas fichas: ${Carteira.get()} · tontura: ${Math.round(drunk)}%</p>`,
   k=>{if(k==='loja'){setTimeout(lojaMenu,0);return false}const d=DRINKS.find(x=>x[0]===k);if(!d)return;if(Carteira.get()<d[2]){toast('Fichas insuficientes.');return false}
     if(d[2])Carteira.add(-d[2],'bar');drunk=Math.max(0,drunk+d[3]);doEmote(myId,'beber');netSend({t:'emote',kind:'beber'});sfx('beber',8);
@@ -213,7 +213,7 @@ function armWrestIK(av,mc,m){if(!av.arm)return;const s=av.arm.side,ang=clamp(av.
 
 /* ---------------- quem está perto (E) e dicas ---------------- */
 function barE(){if(nearRing())return bxMenu;if(nearArm())return awMenu;if(nearJuke())return jukeMenu;if(nearCans())return canStart;if(nearCounter())return drinkMenu;return null}
-function barHint(){if(nearRing())return 'E: subir no ringue (lutar contra robô ou amigo)';if(nearArm())return 'E: braço de ferro';if(nearJuke())return 'E: jukebox (músicas do YouTube)';if(nearCans())return 'E: tiro às latinhas (30 segundos)';if(nearCounter())return 'E: balcão do Seu Zé (bebidas e lojinha)';return ''}
+function barHint(){if(nearRing())return 'E: subir no ringue (lutar contra robô ou amigo)';if(nearArm())return 'E: braço de ferro';if(nearJuke())return 'E: jukebox (músicas do YouTube)';if(nearCans())return 'E: tiro às latinhas (30 segundos)';if(nearCounter())return 'E: pedir uma bebida no balcão';return ''}
 function barNet(m){if(m.t.startsWith('aw'))return awNet(m);
   if(m.t==='jb'){const qn=JSON.stringify(JB.q);JB=m.s;jbApply();if(JSON.stringify(JB.q)!==qn)jbMenuRefresh();return}
   if(m.t==='jbReq'){if(jbOwner())jbReq(m.act,m.id,m.by,m.i,m.d);return}

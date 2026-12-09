@@ -99,7 +99,7 @@ function lojaMenu(cat){cat=cat||window.__lojaCat||'cue';window.__lojaCat=cat;con
   const rows=L.itens.map(([k,n,p])=>{const have=owns(cat,k),using=cat!=='felt'&&cur===k;
     return `<button data-m="${have?'use':'buy'}:${cat}:${k}" class="${using?'on':''}">${n} <small>${using?'usando':have?(cat==='felt'?'já é seu: escolha em "Cor da mesa"':'usar'):window.__buyArm===cat+':'+k?'clique de novo para comprar por '+p+' fichas':p+' fichas'}</small></button>`}).join('');
   const pv=cat==='cue'?'<div class="pvBox"><div id="pvSlot"></div><div id="pvName"></div><small class="mute">passe o mouse num taco para ver</small></div>':'';
-  barMenu(`<h3>Lojinha do Seu Zé</h3><p class="mute">Só muda o visual. Os outros jogadores veem o que você usa.</p><div class="lojaTabs">${tabs}</div>${pv}<div class="lojaList">${rows}</div><button data-m="drinks">Voltar para as bebidas</button><p class="mute">Suas fichas: ${Carteira.get()}</p>`,v=>{
+  barMenu(`<h3>Lojinha de tacos</h3><p class="mute">Só muda o visual. Os outros jogadores veem o que você usa.</p><div class="lojaTabs">${tabs}</div>${pv}<div class="lojaList">${rows}</div><p class="mute">Suas fichas: ${Carteira.get()}</p>`,v=>{
     const [a,c,...kr]=v.split(':'),k=kr.join(':');
     if(a==='drinks'){setTimeout(drinkMenu,0);return false}
     if(a==='tab'){setTimeout(()=>lojaMenu(c),0);return false}
@@ -115,3 +115,12 @@ function lojaFelts(){for(const sel of ['soloFelt','sFelt']){const el=$(sel);if(!
   for(const [k,n] of LOJA.felt.itens){let o=el.querySelector('option[value="'+k+'"]');const have=owns('felt',k);
     if(!o){o=document.createElement('option');o.value=k;el.appendChild(o)}o.textContent=n+(have?'':' (lojinha)');o.disabled=!have}}}
 lojaFelts();
+
+/* a lojinha fica no suporte de tacos da parede do fundo: E perto dele abre direto na aba de tacos */
+const RACK={x:-1.2,z:ROOM.z-0.05};
+function nearRack(){return mode==='walk'&&Math.hypot(me.x-RACK.x,me.z-(RACK.z-0.45))<0.85}
+{const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');g.fillStyle='#1a0e06';g.fillRect(0,0,512,128);g.strokeStyle='#e9b84a';g.lineWidth=8;g.strokeRect(6,6,500,116);
+  g.fillStyle='#ffd27a';g.font='bold 54px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText('LOJINHA',256,52);g.font='26px Georgia';g.fillStyle='#f3e2c0';g.fillText('tacos · roupas · E para ver',256,98);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;const sg=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.155),new THREE.MeshBasicMaterial({map:t}));sg.position.set(RACK.x,2.02,RACK.z-0.04);sg.rotation.y=Math.PI;scene.add(sg)}
+try{if(typeof barE==='function'){const _be=barE;barE=function(){if(nearRack())return ()=>lojaMenu('cue');return _be()}}}catch(e){console.warn('encaixe barE loja',e)}
+try{if(typeof barHint==='function'){const _bh=barHint;barHint=function(){if(nearRack())return 'E: lojinha (comprar ou trocar de taco, roupas e feltro)';return _bh()}}}catch(e){console.warn('encaixe barHint loja',e)}

@@ -157,7 +157,7 @@ function tcMenu(){const G=tcG;if(tcSeat<0&&miniBusy()&&!(G.ph==='play'&&G.seats.
     '<p>1x1 contra robô:</p><div class="bxRow">'+Object.entries(TC_LV).map(([k,v])=>`<button data-m="2:${k}">${v.nome}<small>+${v.prize} fichas</small></button>`).join('')+'</div>'+
     '<p>2x2 em duplas (você e um robô contra dois robôs; amigos entram no lugar dos robôs):</p><div class="bxRow">'+Object.entries(TC_LV).map(([k,v])=>`<button data-m="4:${k}">${v.nome}</button>`).join('')+'</div>',
     v=>{const [n,lv]=v.split(':');if(!TC_LV[lv])return;if(tcHost())tcStart(lv,+n);else netSend({t:'tcStart',lv,n:+n,name:myName})})}
-function tcNear(){return Math.hypot(me.x-TC.x,me.z-TC.z)<1.3&&tcSeat<0}
+function tcNear(){const d=Math.hypot(me.x-TC.x,me.z-TC.z);if(typeof nearRack==='function'&&nearRack()&&Math.hypot(me.x-RACK.x,me.z-(RACK.z-0.45))<d)return false;return d<1.3&&tcSeat<0} // mais perto do suporte de tacos: E abre a lojinha
 
 /* ---------- o que chega (todos) ---------- */
 function tcApplyPub(m){const G=tcG;if(!tcHost()){G.ph=m.ph;G.n=m.n;G.seats=m.seats;G.sc=m.sc;G.seq=m.seq;G.win=m.win;G.h=m.h||null}

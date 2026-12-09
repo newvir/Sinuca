@@ -29,3 +29,6 @@ addEventListener('keydown',e=>{if(!inGame||chatOpen||e.repeat)return;
   if(SPEC.on&&['KeyW','KeyA','KeyS','KeyD','Escape'].includes(e.code))specToggle(false)});
 try{if(typeof barHint==='function'){const _bh=barHint;barHint=function(){const h=_bh();if(h)return h;if(!SPEC.on&&specCan()&&!moving)return 'O: assistir a tacada pela visão de quem joga';return h}}}catch(e){console.warn('encaixe barHint assistir',e)}
 try{if(typeof barTick==='function'){const _bt=barTick;barTick=function(dt,now){_bt(dt,now);try{specTick(dt)}catch(e){console.warn('assistir',e)}}}}catch(e){console.warn('encaixe barTick assistir',e)}
+/* rede de segurança: boneco novo nasce escondido até a primeira pose; se por algum motivo ele não for mostrado, mostra em 2 s */
+setInterval(()=>{try{const now=performance.now();for(const id in avatars){const a=avatars[id];for(const m of [a.model,a.suit]){if(!m||!m.userData||!m.userData.born||m.userData.shown)continue;
+  if(m.visible)m.userData.shown=true;else if(now-m.userData.born>2000){m.visible=true;m.userData.shown=true}}}}catch(e){}},500);

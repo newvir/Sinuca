@@ -4,7 +4,7 @@ const TUT_STEPS=[
   {txt:'Bem-vindo ao bar! Ande com <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> e olhe com o mouse. Vá até a mesa de sinuca.',done:()=>TUT.walked>1.2&&Math.abs(me.x)<OUT_L+1.2&&Math.abs(me.z)<OUT_W+1.2}, /* precisa andar de verdade, não basta já nascer perto */
   {txt:()=>mode==='place'?'Bola na mão: mova o mouse para posicionar a branca e clique para confirmar.':'Quando for a sua vez, aperte <kbd>E</kbd> perto da mesa para se posicionar na bola.',done:()=>TUT.enteredStance,wait:()=>!(S&&S.turn===myId)?'Espere a sua vez (o nome em cima mostra quem joga).':''},
   {txt:'Mire com o mouse. Para tacar: <b>segure o botão esquerdo</b>, puxe o mouse para trás e empurre para frente. Mais rápido = mais forte.',done:()=>moving&&RP.rec&&RP.rec.mine},
-  {txt:'Boa! Perto de cada coisa do bar (dardos, cartas, truco, pebolim, ringue, jukebox, balcão) aparece embaixo a tecla para usar. <kbd>F1</kbd> mostra todas as teclas.',done:()=>performance.now()-TUT.stepT>7000}];
+  {txt:'Boa! Perto de cada coisa do bar (dardos, cartas, truco, pebolim, ringue, jukebox, balcão e a lojinha no suporte de tacos) aparece embaixo a tecla para usar. <kbd>F1</kbd> mostra todas as teclas.',done:()=>performance.now()-TUT.stepT>7000}];
 function tutStepReset(){TUT.walked=0;TUT.px=me.x;TUT.pz=me.z;TUT.enteredStance=false;TUT.pm=mode}
 function tutStart(force){if(!force&&localStorage.getItem('s3d_tut')==='1')return;TUT.on=true;TUT.i=0;TUT.base=0;TUT.stepT=performance.now();tutStepReset();
   if(mode==='place'||mode==='stance'){TUT.i=1;TUT.base=1} // já começou na mesa com a bola na mão: o passo de andar não faz sentido

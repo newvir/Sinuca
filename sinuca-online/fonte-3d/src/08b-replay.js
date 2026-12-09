@@ -15,6 +15,7 @@ function rpFrame(){if(!S)return;if(!RP.rec)rpBegin();const r=RP.rec;
 function rpEnd(sh){const r=RP.rec;RP.rec=null;if(SC.on){SC.on=false;camTrans=0.6}
   if(!r||r.f.length<10)return;RP.last=r;
   if(!sh||sh.cueIn||sh.timeout||!cfg.replay)return;
+  if(!r.mine&&!(typeof SPEC!=='undefined'&&SPEC.on))return; // replay sozinho só da sua tacada ou de quem você está assistindo (H revê qualquer uma)
   const pots=r.pots.filter(q=>q.n>0);if(!pots.length)return;let why='';
   if(pots.length>=3)why=pots.length+' bolas numa tacada só!';
   else if(pots.some(q=>q.rails>=2))why='Tabela dupla!';

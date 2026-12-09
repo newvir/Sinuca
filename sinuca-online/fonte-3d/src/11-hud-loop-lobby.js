@@ -20,10 +20,10 @@ function updateAvatars(dt,now){
   for(const id in avatars){const av=avatars[id],p=S.players[id];if(!p){av.root.visible=false;av.cue.visible=false;continue}
     if(av.label){const dx=camera.position.x-av.root.position.x,dz=camera.position.z-av.root.position.z;av.label.visible=(id===myId?thirdPerson:dx*dx+dz*dz>1.7*1.7)&&!(mode==='ring'&&av.bx);}
     if(id===myId){av.spd=window.__forceSpd||Math.hypot(me.vx,me.vz);av.x=me.x;av.z=me.z;av.yaw=me.yaw;av.pitch=me.pitch;av.mode=mode;av.aim=aimA;av.pull=pull;av.darts=dartMode;av.gun=myGun.has?(myGun.self?'self':myGun.aim?'aim':'hold'):'';
-    if((av.mode==='stance'||av.mode==='place')&&(!S||S.turn!==id||S.over))av.mode='walk';
-    {const sm=av.suit;if(sm&&!sm.visible&&sm.userData.born&&(sm.userData.posed||performance.now()-sm.userData.born>2500))sm.visible=true} // só quem está com a vez fica na pose de tacada
       if(mode==='stance'&&S){const w=cueW(),dx=Math.cos(aimA),dz=Math.sin(aimA),sp=stanceSpot(w,dx,dz);av.x=sp.x;av.z=sp.z;av.yaw=Math.atan2(dx,dz)+Math.PI}}
     else{av.spd=Math.hypot(av.tx-av.x,av.tz-av.z)*8;av.ko=av.koUntil?Math.max(0,(av.koUntil-performance.now())/1000):0;const k=1-Math.exp(-dt*10);av.x+=(av.tx-av.x)*k;av.z+=(av.tz-av.z)*k;let dy=av.tyaw-av.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.yaw+=dy*k}
+    if((av.mode==='stance'||av.mode==='place')&&(!S||S.turn!==id||S.over))av.mode='walk';
+    {const sm=av.suit;if(sm&&!sm.visible&&sm.userData.born&&(sm.userData.posed||performance.now()-sm.userData.born>2500))sm.visible=true} // só quem está com a vez fica na pose de tacada
     const first=id===myId&&!topView&&mode==='walk'&&!thirdOn();
     const hideMe=id===myId&&(first||((mode==='stance'||mode==='place')&&!topView))&&!(me.ko>0);
     av.root.visible=!p.left&&(!hideMe||cfg.mirror);

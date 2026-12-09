@@ -262,3 +262,8 @@ NOVO / CORREÇÕES (dezembro, noite):
 - Travadas: (1) a partida só começa quando a preparação dos gráficos terminou (antes dava para entrar no meio e tudo
   compilava jogando); (2) com internet lenta o jogo não pula mais a preparação; (3) as camisas de cada cor são pintadas
   no carregamento, não na hora de entrar; (4) as duas luzes da mesa ficam sempre acesas no Baixa.
+- LOJINHA agora fica no SUPORTE DE TACOS da parede do fundo (placa "LOJINHA"): chegue perto e aperte E para comprar
+  ou trocar de taco, roupas, giz e feltro. O balcão do Seu Zé ficou só com as bebidas.
+- Replay automático só aparece da sua tacada ou de quem você está assistindo (O). H revê qualquer tacada.
+- Corrigido: boneco sumindo (às vezes ficava só o taco e o nome). E a regra "só quem tem a vez fica na pose de tacada"
+  agora vale para todos os bonecos, não só o seu.
