@@ -98,7 +98,7 @@ def main():
         page.screenshot(path=f"{SHOTS}/00_lobby.png")
         # ---------- 2) treino solo ----------
         print("\n== 2. Treino solo ==")
-        page.fill("#iName", "Derivan"); page.click("#bSolo"); page.wait_for_timeout(400)
+        page.fill("#iName", "Derivan"); page.click("#bSolo"); page.wait_for_function("window.__g.inGame", timeout=20000); page.wait_for_timeout(400)
         ok(page.evaluate("window.__g.inGame"), "entra no jogo")
         ok(page.evaluate("window.__g.mode") == "place", "começa com bola na mão (posicionar)", page.evaluate("window.__g.mode"))
         ok(page.evaluate("window.__g.modelsOk.mesa&&window.__g.modelsOk.taco&&window.__g.modelsOk.revolver") or not MOCK, "modelos (mesa, taco, revólver) carregados")
@@ -228,7 +228,9 @@ def main():
         ok(P[1].evaluate("document.getElementById('sTimer').value") == "60", "configuração do host chega nos convidados")
         ok(P[1].evaluate("document.getElementById('sTimer').disabled"), "convidado não pode mudar configuração")
         P[0].screenshot(path=f"{SHOTS}/10_sala.png")
-        P[0].click("#bStart"); P[0].wait_for_timeout(700)
+        P[0].click("#bStart")
+        for p in P: p.wait_for_function("window.__g.inGame", timeout=20000)
+        P[0].wait_for_timeout(700)
         ok(all(p.evaluate("window.__g.inGame") for p in P), "todos entram na partida")
         ok(all(len(p.evaluate("window.__g.avatars()")) == 3 for p in P), "3 personagens em cada tela")
         ids = [p.evaluate("window.__g.myId") for p in P]

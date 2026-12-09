@@ -240,7 +240,8 @@ CORREÇÕES (relatório v18):
 
 CORREÇÕES (relatório v19):
 - Ombro: 30% do giro do braço agora vai para a clavícula; mirando, o ombro não abre mais.
-- Joinha montado à mão: cotovelo dobrado, antebraço pra cima, mão fechada na altura do ombro e polegar pra cima.
+- Joinha montado à mão (sem o clipe, que inclinava o corpo): mão sobe em 0,3 s até a altura do ombro, perto do peito,
+  punho fechado e polegar pra cima; segura ~2 s e desce.
 - Recuo do tiro visível para todos: as mãos sobem e voltam (além da tremida de câmera para quem atirou).
 - Tutorial: teleporte até a mesa não conta como andar; se o jogo começa com a bola na mão, o tutorial começa
   direto em "Bola na mão: mova o mouse e clique para posicionar a branca".
@@ -249,3 +250,15 @@ CORREÇÕES (relatório v19):
 - Nocaute conferido: deitado, cabeça e peito ficam acima do chão.
 - PASTA lib: rode "sh baixar-three.sh" uma vez no Codespaces (ou extraia o lib_offline_sinuca.zip na raiz) e suba
   a pasta lib junto. Sem isso o jogo usa o CDN.
+
+NOVO / CORREÇÕES (dezembro, noite):
+- ASSISTIR: quando não é a sua vez, aperte O. A câmera vai para trás da branca, um pouco acima e de lado, do jeito de
+  quem está jogando: dá para ver o taco puxando e batendo na bola (só quem assiste vê essa batida; quem taca está em
+  1ª pessoa). Na tacada a câmera segue a bola. O de novo, WASD ou a sua vez chegar: volta.
+- Só quem está com a vez fica na pose de tacada; os outros ficam em pé.
+- Revólver em 1ª pessoa estava com o cano virado para você: agora aponta para frente.
+- Boneco em T aparecendo na mesa ao abrir a sala: o boneco de teste do carregamento fica fora da vista, e os bonecos só
+  aparecem depois da primeira pose.
+- Travadas: (1) a partida só começa quando a preparação dos gráficos terminou (antes dava para entrar no meio e tudo
+  compilava jogando); (2) com internet lenta o jogo não pula mais a preparação; (3) as camisas de cada cor são pintadas
+  no carregamento, não na hora de entrar; (4) as duas luzes da mesa ficam sempre acesas no Baixa.

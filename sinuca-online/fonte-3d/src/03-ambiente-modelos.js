@@ -26,7 +26,7 @@ function captureEnv(){try{
   if(envRT)envRT.dispose();envRT=env;scene.environment=env.texture;
   hid.forEach(o=>o.visible=true);shades.forEach((o,i)=>o.visible=sv[i]);
 }catch(e){console.warn('ambiente',e)}}
-setTimeout(()=>{if(!scene.environment&&!warming){captureEnv();assetsReady=true}},25000);
+setTimeout(()=>{if(!assetsReady)startWarm()},25000); // internet lenta: prepara com o que já chegou, mas prepara (antes pulava e tudo compilava no meio do jogo)
 // pós-processamento: Média = brilho leve + cor de cinema + vinheta; Alta = isso + oclusão de ambiente (GTAO) + MSAA + granulado de filme
 let aoCam=null;
 /* peças extras do three.js: primeiro da pasta lib (rode baixar-three.sh uma vez), senão do CDN */
@@ -86,15 +86,16 @@ LM.onProgress=(url,done,total)=>{const el=$('loadBar');if(!el)return;el.classLis
 /* primeira carga sem travar o menu: enquanto carrega, o fundo 3D não é desenhado; no fim os shaders são compilados
    em segundo plano (compileAsync), as texturas sobem para a placa aos poucos e só então o bar aparece atrás do menu */
 let assetsReady=false,warming=false;
-LM.onLoad=()=>{if(warming||assetsReady)return;warming=true;$('loadTxt').textContent='Preparando o bar...';warmUp().finally(()=>{assetsReady=true;warming=false;const el=$('loadBar');if(el)el.classList.add('hidden');$('loadTxt').textContent=''})};
+function startWarm(){if(warming||assetsReady)return;warming=true;$('loadTxt').textContent='Preparando o bar...';warmUp().finally(()=>{assetsReady=true;warming=false;const el=$('loadBar');if(el)el.classList.add('hidden');$('loadTxt').textContent=''})}
+LM.onLoad=startWarm;
 const idle=ms=>new Promise(r=>(window.requestIdleCallback?requestIdleCallback(()=>r(),{timeout:ms}):setTimeout(r,ms)));
 /* Baixa: no máximo 3 luzes pontuais e 2 spots acesas, as que estão mais perto da câmera (o número fica fixo, então não recompila).
    As luminárias continuam brilhando pelo material; só a luz de verdade apaga. */
 const LB={pts:[],spots:[],on:QUAL==='baixa'};
-function lightBudget(){if(!LB.on)return;const now=performance.now();if(!LB.t||now-LB.t>3000){LB.t=now;LB.pts=[];LB.spots=[];scene.traverse(o=>{if(o.isPointLight&&(o.intensity>0||o.userData.lb))LB.pts.push(o);else if(o.isSpotLight)LB.spots.push(o)})}
+function lightBudget(){if(!LB.on)return;const now=performance.now();if(!LB.t||now-LB.t>3000){LB.t=now;LB.pts=[];LB.spots=[];scene.traverse(o=>{if(o.isPointLight&&(o.intensity>0||o.userData.lb))LB.pts.push(o);else if(o.isSpotLight&&!o.castShadow)LB.spots.push(o)})} // os spots da mesa (com sombra) ficam sempre acesos: senão metade do feltro escurecia
   const c=camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2.5).add(camera.position),v=new THREE.Vector3(), // ponto 2,5 m à frente: luz do que você está vendo
-    pick=(L,n)=>{const sc=L.map(l=>{l.getWorldPosition(v);const d=v.distanceToSquared(c);return [l,l.intensity/(1+d)]}).sort((a,b)=>b[1]-a[1]);sc.forEach(([l],i)=>l.visible=i<n)};
-  pick(LB.pts,3);pick(LB.spots,2)}
+    pick=(L,n)=>{const sc=L.map(l=>{l.getWorldPosition(v);const d=v.distanceToSquared(c),room=(v.x<-5.6)===(camera.position.x<-5.6)?1:0.01;return [l,room*l.intensity/(1+d)]}).sort((a,b)=>b[1]-a[1]);sc.forEach(([l],i)=>l.visible=i<n)};
+  pick(LB.pts,3);pick(LB.spots,1)}
 if(LB.on)setInterval(()=>{try{lightBudget()}catch(e){}},250);
 const wStep=(i,t)=>{const el=$('loadTxt');if(el)el.textContent='Preparando gráficos '+i+'/6: '+t+'...';const b=$('loadBar');if(b){b.classList.remove('hidden');b.querySelector('i').style.width=Math.round(i/6*100)+'%'}};
 async function warmUp(){lightBudget();wStep(1,'texturas');
@@ -111,10 +112,18 @@ async function warmUp(){lightBudget();wStep(1,'texturas');
 async function warmShaders(){const hid=[];let dummy=null;try{const cam=camera.clone();cam.layers.enableAll();
   /* o compile só olha o que está visível: liga tudo (bolas, taco, arma...) e põe um boneco de mentira, assim nada compila na hora do jogo */
   scene.traverse(o=>{if(!o.visible&&!o.isLight){hid.push(o);o.visible=true}});
-  try{const tpl=await Promise.race([loadSkin('cj'),new Promise(r=>setTimeout(r,6000))]);if(tpl&&SKINS.cj&&SKINS.cj.rigged){dummy=buildSkinned(tpl,'#888888',SKINS.cj.norm);dummy.position.set(0,0.05,0);scene.add(dummy)}}catch(e){}
+  try{const tpl=await Promise.race([loadSkin('cj'),new Promise(r=>setTimeout(r,6000))]);if(tpl&&SKINS.cj&&SKINS.cj.rigged){dummy=buildSkinned(tpl,'#888888',SKINS.cj.norm);dummy.visible=true;dummy.position.set(0,-40,0);scene.add(dummy)}}catch(e){}
   if(renderer.compileAsync){await renderer.compileAsync(scene,cam);await idle(60);if(gunScene)await renderer.compileAsync(gunScene,gunCam)}
   else{renderer.compile(scene,cam);if(gunScene)renderer.compile(gunScene,gunCam)}
+  /* o espelho (e o reflexo do ambiente) desenham a cena numa textura, sem tone mapping: são outras versões de cada shader.
+     Compila essas também agora, senão cada objeto que aparece no espelho pela primeira vez dá uma travada */
+  try{const crt=new THREE.WebGLCubeRenderTarget(16),cc=new THREE.CubeCamera(0.05,40,crt);cc.layers.enableAll();scene.add(cc); // olha pros 6 lados: todo objeto entra
+    for(const p of [[0,1.4,0],[3.5,1.4,-2.5],[-3.5,1.4,2.5],[-8.9,1.4,0]]){cc.position.set(p[0],p[1],p[2]);cc.update(renderer,scene);await idle(40)}
+    scene.remove(cc);crt.dispose()}catch(e){console.warn('pré-compilar reflexo',e)}
   wStep(3,'sombras');await idle(80);renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera); // sombras (inclusive de boneco com esqueleto) também
+  /* camisas: a cor de cada jogador é pintada na textura do CJ; faz agora, uma por vez, e não na hora de entrar no bar */
+  try{const tpl=await loadSkin('cj');let map=null;tpl&&tpl.traverse(o=>{if(!map&&o.isMesh&&o.material&&o.material.map&&/body.?upper|shirt|camisa/i.test((o.name||'')+' '+(o.material.name||'')))map=o.material.map});
+    if(map)for(const c of [...PCOL,...Object.values(SHIRT_HEX||{})]){const t=shirtTex(map,c);if(t&&renderer.initTexture)renderer.initTexture(t);await idle(25)}}catch(e){}
 }catch(e){console.warn('pré-compilar',e)}finally{for(const o of hid)o.visible=false;if(dummy)scene.remove(dummy)}}
 const gltfLoader=new GLTFLoader(LM);
 const procTable=[...tableGroup.children];
@@ -169,7 +178,8 @@ gltfLoader.load('modelos/revolver.glb',g=>{
     const pivot=new THREE.Group();pivot.position.copy(cc);holder.add(pivot);pivot.updateMatrixWorld(true);pivot.attach(cyl);gunCyl=pivot;
     pivot.userData.axis=ax;pivot.userData.q0=pivot.quaternion.clone()}
   modelsOk.revolver=true;revHolder=holder;
-  vm=new THREE.Group();const vh=holder.clone();vh.rotation.y=VM_ROT;vm.add(vh);vm.scale.setScalar(0.32);vm.visible=false;gunScene.add(vm);
+  vm=new THREE.Group();const vh=holder.clone();vh.rotation.y=-VM_ROT; // cano para longe de quem segura (estava virado para a câmera)
+  vm.add(vh);vm.scale.setScalar(0.32);vm.visible=false;gunScene.add(vm);
   vmFlash=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0.9}));vmFlash.visible=false;gunScene.add(vmFlash);
 },undefined,()=>{});
 let vm=null,vmFlash=null,vmKick=0,vmAim=0;const VM_ROT=Math.PI/2;

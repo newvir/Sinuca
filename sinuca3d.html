@@ -70,6 +70,7 @@ html,body{height:100%;overflow:hidden;background:#0b0705;color:#eee;font-family:
 @media (max-height:720px){#bxMenu .cuePrev{max-width:300px}#bxMenu .lojaList{max-height:22vh}#bxMenu .pvBox small{display:none}}#pvName{color:#5a2c08;font-weight:800;font-size:14px}#bxMenu .pvBox .mute{color:#6a5030}#bxMenu .lojaBtn{background:#3a2610;border-color:#e9b84a}
 #betBox{position:fixed;right:14px;top:110px;z-index:4;background:rgba(10,6,4,.72);border:1px solid #6a4a20;border-radius:10px;padding:8px 12px;color:#ffeccb;font:13px system-ui,sans-serif;max-width:260px;pointer-events:none}#betBox b{color:#ffd27a}#betBox kbd{background:#f3e2c0;color:#2a1a0e;border-radius:4px;padding:0 5px;font:700 12px monospace}
 #bxMenu .betRow{display:flex;gap:4px;align-items:center;margin:4px 0}#bxMenu .betRow b{flex:1}#bxMenu .betRow button{padding:5px 8px}
+#specBar{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:6;background:rgba(10,6,4,.75);border:1px solid #6fb0ff;border-radius:10px;padding:7px 14px;color:#e8f2ff;font:600 14px system-ui,sans-serif;pointer-events:none}#specBar b{color:#6fb0ff;letter-spacing:2px;margin-right:8px}#specBar small{opacity:.7;margin-left:10px}
 #rpBar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:7;background:rgba(10,6,4,.78);border:1px solid #e9b84a;border-radius:10px;padding:8px 16px;color:#ffe8b0;font:600 15px system-ui,sans-serif;pointer-events:none;box-shadow:0 6px 20px #000a}
 #rpBar b{color:#ff4d3a;letter-spacing:2px;margin-right:8px;animation:rpb 1s steps(2) infinite}#rpBar small{opacity:.7;margin-left:10px}@keyframes rpb{50%{opacity:.3}}
 body.replay::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 120px 30px #000c}
@@ -198,7 +199,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
 <div id="stats" class="hidden" style="position:fixed;left:8px;top:30px;z-index:6;background:rgba(0,0,0,.6);color:#cfe;font:12px/1.5 monospace;padding:6px 9px;border-radius:8px;pointer-events:none"></div>
 <div id="fichasHud" class="hidden" style="position:fixed;right:14px;top:58px;z-index:5;font-size:13px;font-weight:700;color:#ffd54a;text-shadow:0 1px 3px #000"></div>
 <div id="bxHud" class="hidden"><div class="bars"><div class="side a" id="bxA"><div class="n"></div><div class="hp"><i></i></div><div class="st"><i></i></div><div class="kd"></div></div><div id="bxT"></div><div class="side b" id="bxB"><div class="n"></div><div class="hp"><i></i></div><div class="st"><i></i></div><div class="kd"></div></div></div></div>
-<div id="rpBar" class="hidden"></div><div id="betBox" class="hidden"></div><div id="tut" class="hidden"></div><div id="bxMsg"></div><div id="bxUp" class="hidden">Aperte ESPAÇO rápido para levantar!<div><i></i></div></div>
+<div id="rpBar" class="hidden"></div><div id="specBar" class="hidden"></div><div id="betBox" class="hidden"></div><div id="tut" class="hidden"></div><div id="bxMsg"></div><div id="bxUp" class="hidden">Aperte ESPAÇO rápido para levantar!<div><i></i></div></div>
 <div id="bxHelp" class="hidden">Clique esq.: jab · Clique dir.: direto · Q gancho · F uppercut · Shift+golpe: no corpo · R combo · Espaço: defesa · C esquiva (S+C para trás) · Z provoca · WASD anda · E desiste</div>
 <div id="bxMenu" class="hidden"></div>
 <div id="drunkHud" class="hidden">Tontura<div><i></i></div></div><div id="canHud" class="hidden"></div><div id="jbNow" class="hidden"></div>
@@ -232,6 +233,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     <li>Tacar: segure o <b>botão esquerdo</b> (ou <kbd>Ctrl</kbd>), puxe o mouse para trás e empurre para frente. Quanto mais rápido e mais longe, mais forte.</li>
     <li><kbd>Shift</kbd> + mouse: efeito (alto, baixo, lados)</li>
     <li><kbd>H</kbd> revê a última tacada em câmera lenta (lance bonito passa sozinho; Espaço pula)</li>
+    <li><kbd>O</kbd> quando não é a sua vez: assiste a tacada pela visão de quem joga (O ou WASD volta)</li>
     <li>Segure o <b>botão direito</b> para olhar em volta</li>
     <li>Segure <kbd>Tab</kbd>: vista de cima da mesa</li>
     <li>Bola na mão: mova o mouse e clique para confirmar</li>
@@ -1102,7 +1104,7 @@ function captureEnv(){try{
   if(envRT)envRT.dispose();envRT=env;scene.environment=env.texture;
   hid.forEach(o=>o.visible=true);shades.forEach((o,i)=>o.visible=sv[i]);
 }catch(e){console.warn('ambiente',e)}}
-setTimeout(()=>{if(!scene.environment&&!warming){captureEnv();assetsReady=true}},25000);
+setTimeout(()=>{if(!assetsReady)startWarm()},25000); // internet lenta: prepara com o que já chegou, mas prepara (antes pulava e tudo compilava no meio do jogo)
 // pós-processamento: Média = brilho leve + cor de cinema + vinheta; Alta = isso + oclusão de ambiente (GTAO) + MSAA + granulado de filme
 let aoCam=null;
 /* peças extras do three.js: primeiro da pasta lib (rode baixar-three.sh uma vez), senão do CDN */
@@ -1162,15 +1164,16 @@ LM.onProgress=(url,done,total)=>{const el=$('loadBar');if(!el)return;el.classLis
 /* primeira carga sem travar o menu: enquanto carrega, o fundo 3D não é desenhado; no fim os shaders são compilados
    em segundo plano (compileAsync), as texturas sobem para a placa aos poucos e só então o bar aparece atrás do menu */
 let assetsReady=false,warming=false;
-LM.onLoad=()=>{if(warming||assetsReady)return;warming=true;$('loadTxt').textContent='Preparando o bar...';warmUp().finally(()=>{assetsReady=true;warming=false;const el=$('loadBar');if(el)el.classList.add('hidden');$('loadTxt').textContent=''})};
+function startWarm(){if(warming||assetsReady)return;warming=true;$('loadTxt').textContent='Preparando o bar...';warmUp().finally(()=>{assetsReady=true;warming=false;const el=$('loadBar');if(el)el.classList.add('hidden');$('loadTxt').textContent=''})}
+LM.onLoad=startWarm;
 const idle=ms=>new Promise(r=>(window.requestIdleCallback?requestIdleCallback(()=>r(),{timeout:ms}):setTimeout(r,ms)));
 /* Baixa: no máximo 3 luzes pontuais e 2 spots acesas, as que estão mais perto da câmera (o número fica fixo, então não recompila).
    As luminárias continuam brilhando pelo material; só a luz de verdade apaga. */
 const LB={pts:[],spots:[],on:QUAL==='baixa'};
-function lightBudget(){if(!LB.on)return;const now=performance.now();if(!LB.t||now-LB.t>3000){LB.t=now;LB.pts=[];LB.spots=[];scene.traverse(o=>{if(o.isPointLight&&(o.intensity>0||o.userData.lb))LB.pts.push(o);else if(o.isSpotLight)LB.spots.push(o)})}
+function lightBudget(){if(!LB.on)return;const now=performance.now();if(!LB.t||now-LB.t>3000){LB.t=now;LB.pts=[];LB.spots=[];scene.traverse(o=>{if(o.isPointLight&&(o.intensity>0||o.userData.lb))LB.pts.push(o);else if(o.isSpotLight&&!o.castShadow)LB.spots.push(o)})} // os spots da mesa (com sombra) ficam sempre acesos: senão metade do feltro escurecia
   const c=camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2.5).add(camera.position),v=new THREE.Vector3(), // ponto 2,5 m à frente: luz do que você está vendo
-    pick=(L,n)=>{const sc=L.map(l=>{l.getWorldPosition(v);const d=v.distanceToSquared(c);return [l,l.intensity/(1+d)]}).sort((a,b)=>b[1]-a[1]);sc.forEach(([l],i)=>l.visible=i<n)};
-  pick(LB.pts,3);pick(LB.spots,2)}
+    pick=(L,n)=>{const sc=L.map(l=>{l.getWorldPosition(v);const d=v.distanceToSquared(c),room=(v.x<-5.6)===(camera.position.x<-5.6)?1:0.01;return [l,room*l.intensity/(1+d)]}).sort((a,b)=>b[1]-a[1]);sc.forEach(([l],i)=>l.visible=i<n)};
+  pick(LB.pts,3);pick(LB.spots,1)}
 if(LB.on)setInterval(()=>{try{lightBudget()}catch(e){}},250);
 const wStep=(i,t)=>{const el=$('loadTxt');if(el)el.textContent='Preparando gráficos '+i+'/6: '+t+'...';const b=$('loadBar');if(b){b.classList.remove('hidden');b.querySelector('i').style.width=Math.round(i/6*100)+'%'}};
 async function warmUp(){lightBudget();wStep(1,'texturas');
@@ -1187,10 +1190,18 @@ async function warmUp(){lightBudget();wStep(1,'texturas');
 async function warmShaders(){const hid=[];let dummy=null;try{const cam=camera.clone();cam.layers.enableAll();
   /* o compile só olha o que está visível: liga tudo (bolas, taco, arma...) e põe um boneco de mentira, assim nada compila na hora do jogo */
   scene.traverse(o=>{if(!o.visible&&!o.isLight){hid.push(o);o.visible=true}});
-  try{const tpl=await Promise.race([loadSkin('cj'),new Promise(r=>setTimeout(r,6000))]);if(tpl&&SKINS.cj&&SKINS.cj.rigged){dummy=buildSkinned(tpl,'#888888',SKINS.cj.norm);dummy.position.set(0,0.05,0);scene.add(dummy)}}catch(e){}
+  try{const tpl=await Promise.race([loadSkin('cj'),new Promise(r=>setTimeout(r,6000))]);if(tpl&&SKINS.cj&&SKINS.cj.rigged){dummy=buildSkinned(tpl,'#888888',SKINS.cj.norm);dummy.visible=true;dummy.position.set(0,-40,0);scene.add(dummy)}}catch(e){}
   if(renderer.compileAsync){await renderer.compileAsync(scene,cam);await idle(60);if(gunScene)await renderer.compileAsync(gunScene,gunCam)}
   else{renderer.compile(scene,cam);if(gunScene)renderer.compile(gunScene,gunCam)}
+  /* o espelho (e o reflexo do ambiente) desenham a cena numa textura, sem tone mapping: são outras versões de cada shader.
+     Compila essas também agora, senão cada objeto que aparece no espelho pela primeira vez dá uma travada */
+  try{const crt=new THREE.WebGLCubeRenderTarget(16),cc=new THREE.CubeCamera(0.05,40,crt);cc.layers.enableAll();scene.add(cc); // olha pros 6 lados: todo objeto entra
+    for(const p of [[0,1.4,0],[3.5,1.4,-2.5],[-3.5,1.4,2.5],[-8.9,1.4,0]]){cc.position.set(p[0],p[1],p[2]);cc.update(renderer,scene);await idle(40)}
+    scene.remove(cc);crt.dispose()}catch(e){console.warn('pré-compilar reflexo',e)}
   wStep(3,'sombras');await idle(80);renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera); // sombras (inclusive de boneco com esqueleto) também
+  /* camisas: a cor de cada jogador é pintada na textura do CJ; faz agora, uma por vez, e não na hora de entrar no bar */
+  try{const tpl=await loadSkin('cj');let map=null;tpl&&tpl.traverse(o=>{if(!map&&o.isMesh&&o.material&&o.material.map&&/body.?upper|shirt|camisa/i.test((o.name||'')+' '+(o.material.name||'')))map=o.material.map});
+    if(map)for(const c of [...PCOL,...Object.values(SHIRT_HEX||{})]){const t=shirtTex(map,c);if(t&&renderer.initTexture)renderer.initTexture(t);await idle(25)}}catch(e){}
 }catch(e){console.warn('pré-compilar',e)}finally{for(const o of hid)o.visible=false;if(dummy)scene.remove(dummy)}}
 const gltfLoader=new GLTFLoader(LM);
 const procTable=[...tableGroup.children];
@@ -1245,7 +1256,8 @@ gltfLoader.load('modelos/revolver.glb',g=>{
     const pivot=new THREE.Group();pivot.position.copy(cc);holder.add(pivot);pivot.updateMatrixWorld(true);pivot.attach(cyl);gunCyl=pivot;
     pivot.userData.axis=ax;pivot.userData.q0=pivot.quaternion.clone()}
   modelsOk.revolver=true;revHolder=holder;
-  vm=new THREE.Group();const vh=holder.clone();vh.rotation.y=VM_ROT;vm.add(vh);vm.scale.setScalar(0.32);vm.visible=false;gunScene.add(vm);
+  vm=new THREE.Group();const vh=holder.clone();vh.rotation.y=-VM_ROT; // cano para longe de quem segura (estava virado para a câmera)
+  vm.add(vh);vm.scale.setScalar(0.32);vm.visible=false;gunScene.add(vm);
   vmFlash=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0.9}));vmFlash.visible=false;gunScene.add(vmFlash);
 },undefined,()=>{});
 let vm=null,vmFlash=null,vmKick=0,vmAim=0;const VM_ROT=Math.PI/2;
@@ -1391,7 +1403,7 @@ function mcSample(mc,clipKey,t,out,only){if(!(t>0))t=0; // escreve em out[slot] 
   for(const sd of ['P','N'])MC_LIMB.forEach((k,i)=>{const s=k+sd;if(!mc.slot[s]||!mc.O[s]||(only&&!only.has(s)))return;const o=23+((sd==='P'?0:6)+i)*4;
     _mq.set(g(o),g(o+1),g(o+2),g(o+3)).normalize();out[s]=mc.Rf.clone().multiply(_mq).multiply(mc.RfI).multiply(mc.O[s]).multiply(mc.bindW[s])});
   return true}
-const EMOTE_CLIP={aplaudir:['aplaudir',3],mao:['mao',2.4],joinha:['joinha',1.5],beber:['beber',3],dedo:['dedo',0],rir:['rir',5],dancar:['dancar',8],dancar2:['dancar2',0],
+const EMOTE_CLIP={aplaudir:['aplaudir',3],mao:['mao',2.4],joinha:['joinha',2.6],beber:['beber',3],dedo:['dedo',0],rir:['rir',5],dancar:['dancar',8],dancar2:['dancar2',0],
   vitoria:['vitoria',0],provocar:['provocar',0],conversar:['conversar',10],pose:['pose',3],pose2:['pose2',3]};
 function emoteDur(kind){const e=EMOTE_CLIP[kind];if(!e)return 2.4;const c=ANIMS&&ANIMS.clips[e[0]];if(e[1])return e[1];return c?c.dur:2.4}
 function animMocap(av,dt,now){
@@ -1408,7 +1420,8 @@ function animMocap(av,dt,now){
   else if(ko||dead){if(!av.koStart)av.koStart=now;mcSample(mc,'morrer',(now-av.koStart)/1000,tgt)}
   else{av.koStart=0;mcSample(mc,base,av.locoT,tgt);
     let over=null,ot=0;
-    if(em&&EMOTE_CLIP[em]){over=EMOTE_CLIP[em][0];ot=emoteDur(em)-av.emoteT}
+    if(em==='joinha'){} // joinha: corpo no idle, braço montado por IK (o clipe inclinava o corpo todo)
+    else if(em&&EMOTE_CLIP[em]){over=EMOTE_CLIP[em][0];ot=emoteDur(em)-av.emoteT}
     else if(av.oneT>0){over=av.oneClip;ot=av.oneLen-av.oneT}
     else if(av.gun==='aim'&&av.mode!=='stance'){over='mirar';av.gunT=(av.gunT||0)+dt;ot=Math.min(av.gunT,1.2)}
     if(av.gun!=='aim')av.gunT=0;
@@ -1451,13 +1464,17 @@ function animMocap(av,dt,now){
   else if(av.arm&&!ko&&!dead)try{armWrestIK(av,mc,m)}catch(e){}
   if(em==='joinha'&&!ko&&!dead&&!av.gun)try{joinhaIK(av,mc,m)}catch(e){}
   try{fingerPose(m,!ko&&!dead&&em==='joinha')}catch(e){}
+  m.userData.posed=true;
 }
 const _kv=new THREE.Vector3();let CLAV_SHARE=0.3;
 /* joinha: cotovelo dobrado ~90° perto do corpo, antebraço pra cima, mão na altura do ombro, palma pro peito */
 function joinhaIK(av,mc,m){const U=mc.slot.upperarmN,Hd=mc.slot.handN;if(!U||!Hd)return;m.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),sc=mc.hipH||1;
   const S=U.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv),side=Math.sign(S.clone().applyQuaternion(mc.Rf.clone().invert()).x)||-1;
-  const T=S.clone().add(new THREE.Vector3(-side*0.06*sc,-0.06*sc,0.3*sc).applyQuaternion(mc.Rf));
-  armIK(mc,m,'N',T,new THREE.Vector3(side*0.3,-1,0));
+  const el=emoteDur('joinha')-(av.emoteT||0),w=Math.min(1,el/0.3,(av.emoteT||0)/0.3); // sobe em 0,3 s, segura, desce em 0,3 s
+  if(w<=0)return;
+  const hand=mc.slot.handN.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+  const T=S.clone().add(new THREE.Vector3(-side*0.10*sc,0.05*sc,0.22*sc).applyQuaternion(mc.Rf)); // 5 cm acima do ombro, 22 à frente, 10 pra dentro
+  armIK(mc,m,'N',hand.lerp(T,w),new THREE.Vector3(side*0.3,-1,0));if(w<1)return;
   const q=new THREE.Quaternion().setFromAxisAngle(_mv2.set(0,1,0).applyQuaternion(mc.Rf),0);
   m.updateMatrixWorld(true);const hb=mc.slot.handN,fa=mc.slot.forearmN;if(!hb||!fa)return;
   /* gira a mão em volta do antebraço até o polegar apontar pra cima */
@@ -1531,6 +1548,7 @@ function buildSkinned(tpl,color,norm){
   const thumb=box(0.022,0.08,0.022,skin,0,0.05,0,hand,false);thumb.visible=false;
   const mug=itemTpl.caneca?itemTpl.caneca.clone():cyl(0.04,0.035,0.1,mat(0xb8862b,0.2,{transparent:true,opacity:0.85}),0,0,0,null);mug.position.set(0,0.03,0.03);mug.visible=false;handL.add(mug);
   for(const h of new Set([hand,handL])){h.updateMatrixWorld(true);const ws=h.getWorldScale(new THREE.Vector3()).x||1;if(Math.abs(ws-1)>0.01)for(const c of h.children)if(!c.isBone){c.scale.multiplyScalar(1/ws);c.position.multiplyScalar(1/ws)}}
+  m.visible=false;m.userData.born=performance.now(); // fica escondido até a primeira pose (nada de boneco em T)
   m.userData.skel={B,rest,cur:{}};m.userData.mc=mc;m.userData.rig={legs:[],arms:[],torso:B.chest||new THREE.Group(),head:new THREE.Group(),finger,thumb,gun,mug};return m;
 }
 const _v3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -1984,7 +2002,8 @@ function hostStart(){
   const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,timer:settings.timer,felt:settings.felt});s.gid=Math.random().toString(36).slice(2,10);s.stake=settings.stake|0;const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
   netSend({t:'start',S:s});startFromState(s);
 }
-function startFromState(s){
+function startFromState(s){if(!assetsReady&&performance.now()-(window.__waitT||performance.now())<12000){const a=arguments;if(!window.__waitT){window.__waitT=performance.now();toast('Preparando os gráficos, só um instante...')}setTimeout(()=>startFromState(...a),300);return}window.__waitT=0; // entrar no meio da preparação travava o jogo
+
   C.setState(s);S=C.S;moving=false;C.clearShot();inGame=true;lastEvSeq=S.evSeq;rq.length=0;rqCur=null;
   removeAvatars();resetProps();setFelt(S.felt);setTimeout(()=>{try{tutStart()}catch(e){}},900);try{betOnStart()}catch(e){console.warn('aposta',e)}
   try{Carteira.get();if(Carteira.adulterada&&!window.__advT){window.__advT=1;toast('As fichas foram editadas fora do jogo: a carteira voltou para o último valor válido.')}}catch(e){}
@@ -2165,7 +2184,7 @@ function scFocus(list,firstHit){let best=null,bs=0.4;
   for(const b of list){if(b.in)continue;const s=Math.hypot(b.vx||0,b.vy||0);if(!firstHit&&b.n!==0)continue;const w=b.n===0&&firstHit?0.6:1;if(s*w>bs){bs=s*w;best=b}}
   return best||list.find(b=>b.n===SC.focus&&!b.in)||list.find(b=>b.n===0)}
 function shotCam(ct,dt){
-  const live=cfg.follow&&moving&&RP.rec&&RP.rec.mine&&!topView&&(mode==='stance'||mode==='walk')&&!(me.ko>0);
+  const live=cfg.follow&&moving&&RP.rec&&(RP.rec.mine||SPEC.on)&&!topView&&(mode==='stance'||mode==='walk')&&!(me.ko>0);
   if(!RP.play&&!live){return false}
   const list=RP.play?RP.view:S.balls;if(!list.length)return false;
   const firstHit=RP.play?RP.play.t>=RP.play.r.firstF&&RP.play.r.firstF>=0:!!(C.shot&&C.shot.first!==null);
@@ -2415,6 +2434,7 @@ function updateCamera(dt,speed){
   camTarget.up.set(0,1,0);
   if(topView){camTarget.position.set(0,ROOM.h-0.08,0);camTarget.up.set(0,0,-1);camTarget.lookAt(0,TOP,0)}
   else if(S&&shotCam(camTarget,dt)){}
+  else if(SPEC.on&&S&&specCam(camTarget,dt)){}
   else if(mode==='stance'&&S){const w=cueW(),dx=Math.cos(aimA),dz=Math.sin(aimA);
     const back=0.5+pull*0.12,yaw=lookOff.yaw,pit=lookOff.pitch;
     const ox=-dx*back,oz=-dz*back,cs=Math.cos(yaw),sn=Math.sin(yaw);
@@ -2465,6 +2485,8 @@ function updateAvatars(dt,now){
   for(const id in avatars){const av=avatars[id],p=S.players[id];if(!p){av.root.visible=false;av.cue.visible=false;continue}
     if(av.label){const dx=camera.position.x-av.root.position.x,dz=camera.position.z-av.root.position.z;av.label.visible=(id===myId?thirdPerson:dx*dx+dz*dz>1.7*1.7)&&!(mode==='ring'&&av.bx);}
     if(id===myId){av.spd=window.__forceSpd||Math.hypot(me.vx,me.vz);av.x=me.x;av.z=me.z;av.yaw=me.yaw;av.pitch=me.pitch;av.mode=mode;av.aim=aimA;av.pull=pull;av.darts=dartMode;av.gun=myGun.has?(myGun.self?'self':myGun.aim?'aim':'hold'):'';
+    if((av.mode==='stance'||av.mode==='place')&&(!S||S.turn!==id||S.over))av.mode='walk';
+    {const sm=av.suit;if(sm&&!sm.visible&&sm.userData.born&&(sm.userData.posed||performance.now()-sm.userData.born>2500))sm.visible=true} // só quem está com a vez fica na pose de tacada
       if(mode==='stance'&&S){const w=cueW(),dx=Math.cos(aimA),dz=Math.sin(aimA),sp=stanceSpot(w,dx,dz);av.x=sp.x;av.z=sp.z;av.yaw=Math.atan2(dx,dz)+Math.PI}}
     else{av.spd=Math.hypot(av.tx-av.x,av.tz-av.z)*8;av.ko=av.koUntil?Math.max(0,(av.koUntil-performance.now())/1000):0;const k=1-Math.exp(-dt*10);av.x+=(av.tx-av.x)*k;av.z+=(av.tz-av.z)*k;let dy=av.tyaw-av.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));av.yaw+=dy*k}
     const first=id===myId&&!topView&&mode==='walk'&&!thirdOn();
@@ -2599,7 +2621,7 @@ function frame(now){
     if(me.charging)me.charge=Math.min(1,me.charge+dt*1.25);
     if(dartCharging){dartCharge=Math.min(1,dartCharge+dt*1.1);dartHold+=dt}
     updateDartPanel();
-    updateCamera(dt,sp);if(window.__camFix){const c=window.__camFix;camera.position.set(c[0],c[1],c[2]);camera.lookAt(c[3],c[4],c[5])}drunkCam(now);if(camShake>0){camShake-=dt;const a=Math.max(0,camShake)*0.09;camera.rotateX(a*(0.6+Math.random()*0.5));camera.rotateY((Math.random()-0.5)*a*0.8)}updateAvatars(dt,now);aimVisuals();rouletteTick(now);checkTimer();updateHints();cardsTick(now);
+    updateCamera(dt,sp);if(window.__camFix){const c=window.__camFix;camera.position.set(c[0],c[1],c[2]);camera.lookAt(c[3],c[4],c[5])}drunkCam(now);if(camShake>0){camShake-=dt;const a=Math.max(0,camShake)*0.09;camera.rotateX(a*(0.6+Math.random()*0.5));camera.rotateY((Math.random()-0.5)*a*0.8)}updateAvatars(dt,now);try{if(STK.t>0)for(const id in avatars)specCue(id,avatars[id])}catch(e){}aimVisuals();rouletteTick(now);checkTimer();updateHints();cardsTick(now);
     if(online&&now-poseT>66){poseT=now;const avm=avatars[myId]||me;netSend({t:'pose',cos:cosPose(),cards:cardsOn?cardGame:ffOn?'ff':dmOn?(dmKind==='domino'?'dm':dmKind):'',x:+avm.x.toFixed(3),z:+avm.z.toFixed(3),yaw:+avm.yaw.toFixed(3),pitch:+me.pitch.toFixed(3),mode,aim:aimA,pull,darts:dartMode,gun:myGun.has?(myGun.self?'self':myGun.aim?'aim':'hold'):'',ko:me.ko>0?me.ko:0})}
   }else{const t=now/9000;camera.position.set(Math.cos(t)*3.4,2.1,Math.sin(t)*2.6);camera.lookAt(0,TOP,0);
     // menu: só desenha o bar depois de tudo pronto, e a 30 quadros por segundo (o menu fica leve para digitar e clicar)
@@ -3792,6 +3814,37 @@ function betMenu(){if(!S||S.over)return;const me_=S.players[myId],al=C.aliveIds(
     v=>{const [id,a]=v.split('|');if(!S.players[id])return false;sideBet(id,+a)})}
 addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&inGame&&!chatOpen&&!barMenuOpen())betMenu()});
 setInterval(()=>{try{betDraw()}catch(e){}},1000);
+/* ================= ASSISTIR PELA VISÃO DE QUEM JOGA =================
+   Quem está na sala e não é a vez dele aperta O: a câmera vai para trás da branca, igual à de quem está tacando,
+   e mostra o taco dele puxando e batendo na bola. Durante a tacada a câmera segue a bola. O de novo, WASD ou a sua vez: volta. */
+const SPEC={on:false,lastTurn:null};
+const STK={id:null,w:null,a:0,t:0}; // a tacada de quem joga, vista de fora: o taco atravessa a bola por um instante
+function specCan(){return inGame&&S&&!S.over&&S.turn!==myId&&mode==='walk'&&!miniBusy()&&!topView}
+function specToggle(on){on=on==null?!SPEC.on:on;if(on&&!specCan()){toast('Dá para assistir quando for a vez de outro jogador na sinuca.');return}
+  SPEC.on=on;SPEC.p=null;camTrans=on?0:0.5;$('specBar').classList.toggle('hidden',!on);if(on)specDraw()}
+function specDraw(){const p=S&&S.players[S.turn];$('specBar').innerHTML='<b>ASSISTINDO</b> '+(p?esc(p.name):'')+' <small>O ou WASD volta</small>'}
+function specCam(ct,dt){const id=S.turn,av=avatars[id];if(!av)return false;const now=performance.now();
+  if(av.mode==='stance'){SPEC.aim=av.aim||0;SPEC.pull=av.pull||0;SPEC.st=now} // o modo do boneco pisca entre quadros: guarda a última mira
+  const w=cueW(),tp=new THREE.Vector3(),tl=new THREE.Vector3();
+  if(now-(SPEC.st||0)<1500){const dx=Math.cos(SPEC.aim),dz=Math.sin(SPEC.aim),back=0.85;
+    tp.set(w.x-dx*back-dz*0.16,BALLY+0.33,w.z-dz*back+dx*0.16);tl.set(w.x+dx*1.2,BALLY,w.z+dz*1.2)} // um pouco acima e de lado: dá para ver o taco puxando e batendo
+  else{tp.set(0,TOP+1.55,TD/2+1.25);tl.set(0,TOP,0)} // ainda não se posicionou: vista alta de lado da mesa
+  if(!SPEC.p){SPEC.p=camera.position.clone();SPEC.l=tl.clone()}
+  const k=1-Math.exp(-(dt||0.016)*9);SPEC.p.lerp(tp,k);SPEC.l.lerp(tl,k);ct.position.copy(SPEC.p);ct.lookAt(SPEC.l);return true}
+let specPrevMoving=false;
+function specTick(dt){if(!inGame||!S)return;
+  if(SPEC.on){if(S.turn===myId||S.over||mode!=='walk'){specToggle(false);if(S.turn===myId)toast('Sua vez!')}else if(SPEC.lastTurn!==S.turn){SPEC.lastTurn=S.turn;specDraw()}}
+  // começo da tacada de outra pessoa: guarda onde estava a branca e a mira, para desenhar o taco batendo
+  if(moving&&!specPrevMoving&&S.turn!==myId){const av=avatars[S.turn];if(av){const b=RP.rec&&RP.rec.f[0]&&RP.rec.f[0].find(q=>q[0]===0);STK.id=S.turn;STK.w=b?t2w(b[1],b[2]):cueW();STK.a=av.aim||0;STK.t=0.32}}
+  specPrevMoving=moving;if(STK.t>0)STK.t-=dt}
+/* chamado depois de posicionar os tacos dos bonecos: mostra a batida para quem assiste */
+function specCue(id,av){if(STK.t<=0||STK.id!==id||id===myId||!av.cue)return;const k=1-STK.t/0.32;
+  placeCue(av.cue,STK.w,Math.cos(STK.a),Math.sin(STK.a),k<0.35?-0.16*(k/0.35):-0.16*(1-(k-0.35)/0.65));av.cue.visible=true}
+addEventListener('keydown',e=>{if(!inGame||chatOpen||e.repeat)return;
+  if(e.code==='KeyO'&&!barMenuOpen()){specToggle();return}
+  if(SPEC.on&&['KeyW','KeyA','KeyS','KeyD','Escape'].includes(e.code))specToggle(false)});
+try{if(typeof barHint==='function'){const _bh=barHint;barHint=function(){const h=_bh();if(h)return h;if(!SPEC.on&&specCan()&&!moving)return 'O: assistir a tacada pela visão de quem joga';return h}}}catch(e){console.warn('encaixe barHint assistir',e)}
+try{if(typeof barTick==='function'){const _bt=barTick;barTick=function(dt,now){_bt(dt,now);try{specTick(dt)}catch(e){console.warn('assistir',e)}}}}catch(e){console.warn('encaixe barTick assistir',e)}
 /* ================= API DE TESTE ================= */
 window.__g={bar:{get drunk(){return drunk},set drunk(v){drunk=v},get AWS(){return AWS},get mode(){return mode},aw(lv){awOpen(lv);return AWS.phase},space(){awKey({code:'Space',repeat:false,preventDefault(){}})},canStart(){canStart();return !!canGame},cans(){return CANS.map(c=>c.up)},shootCan(i){const c=CANS[i];const o=camera.position.clone(),d=c.p.clone().sub(o).normalize();return rayHit({x:o.x,y:o.y,z:o.z},{x:d.x,y:d.y,z:d.z})},knock(i){canKnock(i,[0,0,-1],myId)},get canGame(){return canGame},ytId,jb(){return JB},jbReq,go(x,z,yaw){me.x=x;me.z=z;me.yaw=yaw||0},hint(){return barHint()},menu(){const h=barE();if(h)h();return !$('bxMenu').classList.contains('hidden')}},bx:{get RG(){return RG},get F(){return BXF},get R(){return BXR},get mode(){return mode},open(lv,w){bxOpen(lv,w);return RG.phase},join(){netSend({t:'bxJoin',id:myId,name:myName,color:myColorIdx()})},gym(){me.x=RING.x+RING.edge+0.7;me.z=0.9;me.yaw=-Math.PI/2;return nearRing()},door(){me.x=-ROOM.x+0.6;me.z=0.9;me.yaw=Math.PI/2},key(c,d){bxKey({code:c,repeat:false,shiftKey:false,preventDefault(){}},d!==false)},mouse(b,sh){bxMouse(b,true,!!sh)},hold(c,v){bxKeys[c]=v},fast(){if(RG.owner===myId){RG.t=0.01}},walk(dx,dz,ms){keys.KeyW=dz<0;keys.KeyS=dz>0;keys.KeyA=dx<0;keys.KeyD=dx>0;return new Promise(r=>setTimeout(()=>{keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=false;r([me.x,me.z])},ms))},pos(){return [me.x,me.z]},glb(){return bxProc[0].visible===false}},drumTest(ang,ry,rx){if(!gun)return "sem arma";gun.visible=true;gun.rotation.set(rx||0,ry||0,0);if(gunCyl)gunCyl.quaternion.copy(gunCyl.userData.q0).multiply(new THREE.Quaternion().setFromAxisAngle(gunCyl.userData.axis,ang));renderer.setClearColor(0x445566,1);renderer.autoClear=true;renderer.render(gunScene,gunCam);const ax=gunCyl&&gunCyl.userData.axis;let names=[];gun.traverse(o=>{if(o.isMesh)names.push(o.name)});return {ax:ax&&ax.toArray(),names}},px(px,py){const gl=renderer.getContext(),dpr=renderer.getPixelRatio(),buf=new Uint8Array(4);renderer.render(scene,camera);const o=[];for(let dy=-50;dy<=50;dy+=2)for(let dx=-150;dx<=150;dx+=2){gl.readPixels(Math.round((px+dx)*dpr),Math.round(gl.drawingBufferHeight-(py+dy)*dpr),1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf);if(buf[0]>buf[2]+25&&buf[0]<200)o.push([px+dx,py+dy,buf[0],buf[1],buf[2]])}return o},whoRed(px,py){const gl=renderer.getContext(),dpr=renderer.getPixelRatio(),buf=new Uint8Array(4);const rd=()=>{renderer.render(scene,camera);gl.readPixels(Math.round(px*dpr),Math.round(gl.drawingBufferHeight-py*dpr),1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf);return Array.from(buf.slice(0,3))};const base=rd(),out={base,hits:[]};const walk=(par,depth)=>{for(const ch of par.children){if(!ch.visible)continue;ch.visible=false;const c=rd();ch.visible=true;const isRed=c[0]>c[2]+25;if(!isRed){out.hits.push(depth+":"+(ch.name||ch.type)+":"+c.join(","));if(depth<6)walk(ch,depth+1)}}};walk(scene,0);return out},lights(){const o=[];scene.traverse(l=>{if(l.isLight)o.push(l.type+":"+l.color.getHexString()+":"+(+l.intensity).toFixed(1)+":"+(l.castShadow?"S":"")+"@"+l.position.toArray().map(n=>n.toFixed(2)).join(","))});return o},noShadow(){scene.traverse(l=>{if(l.isLight)l.castShadow=false});renderer.shadowMap.needsUpdate=true},tris(name,x,y,z,r){const out=[];scene.traverse(o=>{if(!o.isMesh||!(o.name||"").includes(name))return;const g=o.geometry,P=g.attributes.position;if(!P||o.isSkinnedMesh)return;const I=g.index?g.index.array:Array.from({length:P.count},(_,i)=>i),v=new THREE.Vector3(),c=new THREE.Vector3(x,y,z);for(let t=0;t<I.length;t+=3){const vs=[I[t],I[t+1],I[t+2]].map(i=>v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld).clone());if(vs.some(q=>q.distanceTo(c)<r))out.push((o.name||o.parent&&o.parent.name||"?")+"|"+(o.material.name||"")+":"+(o.material.color?o.material.color.getHexString():"")+"|"+JSON.stringify(vs.map(q=>q.toArray().map(n=>+n.toFixed(3)))))}});return out.slice(0,30)},hideKind(k){let n=0;scene.traverse(o=>{if((k==="sprite"&&o.isSprite)||(k==="line"&&o.isLine)||(k==="nodepth"&&o.material&&o.material.depthTest===false)||(k==="transp"&&o.isMesh&&o.material&&o.material.transparent)){o.visible=false;n++}});return n},near(x,y,z,r){const p=new THREE.Vector3(x,y,z),b=new THREE.Box3(),out=[];scene.traverse(o=>{if(!(o.isMesh||o.isSprite||o.isLine||o.isPoints))return;for(let q=o;q;q=q.parent)if(!q.visible)return;b.setFromObject(o);const s=b.getSize(new THREE.Vector3());if(s.length()>1.2)return;if(b.distanceToPoint(p)<r)out.push(o.type+":"+(o.name||"")+":"+(o.material&&o.material.color?o.material.color.getHexString():"")+":"+s.toArray().map(n=>n.toFixed(3)).join("x")+"@"+b.getCenter(new THREE.Vector3()).toArray().map(n=>n.toFixed(2)).join(","))});return out},pick(px,py){const r=new THREE.Raycaster(),v=new THREE.Vector2(px/innerWidth*2-1,-(py/innerHeight)*2+1);r.setFromCamera(v,camera);const vis=o=>{for(let q=o;q;q=q.parent)if(!q.visible)return false;return true};return r.intersectObjects(scene.children,true).filter(h=>vis(h.object)&&h.object.type!=='LineSegments').slice(0,3).map(h=>{let o=h.object,path=[];for(let q=o;q&&path.length<5;q=q.parent)path.push((q.name||q.type)+(q.userData&&q.userData.kind?"["+q.userData.kind+"]":""));return {d:+h.distance.toFixed(3),path:path.join("<"),mat:o.material&&(o.material.name||o.material.type)+":"+(o.material.color?o.material.color.getHexString():""),p:h.point.toArray().map(n=>+n.toFixed(3))}})},get mats(){return {woodMat,cushMat,feltMat,linerM:typeof linerM!=="undefined"?linerM:null}},get dmOn(){return dmOn},get isHost(){return isHost},tints(){const r=[];for(const id in avatars){const av=avatars[id];av.model&&av.model.traverse(o=>{if(o.isMesh)r.push(id+":"+o.name+":"+(o.material.name||"")+":"+o.material.color.getHexString())})}return r},get hostId(){return hostId},openDomino(){me.x=DM.x;me.z=DM.z+0.9;openDomino();return dmOn},openMesa(k){me.x=MESAS[k].x;me.z=MESAS[k].z+0.9;openMesa(k);return dmOn},closeDomino,qa:{
   pose(id){const av=avatars[id||myId];if(!av)return null;const mc=av.suit.userData.mc;if(!mc)return {mc:false};const P=s=>{const b=mc.slot[s];if(!b)return null;const v=b.getWorldPosition(new THREE.Vector3());return [v.x,v.y,v.z].map(n=>+n.toFixed(3))};
@@ -3828,6 +3881,9 @@ Object.assign(window.__g,{pb:{start:(lv,m2)=>{me.x=PB.x;me.z=PB.z+0.9;pbStart(lv
   tc:{start:(lv,n)=>{me.x=TC.x;me.z=TC.z+0.9;tcStart(lv||'medio',n||2);return tcG.ph},get G(){return tcG},get seat(){return tcSeat},get hand(){return tcHand}}});
 Object.assign(window.__g,{gata:{get G(){return GATA},bad:(x,z,r)=>gBad(x,z,r),pick:r=>gPick(r),play:k=>gPlay(k),cols:(x,z)=>COLLIDERS.filter(b=>b.maxy>=0.12&&x>b.minx-0.18&&x<b.maxx+0.18&&z>b.minz-0.18&&z<b.maxz+0.18).map(b=>Object.values(b).map(v=>+v.toFixed(2))),pet:()=>{me.x=GATA.x+0.5;me.z=GATA.z;gPet();return GATA.cur}}});
 window.__g.finger=ax=>{const s=ax[0]==='-'?-1:1,k=ax.slice(-1);FINGER_AX=new THREE.Vector3(k==='x'?s:0,k==='y'?s:0,k==='z'?s:0);for(const id in avatars){const m=avatars[id].model;if(m&&m.userData.fingers)m.userData.fingers.on=-1}return ax};
+window.__g.spec=()=>({on:SPEC.on,rp:!!RP.play,sc:SC.on,camTrans,top:topView,third:thirdOn(),ko:me.ko});
+window.__g.specCam=()=>{const o=new THREE.Object3D();const r=true;o.position.copy(SPEC.p||o.position);return [r,o.position.x,o.position.y,o.position.z,BALLY]};
+window.__g.mirrorInfo=()=>[cfg.mirror,!!mirror,mirror&&mirror.visible,QUAL];
 /* ================= PEBOLIM (TOTÓ) =================
    Mesa 3D no lado direito do bar. 1x1 ou 2x2, com robôs; amigo da sala que chega pega o lugar de um robô.
    Quem manda na partida é o host da sala (ou você, no treino): ele roda a física e manda o estado para todos.
@@ -4385,7 +4441,7 @@ function gPlay(n,fade){const a=GATA.acts[n];if(!a||GATA.cur===n)return;const o=G
   if(o)a.crossFadeFrom(o,fade==null?0.4:fade,false);GATA.cur=n}
 function gLoad(){if(GATA.loading)return;GATA.loading=true;
   new GLTFLoader().load('modelos/gata.glb',g=>{const o=g.scene;o.traverse(m=>{if(m.isMesh){m.castShadow=Q.shadow>0;m.receiveShadow=true;m.frustumCulled=false}});
-    scene.add(o);GATA.obj=o;GATA.mix=new THREE.AnimationMixer(o);for(const c of g.animations)GATA.acts[c.name]=GATA.mix.clipAction(c);
+    scene.add(o);GATA.obj=o;GATA.mix=new THREE.AnimationMixer(o);for(const c of (g.animations||[]))GATA.acts[c.name]=GATA.mix.clipAction(c);
     for(const k of ['espreguicar','miar']){const a=GATA.acts[k];if(a){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}}
     if(gBad(GATA.x,GATA.z,false)){const p=gPick(false);if(p){GATA.x=p.x;GATA.z=p.z}}gPlay('parado',0)},undefined,e=>console.warn('gata não carregou',e))}
 /* quem está perto (gente e robôs) */

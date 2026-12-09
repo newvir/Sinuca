@@ -28,7 +28,7 @@ function gPlay(n,fade){const a=GATA.acts[n];if(!a||GATA.cur===n)return;const o=G
   if(o)a.crossFadeFrom(o,fade==null?0.4:fade,false);GATA.cur=n}
 function gLoad(){if(GATA.loading)return;GATA.loading=true;
   new GLTFLoader().load('modelos/gata.glb',g=>{const o=g.scene;o.traverse(m=>{if(m.isMesh){m.castShadow=Q.shadow>0;m.receiveShadow=true;m.frustumCulled=false}});
-    scene.add(o);GATA.obj=o;GATA.mix=new THREE.AnimationMixer(o);for(const c of g.animations)GATA.acts[c.name]=GATA.mix.clipAction(c);
+    scene.add(o);GATA.obj=o;GATA.mix=new THREE.AnimationMixer(o);for(const c of (g.animations||[]))GATA.acts[c.name]=GATA.mix.clipAction(c);
     for(const k of ['espreguicar','miar']){const a=GATA.acts[k];if(a){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}}
     if(gBad(GATA.x,GATA.z,false)){const p=gPick(false);if(p){GATA.x=p.x;GATA.z=p.z}}gPlay('parado',0)},undefined,e=>console.warn('gata não carregou',e))}
 /* quem está perto (gente e robôs) */

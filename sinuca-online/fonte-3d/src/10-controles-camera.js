@@ -117,6 +117,7 @@ function updateCamera(dt,speed){
   camTarget.up.set(0,1,0);
   if(topView){camTarget.position.set(0,ROOM.h-0.08,0);camTarget.up.set(0,0,-1);camTarget.lookAt(0,TOP,0)}
   else if(S&&shotCam(camTarget,dt)){}
+  else if(SPEC.on&&S&&specCam(camTarget,dt)){}
   else if(mode==='stance'&&S){const w=cueW(),dx=Math.cos(aimA),dz=Math.sin(aimA);
     const back=0.5+pull*0.12,yaw=lookOff.yaw,pit=lookOff.pitch;
     const ox=-dx*back,oz=-dz*back,cs=Math.cos(yaw),sn=Math.sin(yaw);

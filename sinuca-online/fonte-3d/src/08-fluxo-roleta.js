@@ -9,7 +9,8 @@ function hostStart(){
   const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,timer:settings.timer,felt:settings.felt});s.gid=Math.random().toString(36).slice(2,10);s.stake=settings.stake|0;const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
   netSend({t:'start',S:s});startFromState(s);
 }
-function startFromState(s){
+function startFromState(s){if(!assetsReady&&performance.now()-(window.__waitT||performance.now())<12000){const a=arguments;if(!window.__waitT){window.__waitT=performance.now();toast('Preparando os gráficos, só um instante...')}setTimeout(()=>startFromState(...a),300);return}window.__waitT=0; // entrar no meio da preparação travava o jogo
+
   C.setState(s);S=C.S;moving=false;C.clearShot();inGame=true;lastEvSeq=S.evSeq;rq.length=0;rqCur=null;
   removeAvatars();resetProps();setFelt(S.felt);setTimeout(()=>{try{tutStart()}catch(e){}},900);try{betOnStart()}catch(e){console.warn('aposta',e)}
   try{Carteira.get();if(Carteira.adulterada&&!window.__advT){window.__advT=1;toast('As fichas foram editadas fora do jogo: a carteira voltou para o último valor válido.')}}catch(e){}

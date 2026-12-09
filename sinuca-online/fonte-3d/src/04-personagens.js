@@ -132,7 +132,7 @@ function mcSample(mc,clipKey,t,out,only){if(!(t>0))t=0; // escreve em out[slot] 
   for(const sd of ['P','N'])MC_LIMB.forEach((k,i)=>{const s=k+sd;if(!mc.slot[s]||!mc.O[s]||(only&&!only.has(s)))return;const o=23+((sd==='P'?0:6)+i)*4;
     _mq.set(g(o),g(o+1),g(o+2),g(o+3)).normalize();out[s]=mc.Rf.clone().multiply(_mq).multiply(mc.RfI).multiply(mc.O[s]).multiply(mc.bindW[s])});
   return true}
-const EMOTE_CLIP={aplaudir:['aplaudir',3],mao:['mao',2.4],joinha:['joinha',1.5],beber:['beber',3],dedo:['dedo',0],rir:['rir',5],dancar:['dancar',8],dancar2:['dancar2',0],
+const EMOTE_CLIP={aplaudir:['aplaudir',3],mao:['mao',2.4],joinha:['joinha',2.6],beber:['beber',3],dedo:['dedo',0],rir:['rir',5],dancar:['dancar',8],dancar2:['dancar2',0],
   vitoria:['vitoria',0],provocar:['provocar',0],conversar:['conversar',10],pose:['pose',3],pose2:['pose2',3]};
 function emoteDur(kind){const e=EMOTE_CLIP[kind];if(!e)return 2.4;const c=ANIMS&&ANIMS.clips[e[0]];if(e[1])return e[1];return c?c.dur:2.4}
 function animMocap(av,dt,now){
@@ -149,7 +149,8 @@ function animMocap(av,dt,now){
   else if(ko||dead){if(!av.koStart)av.koStart=now;mcSample(mc,'morrer',(now-av.koStart)/1000,tgt)}
   else{av.koStart=0;mcSample(mc,base,av.locoT,tgt);
     let over=null,ot=0;
-    if(em&&EMOTE_CLIP[em]){over=EMOTE_CLIP[em][0];ot=emoteDur(em)-av.emoteT}
+    if(em==='joinha'){} // joinha: corpo no idle, braço montado por IK (o clipe inclinava o corpo todo)
+    else if(em&&EMOTE_CLIP[em]){over=EMOTE_CLIP[em][0];ot=emoteDur(em)-av.emoteT}
     else if(av.oneT>0){over=av.oneClip;ot=av.oneLen-av.oneT}
     else if(av.gun==='aim'&&av.mode!=='stance'){over='mirar';av.gunT=(av.gunT||0)+dt;ot=Math.min(av.gunT,1.2)}
     if(av.gun!=='aim')av.gunT=0;
@@ -192,13 +193,17 @@ function animMocap(av,dt,now){
   else if(av.arm&&!ko&&!dead)try{armWrestIK(av,mc,m)}catch(e){}
   if(em==='joinha'&&!ko&&!dead&&!av.gun)try{joinhaIK(av,mc,m)}catch(e){}
   try{fingerPose(m,!ko&&!dead&&em==='joinha')}catch(e){}
+  m.userData.posed=true;
 }
 const _kv=new THREE.Vector3();let CLAV_SHARE=0.3;
 /* joinha: cotovelo dobrado ~90° perto do corpo, antebraço pra cima, mão na altura do ombro, palma pro peito */
 function joinhaIK(av,mc,m){const U=mc.slot.upperarmN,Hd=mc.slot.handN;if(!U||!Hd)return;m.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),sc=mc.hipH||1;
   const S=U.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv),side=Math.sign(S.clone().applyQuaternion(mc.Rf.clone().invert()).x)||-1;
-  const T=S.clone().add(new THREE.Vector3(-side*0.06*sc,-0.06*sc,0.3*sc).applyQuaternion(mc.Rf));
-  armIK(mc,m,'N',T,new THREE.Vector3(side*0.3,-1,0));
+  const el=emoteDur('joinha')-(av.emoteT||0),w=Math.min(1,el/0.3,(av.emoteT||0)/0.3); // sobe em 0,3 s, segura, desce em 0,3 s
+  if(w<=0)return;
+  const hand=mc.slot.handN.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+  const T=S.clone().add(new THREE.Vector3(-side*0.10*sc,0.05*sc,0.22*sc).applyQuaternion(mc.Rf)); // 5 cm acima do ombro, 22 à frente, 10 pra dentro
+  armIK(mc,m,'N',hand.lerp(T,w),new THREE.Vector3(side*0.3,-1,0));if(w<1)return;
   const q=new THREE.Quaternion().setFromAxisAngle(_mv2.set(0,1,0).applyQuaternion(mc.Rf),0);
   m.updateMatrixWorld(true);const hb=mc.slot.handN,fa=mc.slot.forearmN;if(!hb||!fa)return;
   /* gira a mão em volta do antebraço até o polegar apontar pra cima */
@@ -272,6 +277,7 @@ function buildSkinned(tpl,color,norm){
   const thumb=box(0.022,0.08,0.022,skin,0,0.05,0,hand,false);thumb.visible=false;
   const mug=itemTpl.caneca?itemTpl.caneca.clone():cyl(0.04,0.035,0.1,mat(0xb8862b,0.2,{transparent:true,opacity:0.85}),0,0,0,null);mug.position.set(0,0.03,0.03);mug.visible=false;handL.add(mug);
   for(const h of new Set([hand,handL])){h.updateMatrixWorld(true);const ws=h.getWorldScale(new THREE.Vector3()).x||1;if(Math.abs(ws-1)>0.01)for(const c of h.children)if(!c.isBone){c.scale.multiplyScalar(1/ws);c.position.multiplyScalar(1/ws)}}
+  m.visible=false;m.userData.born=performance.now(); // fica escondido até a primeira pose (nada de boneco em T)
   m.userData.skel={B,rest,cur:{}};m.userData.mc=mc;m.userData.rig={legs:[],arms:[],torso:B.chest||new THREE.Group(),head:new THREE.Group(),finger,thumb,gun,mug};return m;
 }
 const _v3=(x,y,z)=>new THREE.Vector3(x,y,z);

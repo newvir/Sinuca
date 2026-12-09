@@ -34,3 +34,6 @@ Object.assign(window.__g,{pb:{start:(lv,m2)=>{me.x=PB.x;me.z=PB.z+0.9;pbStart(lv
   tc:{start:(lv,n)=>{me.x=TC.x;me.z=TC.z+0.9;tcStart(lv||'medio',n||2);return tcG.ph},get G(){return tcG},get seat(){return tcSeat},get hand(){return tcHand}}});
 Object.assign(window.__g,{gata:{get G(){return GATA},bad:(x,z,r)=>gBad(x,z,r),pick:r=>gPick(r),play:k=>gPlay(k),cols:(x,z)=>COLLIDERS.filter(b=>b.maxy>=0.12&&x>b.minx-0.18&&x<b.maxx+0.18&&z>b.minz-0.18&&z<b.maxz+0.18).map(b=>Object.values(b).map(v=>+v.toFixed(2))),pet:()=>{me.x=GATA.x+0.5;me.z=GATA.z;gPet();return GATA.cur}}});
 window.__g.finger=ax=>{const s=ax[0]==='-'?-1:1,k=ax.slice(-1);FINGER_AX=new THREE.Vector3(k==='x'?s:0,k==='y'?s:0,k==='z'?s:0);for(const id in avatars){const m=avatars[id].model;if(m&&m.userData.fingers)m.userData.fingers.on=-1}return ax};
+window.__g.spec=()=>({on:SPEC.on,rp:!!RP.play,sc:SC.on,camTrans,top:topView,third:thirdOn(),ko:me.ko});
+window.__g.specCam=()=>{const o=new THREE.Object3D();const r=true;o.position.copy(SPEC.p||o.position);return [r,o.position.x,o.position.y,o.position.z,BALLY]};
+window.__g.mirrorInfo=()=>[cfg.mirror,!!mirror,mirror&&mirror.visible,QUAL];

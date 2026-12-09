@@ -39,7 +39,7 @@ function scFocus(list,firstHit){let best=null,bs=0.4;
   for(const b of list){if(b.in)continue;const s=Math.hypot(b.vx||0,b.vy||0);if(!firstHit&&b.n!==0)continue;const w=b.n===0&&firstHit?0.6:1;if(s*w>bs){bs=s*w;best=b}}
   return best||list.find(b=>b.n===SC.focus&&!b.in)||list.find(b=>b.n===0)}
 function shotCam(ct,dt){
-  const live=cfg.follow&&moving&&RP.rec&&RP.rec.mine&&!topView&&(mode==='stance'||mode==='walk')&&!(me.ko>0);
+  const live=cfg.follow&&moving&&RP.rec&&(RP.rec.mine||SPEC.on)&&!topView&&(mode==='stance'||mode==='walk')&&!(me.ko>0);
   if(!RP.play&&!live){return false}
   const list=RP.play?RP.view:S.balls;if(!list.length)return false;
   const firstHit=RP.play?RP.play.t>=RP.play.r.firstF&&RP.play.r.firstF>=0:!!(C.shot&&C.shot.first!==null);
