@@ -1,5 +1,5 @@
 """
-Bot de testes da Sinuca Online (por Derivan).
+Bot de testes da Sinuca Online (por Kirk).
 Uso:  pip install playwright && playwright install chromium
       python test_bot.py            (na pasta do index.html)
 Testa: regras/física (autoteste interno + fuzz), controles de mouse e toque,
@@ -66,7 +66,7 @@ def table_to_screen(page, x, y):
 
 def start_local(page, mode="8"):
     page.click(f"#segMode button[data-m='{mode}']")
-    page.fill("#iName", "Derivan")
+    page.fill("#iName", "Kirk")
     page.click("#bLocal")
     page.wait_for_timeout(300)
 
@@ -193,7 +193,7 @@ def main():
             print(f"\n== 4. Online: {N} jogadores, {MODE} Ball ==")
             ctx = br.new_context(viewport={"width": 1100, "height": 650})
             P = [ctx.new_page() for _ in range(N)]; errs = []
-            for i, pg in enumerate(P): watch_errors(pg, errs); pg.goto(base + "?net=bc"); pg.fill("#iName", ["Derivan", "Amigo1", "Amigo2", "Amigo3"][i])
+            for i, pg in enumerate(P): watch_errors(pg, errs); pg.goto(base + "?net=bc"); pg.fill("#iName", ["Kirk", "Amigo1", "Amigo2", "Amigo3"][i])
             P[0].click(f"#segMode button[data-m='{MODE}']"); P[0].click("#bHost"); P[0].wait_for_timeout(200)
             code = P[0].inner_text("#wCode").strip(); ok(len(code) == 5, "host cria sala", code)
             for pg in P[1:]: pg.fill("#iCode", code); pg.click("#bJoin"); pg.wait_for_timeout(350)
@@ -204,7 +204,7 @@ def main():
             st = [pg.evaluate("window.__game.S") for pg in P]
             ok(all(x is not None for x in st), "todos recebem a partida")
             ok([pg.evaluate("window.__game.myIdx") for pg in P] == list(range(N)), "índices dos jogadores corretos")
-            ok(st[0]["names"][:N] == ["Derivan", "Amigo1", "Amigo2", "Amigo3"][:N], "nomes sincronizados", str(st[0]["names"]))
+            ok(st[0]["names"][:N] == ["Kirk", "Amigo1", "Amigo2", "Amigo3"][:N], "nomes sincronizados", str(st[0]["names"]))
             desync = None; shots = 0; maxdiff = 0; seen_turns = set()
             for k in range(40):
                 hs = P[0].evaluate("window.__game.S")

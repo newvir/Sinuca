@@ -1,4 +1,4 @@
-/* Sinuca da Roleta 3D — núcleo (física + regras). por Derivan */
+/* Sinuca da Roleta 3D — núcleo (física + regras). por Kirk */
 'use strict';
 window.CORE=(function(){
 const W=900,H=450,R=11,CG=34,SG=22,MAXV=36,SUB=8,HEAD_X=W*0.19,FOOT_X=W*0.75; // linha de saída alinhada com a mesa 3D

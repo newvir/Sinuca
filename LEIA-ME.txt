@@ -1,4 +1,4 @@
-SINUCA ONLINE - por Derivan
+SINUCA ONLINE - por Kirk
 ==========================
 
 index.html      -> versão 2D (8 Ball e 9 Ball), PC e celular, 2 a 4 jogadores
@@ -162,7 +162,7 @@ RINGUE DE BOXE (dezembro)
 - Vida zerada: cai e o juiz conta até 10. Aperte Espaço rápido para levantar. Três quedas é nocaute.
   3 rounds de 1 minuto; sem nocaute ganha quem bateu mais.
 - Fichas: vencer o robô dá 40/80/160/320 (conforme o nível), vencer um amigo dá 150, perder custa 40.
-- Animações: as do Mixamo que o Derivan mandou, adaptadas para o CJ (modelos/anims.json).
+- Animações: as do Mixamo que o Kirk mandou, adaptadas para o CJ (modelos/anims.json).
 - Ringue: feito no próprio código (lona com logo, saia azul "RINGUE DO BAR", postes e cordas vermelha/branca/azul).
 
 MUDANÇA (dezembro): o bar ficou só com os jogos 3D: sinuca, poker/21 da mesa redonda, dardos, faca nos dedos

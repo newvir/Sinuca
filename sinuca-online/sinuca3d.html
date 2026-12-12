@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="author" content="Derivan">
+<meta name="author" content="Kirk">
 <title>Sinuca da Roleta 3D</title>
 <!-- Ícones: Font Awesome Free (fontawesome.com), licença CC BY 4.0, embutidos como SVG -->
 <script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/jsm/"}}</script>
@@ -309,7 +309,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
     <div class="err" id="lobbyErr"></div>
     <a class="btn d" href="index.html" style="text-decoration:none"><svg class="fa" viewBox="0 0 512 512" aria-hidden="true"><path d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512m0-352a96 96 0 1 1 0 192 96 96 0 1 1 0-192"/></svg> Versão 2D (celular)</a>
     <div id="loadBar" class="hidden"><i></i></div><div id="loadTxt"></div>
-    <div class="credit">por Derivan</div>
+    <div class="credit">por Kirk</div>
   </div>
 </div>
 
@@ -380,7 +380,7 @@ body.cardsOn #logBox{bottom:auto;top:70px}body.cardsOn #ballNow,body.cardsOn #f1
 </div>
 <div id="toast" style="opacity:0"></div>
 <script>
-/* Sinuca da Roleta 3D — núcleo (física + regras). por Derivan */
+/* Sinuca da Roleta 3D — núcleo (física + regras). por Kirk */
 'use strict';
 window.CORE=(function(){
 const W=900,H=450,R=11,CG=34,SG=22,MAXV=36,SUB=8,HEAD_X=W*0.19,FOOT_X=W*0.75; // linha de saída alinhada com a mesa 3D
@@ -788,7 +788,7 @@ return {W,H,R,MAXV,HEAD_X,FOOT_X,POCKETS,MODES,hooks,
 })();
 </script>
 <script type="module">
-/* Sinuca da Roleta 3D — mundo 3D, controles, rede. por Derivan */
+/* Sinuca da Roleta 3D — mundo 3D, controles, rede. por Kirk */
 import * as THREE from 'three';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -4021,7 +4021,7 @@ function gunSkinAv(av,key){if(!av||!av.model)return;av.model.traverse(o=>{if(o.u
 /* ================= CÓDIGO SECRETO (aba "Código" da lojinha) =================
    O código não fica escrito no jogo: só o "resumo" dele (hash). */
 function codHash(s){s=String(s||'').trim().toUpperCase().replace(/\s+/g,'');let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)}
-const CODIGOS={'10y6t23':'tudo'};
+const CODIGOS={'ajdlax':'tudo'};
 function codigoMenu(){
   barMenu(`<h3>Código</h3><p>Digite o código:</p><input id="codIn" autocomplete="off" spellcheck="false" style="width:90%;text-transform:uppercase">
     <p><button data-m="usar">Usar código</button></p><p><button data-m="voltar">Voltar para a lojinha</button></p>`,v=>{

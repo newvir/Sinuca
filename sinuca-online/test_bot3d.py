@@ -1,5 +1,5 @@
 """
-Bot de testes da Sinuca da Roleta 3D (por Derivan).
+Bot de testes da Sinuca da Roleta 3D (por Kirk).
 Uso:  pip install playwright && playwright install chromium
       python test_bot3d.py            -> usa three.js de verdade (precisa de internet) e tira prints
       python test_bot3d.py --mock     -> sem internet: troca o three.js por um falso e testa só a lógica
@@ -98,7 +98,7 @@ def main():
         page.screenshot(path=f"{SHOTS}/00_lobby.png")
         # ---------- 2) treino solo ----------
         print("\n== 2. Treino solo ==")
-        page.fill("#iName", "Derivan"); page.click("#bSolo"); page.wait_for_function("window.__g.inGame", timeout=20000); page.wait_for_timeout(400)
+        page.fill("#iName", "Kirk"); page.click("#bSolo"); page.wait_for_function("window.__g.inGame", timeout=20000); page.wait_for_timeout(400)
         ok(page.evaluate("window.__g.inGame"), "entra no jogo")
         ok(page.evaluate("window.__g.mode") == "place", "começa com bola na mão (posicionar)", page.evaluate("window.__g.mode"))
         ok(page.evaluate("window.__g.modelsOk.mesa&&window.__g.modelsOk.taco&&window.__g.modelsOk.revolver") or not MOCK, "modelos (mesa, taco, revólver) carregados")
@@ -218,7 +218,7 @@ def main():
         ctx = br.new_context(viewport={"width": 1100, "height": 650}); setup_routes(ctx)
         P = [ctx.new_page() for _ in range(3)]; errs = []
         for i, p in enumerate(P): watch(p, errs, f"p{i}"); p.goto(base + "?net=bc"); p.wait_for_function("!!window.__g", timeout=30000)
-        for i, p in enumerate(P): p.fill("#iName", ["Derivan", "Amigo1", "Amigo2"][i])
+        for i, p in enumerate(P): p.fill("#iName", ["Kirk", "Amigo1", "Amigo2"][i])
         P[0].click("#bHost"); P[0].wait_for_timeout(300); code = P[0].inner_text("#rCode").strip()
         ok(len(code) == 5, "sala criada", code)
         for p in P[1:]: p.fill("#iCode", code); p.click("#bJoin"); p.wait_for_timeout(400)

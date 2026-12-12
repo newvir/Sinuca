@@ -1,4 +1,4 @@
-/* Sinuca Online — bots (IA de tacada) usados no 2D e no 3D. por Derivan
+/* Sinuca Online — bots (IA de tacada) usados no 2D e no 3D. por Kirk
    A IA simula as tacadas candidatas no próprio motor do jogo e escolhe a melhor.
    Cada nível muda quantas tacadas ela testa e quanto erra na hora de bater. */
 (function(){

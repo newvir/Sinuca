@@ -1,5 +1,5 @@
 """
-Bot de QA da Sinuca Online (2D e 3D) — por Derivan.
+Bot de QA da Sinuca Online (2D e 3D) — por Kirk.
 Joga, mexe em tudo e procura erros, inconsistências e coisas sem sentido. No fim grava:
   qa_relatorio.md  (relatório legível)  e  qa_relatorio.json  (+ prints em qa_prints/)
 Uso:

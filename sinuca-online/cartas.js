@@ -1,5 +1,5 @@
 /* Cartas do bar: Texas Hold'em (contra bots de nível intermediário) e 21 (Blackjack).
-   Motor sem interface: a interface 3D fica no sinuca3d.html. por Derivan
+   Motor sem interface: a interface 3D fica no sinuca3d.html. por Kirk
    Carta = número 0..51  ->  valor = c % 13 (0 = 2 ... 12 = Ás), naipe = floor(c / 13) (0 ♠, 1 ♥, 2 ♦, 3 ♣) */
 (function(root){
 'use strict';

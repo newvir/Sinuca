@@ -1,4 +1,4 @@
-"""Monta o sinuca3d.html a partir das fontes. por Derivan
+"""Monta o sinuca3d.html a partir das fontes. por Kirk
 Uso: python3 build.py        (gera sinuca3d.html nesta pasta)
      python3 build.py --out ../sinuca3d.html
 Fontes: shell.html (página e estilo), core.js (regras e física da sinuca),

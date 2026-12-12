@@ -68,7 +68,7 @@ function gunSkinAv(av,key){if(!av||!av.model)return;av.model.traverse(o=>{if(o.u
 /* ================= CÓDIGO SECRETO (aba "Código" da lojinha) =================
    O código não fica escrito no jogo: só o "resumo" dele (hash). */
 function codHash(s){s=String(s||'').trim().toUpperCase().replace(/\s+/g,'');let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)}
-const CODIGOS={'10y6t23':'tudo'};
+const CODIGOS={'ajdlax':'tudo'};
 function codigoMenu(){
   barMenu(`<h3>Código</h3><p>Digite o código:</p><input id="codIn" autocomplete="off" spellcheck="false" style="width:90%;text-transform:uppercase">
     <p><button data-m="usar">Usar código</button></p><p><button data-m="voltar">Voltar para a lojinha</button></p>`,v=>{

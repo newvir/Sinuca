@@ -1,6 +1,6 @@
 /* Carteira única do bar: as mesmas fichas valem na sinuca, nas cartas, nos dardos, no boxe e nas apostas.
    Fica guardada no navegador (localStorage) com um selo: quem editar o número na mão volta para o último valor com selo válido (ou zero).
-   Não é à prova de hacker (para isso precisa de um servidor), mas acaba com a trapaça de "editar e ficar rico". por Derivan */
+   Não é à prova de hacker (para isso precisa de um servidor), mas acaba com a trapaça de "editar e ficar rico". por Kirk */
 (function(root){
 'use strict';
 const KEY='bar_fichas',SALT='bar_sal',BASE=1000;
