@@ -287,9 +287,24 @@ MENU
   (sombras e efeitos sendo preparados), só no primeiro carregamento.
 
 LINHA GUIA E CÂMERA DA TACADA
-- A linha guia agora é uma faixa fina desenhada no pano. A linha "grossa" antiga (que vinha da internet) às vezes
+- A linha guia agora é uma faixa fina na altura das bolas, sempre virada para a câmera. A linha "grossa" antiga (que vinha da internet) às vezes
   fazia uma faixa cinza ou uma cunha escura enorme na mesa.
 - Câmera que acompanha a tacada e replay: a tacada é prevista no início (mesma física do jogo, 200 de 200 iguais).
   A câmera vai atrás da branca até a batida e depois desliza para trás da bola que vai cair, olhando para a caçapa
   certa, com direção fixa (não gira mais a cada tabela nem troca de bola no meio). Sem bola caindo, acompanha a
   primeira bola tocada.
+
+LOJINHA NOVA, ESTAMPAS E CÓDIGO
+- A lojinha virou uma grade de cartões com desenho de cada item. Abas novas: Calça, Tênis e Revólver.
+- Ícones: o jogo procura modelos/loja/<aba>_<item>.png (ex.: cap_vermelho.png, chain_ouro.png, shirt_padrao.png)
+  e os ícones das abas em modelos/loja/aba_<aba>.png. Sem imagem, mostra uma bolinha da cor.
+  Os tacos ganham o desenho automático do próprio modelo 3D.
+- Estampas: imagens em modelos/skins/ listadas em modelos/skins/skins.json (parte: camisa, calca, tenis ou arma).
+  Só aparecem na loja as que tiverem a imagem na pasta (vale .jpg, .png, .jpeg ou .webp com o mesmo nome).
+  A estampa entra só na peça (a pele do CJ e o cabo de madeira do revólver ficam iguais) e mantém as sombras.
+- Aba "Código" na lojinha: o código certo libera todos os itens e deixa as fichas em 1.000.000.
+
+MODO SEM REVÓLVER (corrida de rodadas)
+- Opção "Revólver" na sala: "Sem revólver: ganha quem vencer 3 / 5 / 7 rodadas". No treino: "Sem revólver contra os bots".
+- Vale para 9, 6 e 4 bolas. Ninguém é eliminado: falta dá bola na mão para o próximo, e quem encaçapa a 9
+  (ou faz golden break) ganha a rodada. Placar com 🏆 no topo. O modo FB fica desligado nesse modo.

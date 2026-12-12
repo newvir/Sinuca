@@ -124,7 +124,7 @@ ghost.rotation.x=-Math.PI/2;ghost.visible=false;scene.add(ghost);
 const placeRing=new THREE.Mesh(new THREE.RingGeometry(BR*1.3,BR*1.55,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,side:THREE.DoubleSide}));
 placeRing.rotation.x=-Math.PI/2;placeRing.visible=false;scene.add(placeRing);
 const ghostBall=new THREE.Mesh(new THREE.SphereGeometry(BR,20,14),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.16,depthWrite:false}));ghostBall.visible=false;scene.add(ghostBall);
-/* linha guia como faixa fina deitada no pano (geometria comum): a linha "grossa" de tela fazia faixas cinzas e cunhas escuras */
+/* linha guia como faixa fina na altura das bolas (geometria comum): a linha "grossa" de tela fazia faixas cinzas e cunhas escuras */
 const ribGeo=new THREE.BufferGeometry(),ribPos=new Float32Array(36),ribCol=new Float32Array(36);
 ribGeo.setAttribute('position',new THREE.BufferAttribute(ribPos,3));ribGeo.setAttribute('color',new THREE.BufferAttribute(ribCol,3));
 ribGeo.setIndex([0,1,2,2,1,3, 4,5,6,6,5,7, 8,9,10,10,9,11]);
@@ -134,8 +134,10 @@ guideRib.frustumCulled=false;guideRib.visible=false;guideRib.renderOrder=2;scene
 function setGuide(arr,vis){ribPos.fill(0);
   for(let k=0;k<3;k++){const o=k*6,ax=arr[o],ay=arr[o+1],az=arr[o+2],bx=arr[o+3],bz=arr[o+5],dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz);
     if(ay===-5||l<1e-4)continue;if(k>0&&arr[7]===-5)continue;
-    const hw=(k===0?0.0035:0.0025),px=-dz/l*hw,pz=dx/l*hw,y=TOP+0.0012;
-    ribPos.set([ax+px,y,az+pz, ax-px,y,az-pz, bx+px,y,bz+pz, bx-px,y,bz-pz],k*12)}
+    // faixa na altura do centro das bolas, sempre virada para a câmera (lado = direção da linha × direção da câmera)
+    const hw=(k===0?0.0028:0.002),mx=(ax+bx)/2,mz=(az+bz)/2,cx=camera.position.x-mx,cy=camera.position.y-ay,cz=camera.position.z-mz,ux=dx/l,uz=dz/l;
+    let sx=-uz*cy,sy=uz*cx-ux*cz,sz=ux*cy;const sl=Math.hypot(sx,sy,sz)||1;sx*=hw/sl;sy*=hw/sl;sz*=hw/sl;
+    ribPos.set([ax+sx,ay+sy,az+sz, ax-sx,ay-sy,az-sz, bx+sx,ay+sy,bz+sz, bx-sx,ay-sy,bz-sz],k*12)}
   ribGeo.attributes.position.needsUpdate=true;guideRib.visible=vis;guideLine.visible=false}
 function setGuideOld(arr,vis){if(false){}
   else{guideGeo.attributes.position.array.set(arr);guideGeo.attributes.position.needsUpdate=true;guideLine.visible=vis}}

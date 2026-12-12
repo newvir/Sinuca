@@ -107,7 +107,7 @@ function newGame(plist,opts){
   const players={};
   plist.forEach((p,i)=>{players[p.id]={id:p.id,name:String(p.name||'Jogador').slice(0,16),skin:p.skin||'terno',color:p.color!=null?p.color:i,
     alive:true,left:false,pulls:0,bullet:1+Math.floor(Math.random()*6),wins:0}});
-  S={mode:MODES[opts.mode]?opts.mode:'9',fb:!!opts.fb,practice:!!opts.practice,timer:opts.timer||0,felt:opts.felt||'azul',
+  S={mode:MODES[opts.mode]?opts.mode:'9',race:(['9','6','4'].includes(opts.mode||'9')?Math.max(0,opts.race|0):0),fb:!!opts.fb&&!(opts.race|0),practice:!!opts.practice,timer:opts.timer||0,felt:opts.felt||'azul',
     order,players,turn:order[0],prevShooter:null,winner:null,over:false,events:[],evSeq:0,shotNo:0,rackNo:0,
     msg:'',balls:[],potted:[],rackShooters:[],ballInHand:true,kitchen:true,isBreak:true,turnStart:0};
   if(S.mode==='br'){S.pts={};for(const id of order)S.pts[id]=0}
@@ -176,7 +176,8 @@ function timeoutShot(){ // tempo esgotado: falta sem tacada
   shot={first:null,rail:false,pocketed:[],cueIn:false,lowest:lowestOnTable(),byMe:true,shooter:S.turn,timeout:true};
   S.rackShooters.push(S.turn);
 }
-function punishOne(id,msgs){const p=P(id);if(!p||!p.alive)return;if(S.practice){msgs.push('(treino: sem roleta)');return false}p.pulls++;const bang=p.pulls>=p.bullet;if(bang)p.alive=false;
+function punishOne(id,msgs){const p=P(id);if(!p||!p.alive)return;if(S.race)return false; // modo sem revólver: ninguém é punido nem eliminado
+  if(S.practice){msgs.push('(treino: sem roleta)');return false}p.pulls++;const bang=p.pulls>=p.bullet;if(bang)p.alive=false;
   S.events.push({seq:++S.evSeq,type:'roleta',id,bang,pulls:p.pulls});
   msgs.push(p.name+(bang?' foi eliminado na roleta.':' puxou o gatilho e sobreviveu ('+p.pulls+'/6).'));return bang}
 function checkOver(){
@@ -227,12 +228,12 @@ function evaluate(){
   if(pk.includes(9)){
     if(foul){respot(9);msgs.push('A 9 voltou pra mesa.')}
     else{rackOver=true;const others=aliveIds().filter(id=>id!==me);
-      if(S.isBreak){punish=others;kind='golden';msgs.push(pn(me)+' encaçapou a 9 na abertura (golden break)! Todos os outros são punidos.')}
-      else if(S.rackShooters.every(id=>id===me)){punish=others;kind='run';msgs.push(pn(me)+' limpou a mesa sozinho (break and run)! Todos os outros são punidos.')}
+      if(S.isBreak){punish=others;kind='golden';msgs.push(pn(me)+' encaçapou a 9 na abertura (golden break)! '+(S.race?'':'Todos os outros são punidos.'))}
+      else if(S.rackShooters.every(id=>id===me)){punish=others;kind='run';msgs.push(pn(me)+' limpou a mesa sozinho (break and run)! '+(S.race?'':'Todos os outros são punidos.'))}
       else{kind='nine';msgs.push(pn(me)+' encaçapou a 9!');
         const prev=S.prevShooter&&S.prevShooter!==me&&P(S.prevShooter)&&P(S.prevShooter).alive?S.prevShooter:null;
-        if(prev){punish=[prev];msgs.push(pn(prev)+', que jogou antes, será punido.')}}
-      P(me).wins++;}
+        if(prev&&!S.race){punish=[prev];msgs.push(pn(prev)+', que jogou antes, será punido.')}}
+      P(me).wins++;if(S.race){punish=[];msgs.push(pn(me)+' venceu a rodada ('+P(me).wins+'/'+S.race+').');if(P(me).wins>=S.race){S.over=true;S.winner=me}}}
   }
   if(foul){msgs.unshift('Falta de '+pn(me)+': '+why+'.');if(!punish.includes(me))punish.push(me)}
   const cont=!foul&&pk.length>0&&!rackOver;
@@ -244,7 +245,7 @@ function evaluate(){
     S.over=true;
     if(foul&&died.includes(me)){const onRun=S.rackShooters.length>=2&&S.rackShooters.every(id=>id===me);S.winner=onRun?null:(prevAlive(me)||null);}
     else S.winner=me;
-  }else checkOver();
+  }else if(!S.race)checkOver();
   const cue=getBall(0);
   if(S.over){msgs.push(S.winner?pn(S.winner)+' venceu a partida!':'Ninguém venceu.');}
   else if(rackOver){

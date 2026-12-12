@@ -33,7 +33,7 @@ function shirtTex(map,color){const img=map&&map.image;if(!img||!img.width)return
     const d=x.getImageData(0,0,cv.width,cv.height),a=d.data,c=new THREE.Color(color),cr=c.r*255,cg=c.g*255,cb=c.b*255;
     for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);
       if(mx>120&&mx-mn<28){const k=mx/255;a[i]=cr*k*0.95+20*k;a[i+1]=cg*k*0.95+20*k;a[i+2]=cb*k*0.95+20*k}}
-    x.putImageData(d,0,0);const t=new THREE.CanvasTexture(cv);t.colorSpace=map.colorSpace;t.flipY=map.flipY;t.wrapS=map.wrapS;t.wrapT=map.wrapT;t.anisotropy=map.anisotropy;
+    x.putImageData(d,0,0);const t=new THREE.CanvasTexture(cv);t.colorSpace=map.colorSpace;t.flipY=map.flipY;t.wrapS=map.wrapS;t.wrapT=map.wrapT;t.anisotropy=map.anisotropy;t.userData.orig=map;
     return shirtCache[key]=t}catch(e){return null}}
 function prepareModel(root,sk){
   root.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.frustumCulled=false;

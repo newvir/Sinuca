@@ -92,8 +92,8 @@ function drumSVG(pulls,dead){let s='<svg viewBox="0 0 24 24" class="drum'+(dead?
 function ballDot(n){if(n>20)return '<span class="bd" style="background:'+BRCOL[n]+'"><i>'+(n-20)+'</i></span>';const c=BALLCOL[n<=8?n:n-8],bg=n>8?'linear-gradient(#fff 24%,'+c+' 24% 76%,#fff 76%)':c;return '<span class="bd" style="background:'+bg+'"><i>'+n+'</i></span>'}
 function updateHUD(){
   if(!S)return;
-  $('order').innerHTML=S.order.map(id=>{const p=S.players[id];return '<span class="'+(id===S.turn&&!S.over?'cur ':'')+(p.alive?'':'dead')+'" style="color:'+(p.alive?PCOL[p.color%6]:'#777')+'">'+esc(p.name)+(id===myId?' (você)':'')+' '+(S.mode==='br'?'<b class="pts">'+((S.pts&&S.pts[id])||0)+' pts</b>':drumSVG(p.pulls,!p.alive)+'<small>'+p.pulls+'/6</small>')+'</span>'}).join('<b class="arr">→</b>');
-  const cur=S.players[S.turn];$('curName').innerHTML=cur?'<span style="color:'+PCOL[cur.color%6]+'">'+esc(cur.name)+'</span>'+(S.mode==='br'?' '+((S.pts&&S.pts[S.turn])||0)+' pts':drumSVG(cur.pulls)+' '+cur.pulls+'/6'):'';
+  $('order').innerHTML=S.order.map(id=>{const p=S.players[id];return '<span class="'+(id===S.turn&&!S.over?'cur ':'')+(p.alive?'':'dead')+'" style="color:'+(p.alive?PCOL[p.color%6]:'#777')+'">'+esc(p.name)+(id===myId?' (você)':'')+' '+(S.mode==='br'?'<b class="pts">'+((S.pts&&S.pts[id])||0)+' pts</b>':(S.race?'<b class="pts">🏆 '+(p.wins||0)+'/'+S.race+'</b>':drumSVG(p.pulls,!p.alive)+'<small>'+p.pulls+'/6</small>'))+'</span>'}).join('<b class="arr">→</b>');
+  const cur=S.players[S.turn];$('curName').innerHTML=cur?'<span style="color:'+PCOL[cur.color%6]+'">'+esc(cur.name)+'</span>'+(S.mode==='br'?' '+((S.pts&&S.pts[S.turn])||0)+' pts':(S.race?' 🏆 '+(cur.wins||0)+'/'+S.race:drumSVG(cur.pulls)+' '+cur.pulls+'/6')):'';
   if(S.mode==='8'){const t=C.teamOf(S.turn),gr=S.groups&&S.groups[t];$('ballNow').innerHTML=!gr?'Mesa aberta: qualquer bola menos a 8':gr==='solid'?(C.groupLeft('solid')?'Vez das lisas (1 a 7)':'Agora é a 8!'):(C.groupLeft('stripe')?'Vez das listradas (9 a 15)':'Agora é a 8!')}
   else if(S.mode==='br'){const low=C.lowestOnTable(),left=S.balls.filter(b=>!b.in&&b.n>0).reduce((a,b)=>a+b.n-20,0);
     $('ballNow').innerHTML=!low?'':S.free&&!S.isBreak?'Bola livre: qualquer numerada sem castigo · restam '+left+' pts':'Bola da vez: '+ballDot(low)+' <b>'+C.BRN[low-20]+'</b> ('+(low-20)+') <small>(outra bola = castigo de 7 se errar) · restam '+left+' pts</small>'}
@@ -181,10 +181,10 @@ function renderRoom(){
   $('rCode').textContent=roomCode;
   $('rPlayers').innerHTML=lobbyPlayers.map(p=>'<div class="rp"><span class="sw" style="background:'+PCOL[p.color%6]+'"></span>'+esc(p.name)+(p.id===myId?' (você)':'')+(p.id.startsWith('H')?' <small>host</small>':'')+'<small>'+(SKINS[p.skin]?SKINS[p.skin].name:'Terno')+'</small></div>').join('');
   document.querySelectorAll('#room [data-set]').forEach(el=>{el.disabled=!isHost});
-  $('sMode').value=settings.mode;$('sFb').checked=settings.fb;$('sMeme').checked=!!settings.meme;$('sTimer').value=String(settings.timer);$('sFelt').value=settings.felt;$('sStake').value=String(settings.stake||0);
+  $('sMode').value=settings.mode;$('sFb').checked=settings.fb;$('sMeme').checked=!!settings.meme;if($('sRace'))$('sRace').value=String(settings.race||0);$('sTimer').value=String(settings.timer);$('sFelt').value=settings.felt;$('sStake').value=String(settings.stake||0);
   $('bStart').classList.toggle('hidden',!isHost);$('rBots').classList.toggle('hidden',!isHost);$('rWait').classList.toggle('hidden',isHost);setFelt(settings.felt);
 }
-function readSettings(){settings={mode:$('sMode').value,fb:$('sFb').checked,timer:+$('sTimer').value,felt:$('sFelt').value,stake:+$('sStake').value||0,meme:$('sMeme').checked};setFelt(settings.felt);if(isHost)netSend({t:'lobby',players:lobbyPlayers,settings,code:roomCode})}
+function readSettings(){settings={mode:$('sMode').value,fb:$('sFb').checked,timer:+$('sTimer').value,felt:$('sFelt').value,stake:+$('sStake').value||0,meme:$('sMeme').checked,race:+($('sRace')?$('sRace').value:0)||0};setFelt(settings.felt);if(isHost)netSend({t:'lobby',players:lobbyPlayers,settings,code:roomCode})}
 document.querySelectorAll('#room [data-set]').forEach(el=>el.addEventListener('change',readSettings));
 $('iName').value=localStorage.getItem('s3d_name')||'';
 {const sel=$('iSkin');for(const k in SKINS){if(SKINS[k].hidden)continue;const o=document.createElement('option');o.value=k;o.textContent=SKINS[k].name;sel.appendChild(o)}

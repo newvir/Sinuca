@@ -2,11 +2,11 @@
 function startSolo(){solo=true;online=false;isHost=true;myId='solo';
   let nb=+($('soloBots')?$('soloBots').value:0);if(settings.mode==='8'&&nb>0&&nb%2===0){nb=Math.min(5,nb+1);toast('8 bolas é em duplas: entrou mais 1 bot para fechar '+(nb+1)+' jogadores.')}const lv=$('soloBotLv')?$('soloBotLv').value:'medio',pl=[{id:myId,name:myName,skin:mySkin,color:myColor}],bots={};
   for(let k=1;k<=nb;k++){const id='B'+k;pl.push({id,name:botName3(lv,k),skin:'cj',color:(myColor+k)%6});bots[id]=lv}
-  const s=C.newGame(pl,{mode:settings.mode,fb:false,timer:0,felt:settings.felt,practice:nb===0||(settings.mode!=='br'&&settings.mode!=='8'&&!($('soloRol')&&$('soloRol').checked))});s.bots=nb?bots:null;s.meme=!!($('soloMeme')&&$('soloMeme').checked);for(const k in BOTS)delete BOTS[k];startFromState(s)}
+  const rc=nb>0?+(($('soloRace')||{}).value||0):0;const s=C.newGame(pl,{mode:settings.mode,race:rc,fb:false,timer:0,felt:settings.felt,practice:!rc&&(nb===0||(settings.mode!=='br'&&settings.mode!=='8'&&!($('soloRol')&&$('soloRol').checked)))});s.bots=nb?bots:null;s.meme=!!($('soloMeme')&&$('soloMeme').checked);for(const k in BOTS)delete BOTS[k];startFromState(s)}
 function botName3(lv,k){return (SinucaIA.NAMES[(k*3+Math.floor(Math.random()*3))%SinucaIA.NAMES.length])+' ('+SinucaIA.LEVELS[lv].name+')'}
 function hostStart(){
   if(settings.mode==='8'&&lobbyPlayers.length>1&&lobbyPlayers.length%2===1){lobbyErr('8 bolas é em duplas: precisa de 2, 4 ou 6 jogadores. Adicione ou tire um bot.');return}
-  const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,timer:settings.timer,felt:settings.felt});s.gid=Math.random().toString(36).slice(2,10);s.stake=settings.stake|0;s.meme=!!settings.meme;const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
+  const s=C.newGame(lobbyPlayers,{mode:settings.mode,fb:settings.fb,race:settings.race|0,timer:settings.timer,felt:settings.felt});s.gid=Math.random().toString(36).slice(2,10);s.stake=settings.stake|0;s.meme=!!settings.meme;const bots={};for(const p of lobbyPlayers)if(p.bot)bots[p.id]=p.bot;s.bots=Object.keys(bots).length?bots:null;for(const k in BOTS)delete BOTS[k];
   netSend({t:'start',S:s});startFromState(s);
 }
 function startFromState(s){if(!assetsReady&&performance.now()-(window.__waitT||performance.now())<12000){const a=arguments;if(!window.__waitT){window.__waitT=performance.now();toast('Preparando os gráficos, só um instante...')}setTimeout(()=>startFromState(...a),300);return}window.__waitT=0; // entrar no meio da preparação travava o jogo

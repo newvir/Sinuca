@@ -14,7 +14,7 @@ const SHIRT_HEX={branca:'#eeeeee',preta:'#1c1c1c',rosa:'#ff6fa8',ciano:'#18c0d0'
 const CAP_HEX={preto:0x161616,vermelho:0xb51d1d,azul:0x1d3fa8,dourado:0xd9a521};
 const CHALK_HEX={azul:0x3d7be0,verde:0x27a55a,vermelho:0xd0342c};
 Object.assign(FELTS,{roxo:0x4a2470,preto:0x1d1d22,rosa:0xa8456e,mostarda:0x9a7a1c});
-let myCos={cue:'classico',shirt:'',cap:'',chain:'',chalk:''},myOwned=['cue:classico'];
+let myCos={cue:'classico',shirt:'',cap:'',chain:'',chalk:'',pants:'',shoes:'',gun:''},myOwned=['cue:classico'];
 try{const c=JSON.parse(localStorage.getItem('s3d_cos')||'null');if(c)Object.assign(myCos,c);const o=JSON.parse(localStorage.getItem('s3d_owned')||'null');if(Array.isArray(o))myOwned=o}catch(e){}
 const owns=(cat,k)=>!k||(LOJA[cat]&&LOJA[cat].itens.some(i=>i[0]===k&&i[2]===0))||myOwned.includes(cat+':'+k);
 function cosSave(){localStorage.setItem('s3d_cos',JSON.stringify(myCos));localStorage.setItem('s3d_owned',JSON.stringify(myOwned))}
@@ -68,14 +68,16 @@ function accApply(av){const cos=cosOf(av.id),key=JSON.stringify([cos.cap,cos.cha
     ch.traverse(o=>{o.layers.set(lay);if(o.isMesh)o.castShadow=true});(mc.slot.neck||mc.slot.chest).attach(ch);av.acc.push(ch)}}
 /* aplica tudo de um jogador: taco, camisa (refaz o boneco), boné e corrente */
 function cosApply(id){const av=avatars[id];if(!av||!S||!S.players[id])return;try{cueRefresh(id)}catch(e){console.warn('taco',e)}
-  const cos=cosOf(id),sh=SHIRT_HEX[cos.shirt]||'';if((av.shirt||'')!==sh&&av.model){av.shirt=sh;avRebuild(id)}else{av.shirt=sh;try{accApply(av)}catch(e){console.warn('acessório',e)}}}
+  const cos=cosOf(id),sh=SHIRT_HEX[cos.shirt]||'',ok=[sh,cos.shirt||'',cos.pants||'',cos.shoes||''].join('|');
+  if((av.outfitK||'')!==ok&&av.model){av.shirt=sh;av.outfitK=ok;avRebuild(id)}else{av.shirt=sh;try{accApply(av)}catch(e){console.warn('acessório',e)}}
+  try{gunSkinAv(av,cos.gun||'')}catch(e){console.warn('arma',e)}}
 function avRebuild(id){const av=avatars[id],p=S&&S.players[id];if(!av||!p)return;let skin=id===myId&&mySkinLocal?mySkinLocal:p.skin;if(!SKINS[skin]||skin==='personagem')skin='cj';
   loadSkin(skin).then(tpl=>{if(!tpl||avatars[id]!==av)return;const sk=SKINS[skin]||{};if(!sk.rigged)return;try{accRemove(av);av.accKey='';
-    const m=buildSkinned(tpl,av.shirt||PCOL[p.color%PCOL.length],sk.norm);m.visible=false;m.userData.born=performance.now();if(av.model)av.body.remove(av.model);av.body.add(m);av.model=m;av.suit=m;av.layer=-1;accApply(av)}catch(e){console.warn(e)}})}
+    const m=buildSkinned(tpl,av.shirt||PCOL[p.color%PCOL.length],sk.norm);m.visible=false;m.userData.born=performance.now();if(av.model)av.body.remove(av.model);av.body.add(m);av.model=m;av.suit=m;av.layer=-1;accApply(av);try{outfitApply(m,cosOf(id))}catch(e){console.warn('roupa',e)}}catch(e){console.warn(e)}})}
 function cosTick(now){if(!S||!inGame)return;if(now-(window.__cosT||0)<700)return;window.__cosT=now;
   for(const id in avatars){const av=avatars[id];if(!av.model)continue;const cos=cosOf(id),k=JSON.stringify(cos);if(av.cosSeen!==k+'|'+av.model.uuid){av.cosSeen=k+'|'+av.model.uuid;cosApply(id)}}}
 function cosPose(){const now=performance.now();if(now-(window.__cosS||0)<3000)return undefined;window.__cosS=now;return myCos}
-function cosRecv(id,c){const av=avatars[id];if(!av||!c||typeof c!=='object')return;const ok={};for(const k of ['cue','shirt','cap','chain','chalk'])if(typeof c[k]==='string'&&LOJA[k].itens.some(i=>i[0]===c[k]))ok[k]=c[k];av.cos=ok}
+function cosRecv(id,c){const av=avatars[id];if(!av||!c||typeof c!=='object')return;const ok={};for(const k of ['cue','shirt','cap','chain','chalk','pants','shoes','gun'])if(typeof c[k]==='string'&&LOJA[k]&&LOJA[k].itens.some(i=>i[0]===c[k]))ok[k]=c[k];av.cos=ok}
 /* ---------- prévia do taco na lojinha: gira devagar, inteiro em cima e o cabo de perto embaixo ---------- */
 let PV=null;
 function pvInit(){if(PV)return PV;const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setSize(440,150,false);
@@ -94,19 +96,21 @@ function pvLoop(){const P=PV;P.raf=0;const c=P.r.domElement;if(!document.body.co
   r.setClearColor(0x000000,0);r.clear();const x0=isFinite(P.x0)?P.x0:-1.5,x1=isFinite(P.x1)?P.x1:0,L=x1-x0;view(80,70,(x0+x1)/2,L*1.05);view(0,80,x0+L*0.2,L*0.42);P.raf=requestAnimationFrame(pvLoop)}
 /* ---------- menu ---------- */
 function lojaMenu(cat){cat=cat||window.__lojaCat||'cue';window.__lojaCat=cat;const L=LOJA[cat];
-  const tabs=Object.keys(LOJA).map(k=>`<button data-m="tab:${k}" class="${k===cat?'on':''}">${LOJA[k].nome}</button>`).join('');
+  const tabs=Object.keys(LOJA).map(k=>`<button data-m="tab:${k}" class="${k===cat?'on':''}"><span class="tic" data-tab="${k}"></span>${LOJA[k].nome}</button>`).join('')+'<button data-m="codigo:x" class="cod">🔑 Código</button>';
   const cur=cat==='felt'?null:myCos[cat];
   const rows=L.itens.map(([k,n,p])=>{const have=owns(cat,k),using=cat!=='felt'&&cur===k;
-    return `<button data-m="${have?'use':'buy'}:${cat}:${k}" class="${using?'on':''}">${n} <small>${using?'usando':have?(cat==='felt'?'já é seu: escolha em "Cor da mesa"':'usar'):window.__buyArm===cat+':'+k?'clique de novo para comprar por '+p+' fichas':p+' fichas'}</small></button>`}).join('');
+    return `<button data-m="${have?'use':'buy'}:${cat}:${k}" class="lojaCard ${using?'on':''} ${have?'':'nao'}"><span class="lic" data-ic="${cat}|${k}"></span><b>${n}</b><small>${using?'usando':have?(cat==='felt'?'já é seu: escolha em "Cor da mesa"':'usar'):window.__buyArm===cat+':'+k?'clique de novo para comprar por '+p+' fichas':p+' fichas'}</small></button>`}).join('');
   const pv=cat==='cue'?'<div class="pvBox"><div id="pvSlot"></div><div id="pvName"></div><small class="mute">passe o mouse num taco para ver</small></div>':'';
   barMenu(`<h3>Lojinha de tacos</h3><p class="mute">Só muda o visual. Os outros jogadores veem o que você usa.</p><div class="lojaTabs">${tabs}</div>${pv}<div class="lojaList">${rows}</div><p class="mute">Suas fichas: ${Carteira.get()}</p>`,v=>{
     const [a,c,...kr]=v.split(':'),k=kr.join(':');
     if(a==='drinks'){setTimeout(drinkMenu,0);return false}
     if(a==='tab'){setTimeout(()=>lojaMenu(c),0);return false}
+    if(a==='codigo'){setTimeout(codigoMenu,0);return false}
     const it=LOJA[c]&&LOJA[c].itens.find(i=>i[0]===(k||''));if(!it)return false;
     if(a==='buy'&&window.__buyArm!==c+':'+it[0]){window.__buyArm=c+':'+it[0];if(c==='cue')window.__pvK=it[0];setTimeout(()=>lojaMenu(c),0);return false} // 1º clique: mostra e pede confirmação
     if(a==='buy'){window.__buyArm=null;if(!Carteira.pay(it[2],'loja')){toast('Fichas insuficientes.');return false}myOwned.push(c+':'+it[0]);sfx('sino',4);toast('Comprou: '+it[1]+'!');if(c==='felt')lojaFelts()}
     if(c!=='felt'){myCos[c]=it[0];window.__cosS=0}cosSave();setTimeout(()=>lojaMenu(c),0);return false});
+  try{lojaIcons()}catch(e){console.warn('ícones',e)}
   if(cat==='cue'){try{const P=pvInit();$('pvSlot').appendChild(P.r.domElement);P.key='';pvShow(window.__pvK||myCos.cue);
     $('bxMenu').querySelectorAll('.lojaList [data-m]').forEach(b=>{const k=b.dataset.m.split(':').slice(2).join(':');b.addEventListener('mouseenter',()=>{window.__pvK=k;pvShow(k)});b.addEventListener('focus',()=>{window.__pvK=k;pvShow(k)})})}catch(e){console.warn('prévia',e)}}
   else window.__pvK=null}

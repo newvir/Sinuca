@@ -1,0 +1,226 @@
+[
+ {
+  "id": "havaiana",
+  "nome": "Havaiana",
+  "parte": "camisa",
+  "img": "camisa_havaiana.jpg",
+  "preco": 400
+ },
+ {
+  "id": "onca",
+  "nome": "Oncinha",
+  "parte": "camisa",
+  "img": "camisa_onca.jpg",
+  "preco": 500
+ },
+ {
+  "id": "flanela",
+  "nome": "Flanela xadrez",
+  "parte": "camisa",
+  "img": "camisa_flanela.jpg",
+  "preco": 300
+ },
+ {
+  "id": "camuflado",
+  "nome": "Camuflado",
+  "parte": "camisa",
+  "img": "camisa_camuflado.jpg",
+  "preco": 400
+ },
+ {
+  "id": "chita",
+  "nome": "Chita de festa junina",
+  "parte": "camisa",
+  "img": "camisa_chita.jpg",
+  "preco": 400
+ },
+ {
+  "id": "tiedye",
+  "nome": "Tie-dye",
+  "parte": "camisa",
+  "img": "camisa_tiedye.jpg",
+  "preco": 350
+ },
+ {
+  "id": "listrada",
+  "nome": "Listrada rubro-negra",
+  "parte": "camisa",
+  "img": "camisa_listrada.jpg",
+  "preco": 300
+ },
+ {
+  "id": "azulejo",
+  "nome": "Azulejo",
+  "parte": "camisa",
+  "img": "camisa_azulejo.jpg",
+  "preco": 500
+ },
+ {
+  "id": "chamas",
+  "nome": "Chamas",
+  "parte": "camisa",
+  "img": "camisa_chamas.jpg",
+  "preco": 600
+ },
+ {
+  "id": "galaxia",
+  "nome": "Galáxia",
+  "parte": "camisa",
+  "img": "camisa_galaxia.jpg",
+  "preco": 700
+ },
+ {
+  "id": "cordel",
+  "nome": "Xilogravura de cordel",
+  "parte": "camisa",
+  "img": "camisa_cordel.jpg",
+  "preco": 800
+ },
+ {
+  "id": "cangaco",
+  "nome": "Couro de cangaço",
+  "parte": "camisa",
+  "img": "camisa_cangaco.jpg",
+  "preco": 900
+ },
+ {
+  "id": "pixel",
+  "nome": "Pixel 8-bit",
+  "parte": "camisa",
+  "img": "camisa_pixel.jpg",
+  "preco": 500
+ },
+ {
+  "id": "ouro",
+  "nome": "Dourada de luxo",
+  "parte": "camisa",
+  "img": "camisa_ouro.jpg",
+  "preco": 1500
+ },
+ {
+  "id": "jeans_preto",
+  "nome": "Jeans preto",
+  "parte": "calca",
+  "img": "calca_jeans_preto.jpg",
+  "preco": 300
+ },
+ {
+  "id": "camuflado_urbano",
+  "nome": "Camuflado urbano",
+  "parte": "calca",
+  "img": "calca_camuflado_urbano.jpg",
+  "preco": 400
+ },
+ {
+  "id": "xadrez",
+  "nome": "Xadrez escocês",
+  "parte": "calca",
+  "img": "calca_xadrez.jpg",
+  "preco": 400
+ },
+ {
+  "id": "couro",
+  "nome": "Couro preto",
+  "parte": "calca",
+  "img": "calca_couro.jpg",
+  "preco": 600
+ },
+ {
+  "id": "linho",
+  "nome": "Linho bege",
+  "parte": "calca",
+  "img": "calca_linho.jpg",
+  "preco": 300
+ },
+ {
+  "id": "moletom",
+  "nome": "Moletom cinza",
+  "parte": "calca",
+  "img": "calca_moletom.jpg",
+  "preco": 250
+ },
+ {
+  "id": "branco",
+  "nome": "Branco",
+  "parte": "tenis",
+  "img": "tenis_branco.jpg",
+  "preco": 250
+ },
+ {
+  "id": "vermelho",
+  "nome": "Vermelho",
+  "parte": "tenis",
+  "img": "tenis_vermelho.jpg",
+  "preco": 250
+ },
+ {
+  "id": "dourado",
+  "nome": "Dourado",
+  "parte": "tenis",
+  "img": "tenis_dourado.jpg",
+  "preco": 800
+ },
+ {
+  "id": "neon",
+  "nome": "Neon",
+  "parte": "tenis",
+  "img": "tenis_neon.jpg",
+  "preco": 400
+ },
+ {
+  "id": "ouro",
+  "nome": "Ouro gravado",
+  "parte": "arma",
+  "img": "arma_ouro.jpg",
+  "preco": 1500
+ },
+ {
+  "id": "cromado",
+  "nome": "Cromado",
+  "parte": "arma",
+  "img": "arma_cromado.jpg",
+  "preco": 800
+ },
+ {
+  "id": "camuflado",
+  "nome": "Camuflado",
+  "parte": "arma",
+  "img": "arma_camuflado.jpg",
+  "preco": 600
+ },
+ {
+  "id": "cobre",
+  "nome": "Cobre envelhecido",
+  "parte": "arma",
+  "img": "arma_cobre.jpg",
+  "preco": 700
+ },
+ {
+  "id": "damasco",
+  "nome": "Aço damasco",
+  "parte": "arma",
+  "img": "arma_damasco.jpg",
+  "preco": 1200
+ },
+ {
+  "id": "rosa",
+  "nome": "Rosa-choque",
+  "parte": "arma",
+  "img": "arma_rosa.jpg",
+  "preco": 500
+ },
+ {
+  "id": "carbono",
+  "nome": "Fibra de carbono",
+  "parte": "arma",
+  "img": "arma_carbono.jpg",
+  "preco": 900
+ },
+ {
+  "id": "madreperola",
+  "nome": "Madrepérola",
+  "parte": "arma",
+  "img": "arma_madreperola.jpg",
+  "preco": 1300
+ }
+]

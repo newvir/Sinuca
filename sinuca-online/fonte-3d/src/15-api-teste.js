@@ -48,3 +48,4 @@ window.__g.camLog=[];
     if(h&&!h.in){const w=t2w(h.x,h.y);e.h=ndc(w.x,BALLY,w.z)}if(pl.pocket)e.p=ndc(pl.pocket.x,TOP,pl.pocket.z);
     const c=list.find(b=>b.n===0);if(c&&!c.in){const w=t2w(c.x,c.y);e.c=ndc(w.x,BALLY,w.z)}e.hit=!!(RP.play?RP.play.t>=pl.firstF&&pl.firstF>=0:C.shot&&C.shot.first!==null);
     window.__g.camLog.push(e)};tick()}
+window.__g.codigoMenu=()=>{codigoMenu();return true};window.__g.wallet=()=>Carteira.get();window.__g.gunSkin=k=>{myCos.gun=k;cosApply(myId);return [!!gun,!!vm]};window.__g.cam=()=>camera;
