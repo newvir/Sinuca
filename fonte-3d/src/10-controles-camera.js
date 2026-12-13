@@ -28,6 +28,9 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyC'&&!e.repeat&&myGun.has)spinDrum();
   if(e.code==='KeyB'&&!e.repeat&&myGun.has)gunMode();
   if(e.code==='KeyQ'&&!e.repeat&&myGun.has&&mode==='walk'){myGun.self=true;myGun.aim=false}
+  if(e.code==='KeyI'&&!e.repeat&&mode==='walk'&&me.ko<=0&&!myGun.has&&!dartMode&&!me.held&&!moving&&!chatOpen&&!cardsOn&&!ffOn&&!dmOn){
+    e.preventDefault();if(beginCueInspect(myId,2.8)){netSend({t:'cueInspect',duration:2.8});toast('Inspecionando taco')}
+  }
   if(e.code==='KeyV'&&!e.repeat){thirdPerson=!thirdPerson;toast(thirdPerson?'Câmera em terceira pessoa':'Câmera em primeira pessoa')}
   if((e.code==='ControlLeft'||e.code==='ControlRight')&&mode==='stance'){locked=true;e.preventDefault()}
   if(e.code==='KeyX'&&!e.repeat&&!wheel){wheel={x:0,y:0,sel:null};$('wheel').classList.remove('hidden');renderWheel()}

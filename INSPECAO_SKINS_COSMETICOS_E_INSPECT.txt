@@ -1,0 +1,23 @@
+INSPEÇÃO DE SKINS/COSMÉTICOS E INSPEÇÃO DO TACO
+
+CONTROLES
+- I: animação de inspeção do taco equipado, duração aproximada de 2,8 s.
+- Primeira pessoa: viewmodel separado com braços/mãos e taco; mangas acompanham a cor/estampa de camisa equipada.
+- Terceira pessoa: IK de duas mãos no rig do personagem e taco cosmético visível para os espectadores.
+- O evento cueInspect é retransmitido pelo host para os demais clientes.
+- A inspeção só inicia andando, parado, sem revólver, dardos, objeto carregado ou minigame aberto.
+
+AUDITORIA DOS ASSETS
+- 21 modelos GLB de taco listados pela loja; todos os arquivos correspondentes existem.
+- 32 entradas em modelos/skins/skins.json: 14 camisas, 6 calças, 4 tênis e 8 estampas de revólver.
+- As 32 imagens referenciadas existem. arma_ouro.jpg foi criada a partir da textura cobre, deslocada para dourado mantendo o relevo.
+- O catálogo de animações tem 47 clipes. Os 47 blocos base64 foram decodificados e conferidos: cada um tem 71 canais e payload compatível com n × 71 valores Int16.
+- Cosméticos equipados (taco, camisa, boné, corrente, giz, calça, tênis e revólver) são sincronizados pelo pacote pose. A atualização é enviada periodicamente e também antecipada após equipar um item.
+- Bonés e correntes são anexados aos ossos da cabeça/pescoço; tacos seguem o cosmético equipado; padrões de roupa e revólver são aplicados às texturas das peças correspondentes; feltros mudam o pano da mesa.
+
+LIMITES IMPORTANTES
+- O modelo de personagem customizado carregado do PC continua sendo local (apenas o próprio jogador vê); ele não é enviado aos outros clientes.
+- Os cosméticos equipados aparecem corretamente nos espectadores quando a mesma versão do projeto e os mesmos assets estão publicados no servidor para todos.
+- A inspeção do taco é procedural e não consome um clipe do catálogo de 47 animações.
+- Verificações de arquivos e sintaxe não substituem teste visual no navegador nem teste de dois clientes reais.
+- Este pacote não contém lib/three/build/three.module.js, exigido pelo import map do jogo. Por isso foi possível validar estrutura, assets e sintaxe, mas não renderizar a versão final no Chromium deste ambiente.

@@ -90,8 +90,21 @@ fetch('modelos/anims.json').then(r=>r.json()).then(j=>{const A={fps:j.fps,clips:
   const r=A.clips.run;if(r)r.speed=Math.abs(r.f[(r.n-1)*r.w+2]-r.f[2])/((r.n-1)/A.fps);
   ANIMS=A}).catch(e=>{ANIMS_FAIL=true;console.warn('animações não carregaram',e)});
 const MC_TOR=['hips','spine','chest','neck','head'],MC_LIMB=['upperarm','forearm','hand','thigh','shin','foot'];
-const MC_RX={hips:/^hips$|root_?hips/i,spine:/^spine$|spine_?lower/i,chest:/^chest$|spine_?upper/i,neck:/^neck$|neck_?lower/i,head:/^head$|neck_?upper/i,
-  upperarm:/^upperarm|shoulder_?2/i,forearm:/^forearm|elbow/i,hand:/^hand[lr]?$|wrist/i,thigh:/thigh/i,shin:/^shin|knee/i,foot:/^foot[lr]?$|ankle/i};
+// Reconhece tanto nomes Mixamo quanto o rig GTA SA do CJ (FBX/GLB).
+// No CJ: +X = lado esquerdo (P); -X = lado direito (N).
+const MC_RX={
+  hips:/^(?:root[ _-]?)?hips(?:[ _-]?\d+)?$/i,
+  spine:/^spine[ _-]?lower(?:[ _-]?\d+)?$/i,
+  chest:/^spine[ _-]?upper(?:[ _-]?\d+)?$/i,
+  neck:/^(?:head[ _-]?)?neck[ _-]?lower(?:[ _-]?\d+)?$/i,
+  head:/^(?:head[ _-]?)?neck[ _-]?upper(?:[ _-]?\d+)?$/i,
+  upperarm:/^upperarm|shoulder[ _-]?2/i,
+  forearm:/^forearm|elbow/i,
+  hand:/^hand[lr]?$|wrist/i,
+  thigh:/thigh/i,
+  shin:/^shin|knee/i,
+  foot:/^foot[lr]?$|ankle/i
+};
 const UPPER=new Set(['spine','chest','neck','head','upperarmP','forearmP','handP','upperarmN','forearmN','handN']);
 function relQ(m,o,cache,d=0){if(!o||o===m||d>80)return new THREE.Quaternion();let q=cache.get(o);if(q)return q;q=relQ(m,o.parent,cache,d+1).clone().multiply(o.quaternion);cache.set(o,q);return q}
 function mcMap(m){try{return mcMap0(m)}catch(e){console.warn('esqueleto',e);return null}}
@@ -100,8 +113,10 @@ function mcMap0(m){ // acha os ossos do personagem e guarda a pose de repouso
   const lp=o=>o.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
   const slot={};for(const k of MC_TOR){const b=bones.find(b=>MC_RX[k].test(b.name));if(b)slot[k]=b}
   for(const k of MC_LIMB){const c=bones.filter(b=>MC_RX[k].test(b.name)&&!(k==='hand'&&/finger/i.test(b.name)));for(const b of c)slot[k+(lp(b).x>=0?'P':'N')]=b}
-  if(!slot.hips||!slot.upperarmP||!slot.upperarmN||!slot.thighP||!slot.thighN)return null;
-  for(const b of bones)if(/shoulder_?1|clavicle/i.test(b.name)&&!/finger/i.test(b.name))slot['clav'+(lp(b).x>=0?'P':'N')]=b; // clavícula: divide a rotação do braço
+  const required=['hips','spine','chest','neck','head','upperarmP','upperarmN','forearmP','forearmN','handP','handN','thighP','thighN','shinP','shinN','footP','footN'];
+  const missing=required.filter(k=>!slot[k]);
+  if(missing.length){console.warn('Rig do CJ incompleto; slots ausentes:',missing,'ossos encontrados:',bones.map(b=>b.name));return null;}
+  for(const b of bones)if(/shoulder[ _-]?1|clavicle/i.test(b.name)&&!/finger/i.test(b.name))slot['clav'+(lp(b).x>=0?'P':'N')]=b; // clavícula: divide a rotação do braço
   const cache=new Map(),bindW={},rest={};for(const k in slot)bindW[k]=relQ(m,slot[k],cache).clone();
   const kid=(k,next)=>{const b=slot[k];if(next&&slot[next])return lp(slot[next]);const c=b.children.find(o=>o.isBone);return c?lp(c):null};
   let fwd=new THREE.Vector3(0,0,1);
@@ -137,6 +152,7 @@ const EMOTE_CLIP={aplaudir:['aplaudir',3],mao:['mao',2.4],joinha:['joinha',2.6],
 function emoteDur(kind){const e=EMOTE_CLIP[kind];if(!e)return 2.4;const c=ANIMS&&ANIMS.clips[e[0]];if(e[1])return e[1];return c?c.dur:2.4}
 function animMocap(av,dt,now){
   const m=av.suit,mc=m.userData.mc,rig=m.userData.rig,p=S&&S.players[av.id];
+  resolveOneShot(av,now);if(av.cueInspectEnd&&now>=av.cueInspectEnd){if(av.cueInspectItem&&av.cueInspectItem.parent)av.cueInspectItem.parent.remove(av.cueInspectItem);av.cueInspectItem=null;av.cueInspectEnd=0}
   if(av.emoteT>0)av.emoteT-=dt;if(av.animT>0)av.animT-=dt;if(av.oneT>0)av.oneT-=dt;
   const em=av.emoteT>0?av.emote:null,spd=av.spd||0,dead=p&&!p.alive,ko=av.ko>0||(av.id===myId&&me.ko>0);
   av.mcT=(av.mcT||0)+dt;
@@ -187,7 +203,8 @@ function animMocap(av,dt,now){
     for(const s of ['head','chest','spine','hips']){const b=mc.slot[s];if(b)lo=Math.min(lo,b.getWorldPosition(_kv).y)}
     const lift=fy+0.08-lo;if(lift>0&&lift<1.2){const inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),a=new THREE.Vector3(0,fy,0).applyMatrix4(inv),b2=new THREE.Vector3(0,fy+lift,0).applyMatrix4(inv);
       mc.slot.hips.position.add(b2.sub(a).applyMatrix3(mc.pinv))}}catch(e){}
-  if(av.mode==='stance'&&!ko&&!dead)try{stanceIK(av,mc,m)}catch(e){}
+  if(av.cueInspectEnd>now&&!ko&&!dead)try{cueInspectIK(av,mc,m,now)}catch(e){console.warn('inspeção do taco',e)}
+  else if(av.mode==='stance'&&!ko&&!dead)try{stanceIK(av,mc,m)}catch(e){}
   else if(av.gun==='aim'&&!ko&&!dead&&!(av.oneT>0)&&!(av.emoteT>0))try{gunIK(av,mc,m)}catch(e){}
   else if(av.gun==='self'&&!ko&&!dead)try{selfIK(av,mc,m)}catch(e){}
   else if(av.gun==='hold'&&!ko&&!dead)try{m.updateMatrixWorld(true);const rg=m.userData.rig,hb=mc.slot.handN;if(rg&&hb){const p=hb.getWorldPosition(new THREE.Vector3()),fw=new THREE.Vector3(Math.sin(av.root.rotation.y),0,Math.cos(av.root.rotation.y));gunAim(av,mc,m,p.clone().addScaledVector(fw,1).add(new THREE.Vector3(0,-0.55,0)))}}catch(e){}
@@ -244,6 +261,101 @@ function armIK(mc,m,sd,Tl,poleM){ // IK de 2 ossos no espaço do modelo
   F.quaternion.copy(relQ(m,F.parent,new Map([[U,QU]])).clone().invert().multiply(QF));
   Hd.quaternion.copy(relQ(m,Hd.parent,new Map([[U,QU],[F,QF]])).clone().invert().multiply(QH));
   mc.cur['upperarm'+sd]=QU.clone();mc.cur['forearm'+sd]=QF.clone();mc.cur['hand'+sd]=QH.clone()}
+/* Inspeção do taco (estilo inspect de FPS): IK de duas mãos para os espectadores
+   e viewmodel separado para a primeira pessoa. A aparência vem do taco cosmético equipado. */
+let cueInspectVM=null;
+const _ciY=new THREE.Vector3(0,1,0),_ciZ=new THREE.Vector3(0,0,-1);
+function beginCueInspect(id,duration){
+  if(!S||!S.players[id]||!S.players[id].alive)return false;
+  let av=avatars[id];if(!av)av=ensureAvatar(id);if(!av)return false;
+  const d=Number.isFinite(+duration)?Math.max(1.6,Math.min(4.5,+duration)):2.8;
+  const now=performance.now();av.cueInspectStart=now;av.cueInspectDur=d;av.cueInspectEnd=now+d*1000;
+  av.emote=null;av.emoteT=0;av.onePending=false;av.oneT=0;av.mcFast=true;
+  if(id===myId)cueInspectUpdateVM(now);
+  return true;
+}
+function cueInspectProgress(av,now){return av.cueInspectEnd>now?clamp((now-av.cueInspectStart)/(av.cueInspectDur*1000),0,1):1}
+function cueInspectEnsureWorldItem(av,m){
+  const key=av.cueKey||JSON.stringify((typeof cosOf==='function'?cosOf(av.id):{}));
+  if(av.cueInspectItem&&av.cueInspectItem.parent===m&&av.cueInspectItem.userData.inspectKey===key)return av.cueInspectItem;
+  if(av.cueInspectItem&&av.cueInspectItem.parent)av.cueInspectItem.parent.remove(av.cueInspectItem);
+  const src=av.cue||makeCueMesh(0),item=src.clone(true);item.position.set(0,0,0);item.rotation.set(0,0,0);item.quaternion.identity();item.scale.set(1,1,1);
+  item.userData.inspectKey=key;item.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
+  m.add(item);av.cueInspectItem=item;return item;
+}
+function cueInspectIK(av,mc,m,now){
+  const t=cueInspectProgress(av,now),sc=mc.hipH||1;
+  if(t>=1){if(av.cueInspectItem&&av.cueInspectItem.parent)av.cueInspectItem.parent.remove(av.cueInspectItem);av.cueInspectItem=null;av.cueInspectEnd=0;return}
+  const rise=Math.min(1,t/0.2,(1-t)/0.16),wave=Math.sin(t*Math.PI*2),roll=0.42*wave+0.12*Math.sin(t*Math.PI*4);
+  m.updateMatrixWorld(true);
+  const inv=new THREE.Matrix4().copy(m.matrixWorld).invert();
+  const chest=(mc.slot.chest||mc.slot.spine).getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(mc.Rf).normalize();
+  const up=new THREE.Vector3(0,1,0).applyQuaternion(mc.Rf).normalize();
+  const fwd=new THREE.Vector3(0,0,1).applyQuaternion(mc.Rf).normalize();
+  const center=chest.clone().addScaledVector(up,-0.12*sc+0.05*rise*sc).addScaledVector(fwd,0.19*sc+0.07*rise*sc);
+  const gripAxis=right.clone().multiplyScalar(Math.cos(roll)).addScaledVector(up,Math.sin(roll)*0.34).normalize();
+  const left=center.clone().addScaledVector(gripAxis,0.28*sc).addScaledVector(up,0.035*sc).addScaledVector(fwd,0.02*sc);
+  const rightHand=center.clone().addScaledVector(gripAxis,-0.28*sc).addScaledVector(up,-0.045*sc).addScaledVector(fwd,-0.025*sc);
+  armIK(mc,m,'P',left,new THREE.Vector3(0.8,-0.65,-0.2));
+  m.updateMatrixWorld(true);
+  armIK(mc,m,'N',rightHand,new THREE.Vector3(-0.8,-0.65,-0.2));
+  m.updateMatrixWorld(true);
+  const item=cueInspectEnsureWorldItem(av,m);
+  const lp=mc.slot.handP.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+  const rp=mc.slot.handN.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+  const axis=rp.sub(lp);if(axis.lengthSq()<1e-5)axis.copy(right);axis.normalize();
+  const tip=lp.clone().addScaledVector(axis,-0.17*sc);
+  item.position.copy(tip);
+  item.quaternion.setFromUnitVectors(_ciZ,axis);
+  item.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,roll));
+  item.visible=true;
+  // pequena inclinação do tronco/cabeça para acompanhar o taco sem quebrar o retargeting
+  if(mc.slot.chest){const q=new THREE.Quaternion().setFromAxisAngle(right,-0.035*rise);mc.slot.chest.quaternion.premultiply(q)}
+  if(mc.slot.head){const q=new THREE.Quaternion().setFromAxisAngle(right,0.06*rise);mc.slot.head.quaternion.premultiply(q)}
+}
+function cueInspectVMInit(){
+  if(cueInspectVM)return cueInspectVM;
+  const root=new THREE.Group();root.name='cue-inspect-first-person';
+  const shirt=new THREE.MeshStandardMaterial({color:0xe8e4dc,roughness:0.92});
+  const handMat=new THREE.MeshStandardMaterial({color:0x6a4330,roughness:0.88});
+  const makeSleeve=()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.075,1,12,1),shirt);m.frustumCulled=false;root.add(m);return m};
+  const makeHand=()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(0.065,14,10),handMat);m.frustumCulled=false;root.add(m);return m};
+  const leftSleeve=makeSleeve(),rightSleeve=makeSleeve(),leftHand=makeHand(),rightHand=makeHand();
+  const item=makeCueMesh(0);item.scale.setScalar(0.66);item.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false}});root.add(item);
+  root.visible=false;root.renderOrder=20;camera.add(root);
+  cueInspectVM={root,leftSleeve,rightSleeve,leftHand,rightHand,item,shirtMat:shirt,shirtPatternKey:'',key:''};return cueInspectVM;
+}
+function cueInspectSetSegment(mesh,a,b){const d=b.clone().sub(a),len=d.length();mesh.position.copy(a).add(b).multiplyScalar(0.5);mesh.quaternion.setFromUnitVectors(_ciY,d.normalize());mesh.scale.y=Math.max(0.001,len)}
+function cueInspectUpdateVMItem(vm,av){
+  const key=av.cueKey||'default';if(vm.key===key)return;
+  const src=av.cue||makeCueMesh(0),next=src.clone(true);next.position.set(0,0,0);next.rotation.set(0,0,0);next.quaternion.identity();next.scale.setScalar(0.66);
+  next.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false}});
+  vm.root.remove(vm.item);vm.item=next;vm.root.add(next);vm.key=key;
+}
+function cueInspectVMStyle(vm,av){
+  const cos=typeof cosOf==='function'?cosOf(myId):{},pattern=(cos.shirt||'').startsWith('s:')?cos.shirt:'';
+  const player=S&&S.players[myId],shirtColor=av.shirt||(player?PCOL[player.color%PCOL.length]:0xe8e4dc);
+  if(pattern&&typeof EST!=='undefined'&&EST[pattern]&&typeof estLoad==='function'){
+    if(vm.shirtPatternKey!==pattern){vm.shirtPatternKey=pattern;vm.shirtMat.map=null;vm.shirtMat.color.set(0xffffff);vm.shirtMat.needsUpdate=true;
+      estLoad(pattern).then(img=>{if(img&&cueInspectVM===vm&&vm.shirtPatternKey===pattern){const tex=new THREE.Texture(img);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(1,2);tex.needsUpdate=true;vm.shirtMat.map=tex;vm.shirtMat.needsUpdate=true}})}
+  }else{if(vm.shirtPatternKey){vm.shirtPatternKey='';if(vm.shirtMat.map){vm.shirtMat.map.dispose();vm.shirtMat.map=null}vm.shirtMat.needsUpdate=true}vm.shirtMat.color.set(shirtColor)}
+}
+function cueInspectUpdateVM(now){
+  const av=avatars[myId],active=!!(av&&av.cueInspectEnd>now&&inGame&&!thirdPerson&&mode==='walk');
+  if(!active){if(cueInspectVM)cueInspectVM.root.visible=false;return}
+  const vm=cueInspectVMInit();cueInspectUpdateVMItem(vm,av);cueInspectVMStyle(vm,av);vm.root.visible=true;
+  const t=cueInspectProgress(av,now),rise=Math.min(1,t/0.2,(1-t)/0.16),wave=Math.sin(t*Math.PI*2),twist=0.28*wave;
+  const tip=new THREE.Vector3(-0.19+0.035*wave,0.12+0.10*rise+0.035*Math.sin(t*Math.PI*4),-0.91);
+  const axis=new THREE.Vector3(0.82,-0.31,0.18).normalize().applyAxisAngle(new THREE.Vector3(0,0,1),twist);
+  const leftGrip=tip.clone().addScaledVector(axis,0.22),rightGrip=tip.clone().addScaledVector(axis,0.68);
+  const ls=new THREE.Vector3(-0.52,-0.56,-0.70),rs=new THREE.Vector3(0.52,-0.56,-0.70);
+  cueInspectSetSegment(vm.leftSleeve,ls,leftGrip);cueInspectSetSegment(vm.rightSleeve,rs,rightGrip);
+  vm.leftHand.position.copy(leftGrip);vm.rightHand.position.copy(rightGrip);
+  vm.item.position.copy(tip);vm.item.quaternion.setFromUnitVectors(_ciZ,axis);
+  vm.item.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis,twist));
+}
+
 function stanceIK(av,mc,m){ // mãos no taco: a da frente apoiada no pano, a de trás na ponta do taco
   const c=C.getBall(0);if(!c||c.in)return;const w=t2w(c.x,c.y),dx=Math.cos(av.aim||0),dz=Math.sin(av.aim||0),back=BR+0.012+(av.pull||0)*0.25;
   m.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(m.matrixWorld).invert();
@@ -291,14 +403,19 @@ function skelTargets(av,now){
   if(av.darts){T.upperarmR.set(0.15,0.3,1);T.forearmR.set(0,1,0.2)}
   if(av.gun==='aim'){T.upperarmR.set(0.1,0.05,1);T.forearmR.set(0,0.05,1)}else if(av.gun==='self'){T.upperarmR.set(1,0.25,0.2);T.forearmR.set(-0.6,0.5,0.1)}
   const em=av.emoteT>0?av.emote:null;
-  if(em==='aplaudir'){const w=Math.sin(now/65)*0.3;T.upperarmL.set(-0.35,-0.5,0.8);T.forearmL.set(0.7+w,0.1,0.7);T.upperarmR.set(0.35,-0.5,0.8);T.forearmR.set(-0.7-w,0.1,0.7)}
-  else if(em==='mao'){T.upperarmR.set(1,0.35,0);T.forearmR.set(0.15+0.5*Math.sin(now/150),1,0.1)}
+  if(em==='aplaudir'){const w=Math.sin((now-(av.emoteStart||now))/65)*0.3;T.upperarmL.set(-0.35,-0.5,0.8);T.forearmL.set(0.7+w,0.1,0.7);T.upperarmR.set(0.35,-0.5,0.8);T.forearmR.set(-0.7-w,0.1,0.7)}
+  else if(em==='mao'){T.upperarmR.set(1,0.35,0);T.forearmR.set(0.15+0.5*Math.sin((now-(av.emoteStart||now))/150),1,0.1)}
   else if(em==='beber'){T.upperarmR.set(0.4,-0.7,0.6);T.forearmR.set(-0.45,1,0.25)}
   else if(em==='dedo'){T.upperarmR.set(0.15,-0.1,1);T.forearmR.set(0,0.7,1)}
   else if(em==='joinha'){T.upperarmR.set(0.25,-0.6,0.8);T.forearmR.set(0,0.1,1)}
-  else if(em==='rir'){T.upperarmL.set(-0.3,-1,0.3);T.forearmL.set(0.6,-0.2,0.6);T.upperarmR.set(0.3,-1,0.3);T.forearmR.set(-0.6,-0.2,0.6);chest=-0.15+Math.sin(now/70)*0.08}
-  else if(em==='dancar'){const d=Math.sin(now/180);T.upperarmL.set(-0.6,0.8+0.2*d,0);T.forearmL.set(-0.2+0.4*d,1,0);T.upperarmR.set(0.6,0.8-0.2*d,0);T.forearmR.set(0.2-0.4*d,1,0);
+  else if(em==='rir'){T.upperarmL.set(-0.3,-1,0.3);T.forearmL.set(0.6,-0.2,0.6);T.upperarmR.set(0.3,-1,0.3);T.forearmR.set(-0.6,-0.2,0.6);chest=-0.15+Math.sin((now-(av.emoteStart||now))/70)*0.08}
+  else if(em==='dancar'||em==='dancar2'){const d=Math.sin((now-(av.emoteStart||now))/180)*(em==='dancar2'?-1:1);T.upperarmL.set(-0.6,0.8+0.2*d,0);T.forearmL.set(-0.2+0.4*d,1,0);T.upperarmR.set(0.6,0.8-0.2*d,0);T.forearmR.set(0.2-0.4*d,1,0);
     T.thighL.set(0,-1,0.07*Math.max(0,d));T.thighR.set(0,-1,0.07*Math.max(0,-d));sway=d*0.25}
+  else if(em==='vitoria'){const d=Math.sin((now-(av.emoteStart||now))/130)*0.12;T.upperarmL.set(-0.8,0.45+d,0);T.forearmL.set(0.1,1,0);T.upperarmR.set(0.8,0.45-d,0);T.forearmR.set(-0.1,1,0);chest=-0.08}
+  else if(em==='provocar'){const d=Math.sin((now-(av.emoteStart||now))/190)*0.18;T.upperarmR.set(0.35,-0.1,0.95);T.forearmR.set(0.1,0.75+d,0.7);chest=-0.06}
+  else if(em==='conversar'){const d=Math.sin((now-(av.emoteStart||now))/260);T.upperarmR.set(0.25,-0.55,0.65);T.forearmR.set(-0.1,0.5+0.25*d,0.8);T.upperarmL.set(-0.2,-0.8,0.25);T.forearmL.set(0.2,-0.4,0.55)}
+  else if(em==='pose'){T.upperarmL.set(-0.35,-0.45,0.8);T.forearmL.set(0.55,-0.05,0.8);T.upperarmR.set(0.35,-0.45,0.8);T.forearmR.set(-0.55,-0.05,0.8);chest=-0.04}
+  else if(em==='pose2'){T.upperarmL.set(-0.65,-0.65,0.2);T.forearmL.set(0.1,-0.2,0.9);T.upperarmR.set(0.65,-0.65,0.2);T.forearmR.set(-0.1,-0.2,0.9);sway=0.08}
   if(av.animT>0){const q=1-av.animT/0.45;if(av.anim==='throw'||av.anim==='dart'){T.upperarmR.set(0.3,0.9,-0.6).lerp(_v3(0.1,-0.3,1),q);T.forearmR.set(0,1,-0.3).lerp(_v3(0,-0.2,1),q)}
     else if(av.anim==='shoot'){T.forearmR.y+=0.6*Math.sin(q*Math.PI)}}
   return {T,chest,sway,em};
@@ -354,7 +471,7 @@ function ensureAvatar(id){
   const suit=makeSuit(PCOL[p.color%PCOL.length]);body.add(suit);
   const label=makeLabel();root.add(label);
   const cue=makeCueMesh(p.color);scene.add(cue);
-  const av={id,root,body,suit,label,cue,x:0,z:0,tx:0,tz:0,yaw:0,tyaw:0,pitch:0,mode:'walk',aim:0,pull:0,held:null,emote:null,emoteT:0,hitT:0,model:null};
+  const av={id,root,body,suit,label,cue,x:0,z:0,tx:0,tz:0,yaw:0,tyaw:0,pitch:0,mode:'walk',aim:0,pull:0,held:null,emote:null,emoteT:0,hitT:0,model:null,cueInspectStart:0,cueInspectDur:0,cueInspectEnd:0,cueInspectItem:null};
   scene.add(root);avatars[id]=av;
   let skin=id===myId&&mySkinLocal?mySkinLocal:p.skin;if(!SKINS[skin]||skin==='personagem')skin='cj';
   loadSkin(skin).then(tpl=>{if(!tpl||!avatars[id])return;try{const sk=SKINS[skin]||{};const m=sk.rigged?buildSkinned(tpl,PCOL[p.color%PCOL.length],sk.norm):SkeletonUtils.clone(tpl);if(sk.rigged){m.visible=false;m.userData.born=performance.now()} /* jogador: escondido até a primeira pose (nada de boneco em T) */body.remove(av.suit);body.add(m);av.model=m;if(sk.rigged)av.suit=m;av.layer=-1}catch(e){console.warn(e)}});

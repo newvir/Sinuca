@@ -122,10 +122,11 @@ function onHit(victim,by,item,dx,dz){
     if(mode==='stance'){aimA+=(Math.random()-.5)*0.14;locked=false;pull=0;maxPull=0}
     if(me.held)dropHeld()}
 }
-function doEmote(id,kind,dur){const av=avatars[id];if(!av)return;av.emote=kind;av.emoteT=dur||(av.suit&&av.suit.userData.mc?emoteDur(kind):(kind==='dancar'?4:2.4));
-  const p=S.players[id];drawLabel(av,p,EMOTE_TXT[kind]||'');
+function doEmote(id,kind,dur){const av=avatars[id];if(!av||!EMOTE_TXT[kind])return;const d=Number.isFinite(+dur)&&+dur>0?Math.min(30,Math.max(0.2,+dur)):emoteDur(kind);
+  av.emote=kind;av.emoteT=d;av.emoteStart=performance.now();av.emoteSeq=(av.emoteSeq||0)+1;const seq=av.emoteSeq;
+  const p=S&&S.players&&S.players[id];if(p)drawLabel(av,p,EMOTE_TXT[kind]);
   if(kind==='aplaudir')sfx('aplauso',10);
-  setTimeout(()=>{if(avatars[id]&&S)drawLabel(avatars[id],S.players[id])},2200)}
+  setTimeout(()=>{const cur=avatars[id];if(cur&&S&&cur.emoteSeq===seq&&cur.emoteT<=0&&S.players[id])drawLabel(cur,S.players[id])},Math.ceil(d*1000)+80)}
 function lookDir(){return new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion)}
 function throwRandom(){
   if(!S)return;const type=RANDOM_ITEMS[Math.floor(Math.random()*RANDOM_ITEMS.length)];

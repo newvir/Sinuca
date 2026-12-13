@@ -44,9 +44,10 @@ function updateAvatars(dt,now){
     if(av.mode==='stance'&&id===S.turn&&!moving&&!c.in&&id!==myId){const w=cueW();placeCue(av.cue,w,Math.cos(av.aim),Math.sin(av.aim),av.pull||0);av.cue.visible=true}
     else if(id!==myId||mode==='walk'){const r=av.yaw+Math.PI;let hx=av.x+Math.cos(r)*0.36,hz=av.z-Math.sin(r)*0.36,hy=1.5;
       const mcH=av.suit.userData.mc&&ANIMS&&av.suit.userData.mc.slot.handP;if(mcH&&!av.gun){const hp=mcH.getWorldPosition(new THREE.Vector3());hx=hp.x;hz=hp.z;hy=hp.y+0.62}
-      av.cue.position.set(hx,hy,hz);av.cue.lookAt(hx,hy+1.5,hz);av.cue.visible=p.alive&&!p.left&&!av.bx&&!av.arm&&!(id===myId&&mode==='walk'&&!topView)}
+      av.cue.position.set(hx,hy,hz);av.cue.lookAt(hx,hy+1.5,hz);av.cue.visible=p.alive&&!p.left&&!av.bx&&!av.arm&&!(av.cueInspectEnd>now)&&!(id===myId&&mode==='walk'&&!topView)}
     else av.cue.visible=false;
   }
+  cueInspectUpdateVM(now);
 }
 
 
@@ -68,19 +69,26 @@ function animRig(av,dt,now,p){
   if(av.gun&&!rig.gun.userData.rev)gunSwap(rig.gun);rig.gun.visible=!!av.gun;
   let em=av.emoteT>0?av.emote:null;if(av.emoteT>0)av.emoteT-=dt;
   rig.finger.visible=em==='dedo';rig.thumb.visible=em==='joinha';rig.mug.visible=em==='beber';
-  if(em==='aplaudir'){const w=Math.sin(now/65)*0.3;lx=-1.25;rx=-1.25;lz=-0.35-w;rz=0.35+w}
-  else if(em==='mao'){rx=-2.9;rz=Math.sin(now/120)*0.4}
+  if(em==='aplaudir'){const w=Math.sin((now-(av.emoteStart||now))/65)*0.3;lx=-1.25;rx=-1.25;lz=-0.35-w;rz=0.35+w}
+  else if(em==='mao'){rx=-2.9;rz=Math.sin((now-(av.emoteStart||now))/120)*0.4}
   else if(em==='beber'){rx=-2.35;rz=-0.55;hx=-0.35}
   else if(em==='dedo'){rx=-1.75;rz=-0.1}
   else if(em==='joinha'){rx=-1.45;rz=-0.05}
-  else if(em==='rir'){lx=-0.35;rx=-0.35;lz=-0.5;rz=0.5;hx=-0.25+Math.sin(now/80)*0.12;ty=Math.sin(now/90)*0.05}
-  else if(em==='dancar'){const t=now/180;lx=-2.6+Math.sin(t)*0.5;rx=-2.6-Math.sin(t)*0.5;legL=Math.sin(t*2)*0.4;legR=-legL;ty=Math.sin(t)*0.25}
+  else if(em==='rir'){lx=-0.35;rx=-0.35;lz=-0.5;rz=0.5;hx=-0.25+Math.sin((now-(av.emoteStart||now))/80)*0.12;ty=Math.sin((now-(av.emoteStart||now))/90)*0.05}
+  else if(em==='dancar'||em==='dancar2'){const t=(now-(av.emoteStart||now))/180*(em==='dancar2'?-1:1);lx=-2.6+Math.sin(t)*0.5;rx=-2.6-Math.sin(t)*0.5;legL=Math.sin(t*2)*0.4;legR=-legL;ty=Math.sin(t)*0.25}
+  else if(em==='vitoria'){lx=-2.8;rx=-2.8;lz=-0.35;rz=0.35;ty=-0.08+Math.sin((now-(av.emoteStart||now))/130)*0.04}
+  else if(em==='provocar'){rx=-1.35;rz=-0.55;hx=-0.08+Math.sin((now-(av.emoteStart||now))/190)*0.08}
+  else if(em==='conversar'){rx=-1.0;rz=-0.35;lx=-0.55;ty=Math.sin((now-(av.emoteStart||now))/260)*0.06}
+  else if(em==='pose'){lx=-1.05;rx=-1.05;lz=-0.45;rz=0.45;ty=-0.04}
+  else if(em==='pose2'){lx=-1.2;rx=-1.2;lz=0.25;rz=-0.25;ty=0.08}
   if(av.animT>0){av.animT-=dt;const q=1-av.animT/0.45;if(av.anim==='throw'||av.anim==='dart'){rx=-2.8+q*3.3;rz=-0.1}else if(av.anim==='shoot'){rx+= -0.35*Math.sin(q*Math.PI)}}
   lerpR(rig.arms[0],lx,lz,k);lerpR(rig.arms[1],rx,rz,k);lerpR(rig.legs[0],legL,0,k);lerpR(rig.legs[1],legR,0,k);
   rig.head.rotation.x+=(hx-rig.head.rotation.x)*k;rig.torso.rotation.y+=(ty-rig.torso.rotation.y)*k;
 }
-function playAnim(id,kind){const av=avatars[id];if(!av)return;av.anim=kind;av.animT=0.45;
-  if((kind==='throw'||kind==='dart')&&ANIMS&&ANIMS.clips.arremessar){av.oneClip='arremessar';av.oneLen=ANIMS.clips.arremessar.dur;av.oneT=av.oneLen-0.76}} /* a mão solta o item em ~0,88 s do clipe: começa logo antes */
+function resolveOneShot(av,now){if(!av.onePending||!ANIMS||!ANIMS.clips.arremessar)return;av.onePending=false;av.oneClip='arremessar';av.oneLen=ANIMS.clips.arremessar.dur;
+  const elapsed=Math.max(0,(now-(av.animStarted||now))/1000);av.oneT=Math.max(0,av.oneLen-0.76-elapsed)}
+function playAnim(id,kind){const av=avatars[id];if(!av)return;const now=performance.now();av.anim=kind;av.animT=0.45;av.animStarted=now;
+  if(kind==='throw'||kind==='dart'){av.onePending=true;av.oneT=0;resolveOneShot(av,now)}else{av.onePending=false;av.oneT=0}} /* resolve o clipe mesmo quando o GLB/anims.json termina de carregar depois do evento */
 
 /* ================= HUD ================= */
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
