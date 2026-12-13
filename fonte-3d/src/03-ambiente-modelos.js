@@ -188,7 +188,7 @@ gltfLoader.load('modelos/revolver.glb',g=>{
     const pivot=new THREE.Group();pivot.position.copy(cc);holder.add(pivot);pivot.updateMatrixWorld(true);pivot.attach(cyl);gunCyl=pivot;
     pivot.userData.axis=ax;pivot.userData.q0=pivot.quaternion.clone()}
   modelsOk.revolver=true;revHolder=holder;
-  vm=new THREE.Group();const vh=holder.clone();vh.rotation.y=-VM_ROT; // cano para longe de quem segura (estava virado para a câmera)
+  vm=new THREE.Group();const vh=holder.clone();vh.rotation.y=VM_ROT; // cano para longe de quem segura (estava virado para a câmera)
   vm.add(vh);vm.scale.setScalar(0.32);vm.visible=false;gunScene.add(vm);
   vmFlash=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0.9}));vmFlash.visible=false;gunScene.add(vmFlash);
 },undefined,()=>{});

@@ -156,6 +156,7 @@ function animMocap(av,dt,now){
     if(av.gun!=='aim')av.gunT=0;
     const seated=av.id===myId?((typeof ffOn!=='undefined'&&ffOn)||(typeof dmOn!=='undefined'&&dmOn)):(av.cards==='ff'||av.cards==='dm'||av.cards==='truco');
     if(seated){mcSample(mc,'conversar',av.mcT,tgt);over=null} // sentado na cadeira da faca nos dedos
+    {const pc=petClip(av,now);if(pc){mcSample(mc,pc[0],pc[1],tgt);over=null}}
     if(over){if(base==='idle'&&!av.gun&&over!=='conversar')mcSample(mc,over,ot,tgt);else mcSample(mc,over,ot,tgt,UPPER)}}
   // poses feitas à mão (taco, dardos, arma na cabeça)
   const dirOver=(s,x,y,z)=>{if(mc.slot[s]&&mc.rest[s])tgt[s]=new THREE.Quaternion().setFromUnitVectors(mc.rest[s],_mv2.set(x,y,z).normalize().applyQuaternion(mc.Rf)).multiply(mc.bindW[s])};
@@ -178,7 +179,7 @@ function animMocap(av,dt,now){
   const hd=tgt.hipD?tgt.hipD.clone():new THREE.Vector3();
   const sitting=av.id===myId?((typeof ffOn!=='undefined'&&ffOn)||(typeof dmOn!=='undefined'&&dmOn)):(av.cards==='ff'||av.cards==='dm'||av.cards==='truco');
   if(!ko&&!dead&&!(em&&(em==='dancar'||em==='dancar2')&&av.mcBase==='idle'))hd.x=hd.z=0;
-  if(!sitting&&!ko&&!dead&&!(av.bx&&(av.bx.down||av.bx.act==='bx_up'))&&hd.y<-0.12&&!(em==='dancar'||em==='dancar2'))hd.y=-0.12;
+  if(!sitting&&!ko&&!dead&&!(av.bx&&(av.bx.down||av.bx.act==='bx_up'))&&hd.y<-0.12&&!(em==='dancar'||em==='dancar2')&&!(av.pet&&av.pet.k))hd.y=-0.12; // ajoelhado (carinho no gato) pode descer
   hd.applyQuaternion(mc.Rf).multiplyScalar(mc.hipH);mc.hip.lerp(hd,k);
   mc.slot.hips.position.copy(mc.hipBind).add(_mv.copy(mc.hip).applyMatrix3(mc.pinv));
   if(ko||dead)try{ /* caído: se a cabeça, o peito ou o quadril afundam no chão, sobe o corpo até ficarem por cima */
@@ -192,6 +193,7 @@ function animMocap(av,dt,now){
   else if(av.gun==='hold'&&!ko&&!dead)try{m.updateMatrixWorld(true);const rg=m.userData.rig,hb=mc.slot.handN;if(rg&&hb){const p=hb.getWorldPosition(new THREE.Vector3()),fw=new THREE.Vector3(Math.sin(av.root.rotation.y),0,Math.cos(av.root.rotation.y));gunAim(av,mc,m,p.clone().addScaledVector(fw,1).add(new THREE.Vector3(0,-0.55,0)))}}catch(e){}
   else if(av.arm&&!ko&&!dead)try{armWrestIK(av,mc,m)}catch(e){}
   if(em==='joinha'&&!ko&&!dead&&!av.gun)try{joinhaIK(av,mc,m)}catch(e){}
+  if(av.pet&&!ko&&!dead)try{petIK(av,mc,m,now)}catch(e){}
   try{fingerPose(m,!ko&&!dead&&em==='joinha')}catch(e){}
   m.userData.posed=true;
 }

@@ -308,3 +308,12 @@ MODO SEM REVÓLVER (corrida de rodadas)
 - Opção "Revólver" na sala: "Sem revólver: ganha quem vencer 3 / 5 / 7 rodadas". No treino: "Sem revólver contra os bots".
 - Vale para 9, 6 e 4 bolas. Ninguém é eliminado: falta dá bola na mão para o próximo, e quem encaçapa a 9
   (ou faz golden break) ganha a rodada. Placar com 🏆 no topo. O modo FB fica desligado nesse modo.
+
+GATOS: CARINHO, GATOS NOVOS E MIADOS
+- E perto de um gato: o boneco se ajoelha (animação "Kneel" do Mixamo), a mão vai até as costas do gato e faz
+  carinho indo e voltando, e ele levanta. Gato em cima do balcão: carinho em pé. Todo mundo vê.
+  Durante o carinho a câmera sai de você e mostra a cena de um ângulo sem móvel no meio.
+- Gatos novos: Pretinha (sentada, lambendo a pata), Malhada (mexe rabo e cabeça), Laranja (em cima do balcão)
+  e o gato OIIA (no balcão: E = gira com o som "oiia"). Os lugares são sempre os mesmos para todos na sala.
+- Sons (pasta sons/, gato_*.mp3): miados, ronronar no carinho, bravo quando foge, ronco dormindo,
+  bocejo ao acordar e o "oiia". Mais baixo quanto mais longe você estiver.

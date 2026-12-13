@@ -49,3 +49,20 @@ window.__g.camLog=[];
     const c=list.find(b=>b.n===0);if(c&&!c.in){const w=t2w(c.x,c.y);e.c=ndc(w.x,BALLY,w.z)}e.hit=!!(RP.play?RP.play.t>=pl.firstF&&pl.firstF>=0:C.shot&&C.shot.first!==null);
     window.__g.camLog.push(e)};tick()}
 window.__g.codigoMenu=()=>{codigoMenu();return true};window.__g.wallet=()=>Carteira.get();window.__g.gunSkin=k=>{myCos.gun=k;cosApply(myId);return [!!gun,!!vm]};window.__g.cam=()=>camera;
+window.__g.vmInfo=()=>{if(!vm)return null;vm.updateMatrixWorld(true);const T=THREE,b=new T.Box3().setFromObject(vm),cyl=vm.getObjectByName('LP_Cylinde');const cc=new T.Box3().setFromObject(cyl).getCenter(new T.Vector3());
+  const c=b.getCenter(new T.Vector3()),sz=b.getSize(new T.Vector3());const ax=sz.x>=sz.y&&sz.x>=sz.z?'x':sz.y>=sz.z?'y':'z';
+  const lo=b.min[ax],hi=b.max[ax],muzzle=Math.abs(hi-cc[ax])>Math.abs(lo-cc[ax])?'+'+ax:'-'+ax;const cd=new T.Vector3();gunCam.getWorldDirection(cd);
+  return {muzzle,cam:[gunCam.position.x,gunCam.position.y,gunCam.position.z].map(v=>+v.toFixed(2)),camDir:[cd.x,cd.y,cd.z].map(v=>+v.toFixed(2)),vmPos:[vm.position.x,vm.position.y,vm.position.z]}};
+window.__g.handGunInfo=()=>{const T=THREE,out=[];for(const id in avatars){const av=avatars[id];if(!av.model)continue;av.model.traverse(o=>{if(!o.userData||!o.userData.rev)return;o.updateMatrixWorld(true);
+  const cyl=o.getObjectByName('LP_Cylinde');if(!cyl)return;const inv=new T.Matrix4().copy(o.matrixWorld).invert(),v=new T.Vector3(),b=new T.Box3(),bc=new T.Box3();
+  o.traverse(m=>{if(!m.isMesh)return;const pa=m.geometry.attributes.position;let inC=false;let q=m;while(q){if(q===cyl){inC=true;break}q=q.parent}
+    for(let i=0;i<pa.count;i+=7){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld).applyMatrix4(inv);b.expandByPoint(v);if(inC)bc.expandByPoint(v)}});
+  const cc=bc.getCenter(new T.Vector3()),sz=b.getSize(new T.Vector3());const ax=sz.x>=sz.y&&sz.x>=sz.z?'x':sz.y>=sz.z?'y':'z';
+  out.push({id,muzzle:(Math.abs(b.max[ax]-cc[ax])>Math.abs(b.min[ax]-cc[ax])?'+':'-')+ax})})}return out};
+/* câmera livre para testes: window.__camOv={p:[x,y,z],l:[x,y,z]} */
+{const _uc=updateCamera;updateCamera=function(...a){const r=_uc.apply(this,a);const o=window.__camOv;if(o){camera.position.set(o.p[0],o.p[1],o.p[2]);camera.lookAt(o.l[0],o.l[1],o.l[2]);camera.layers.enableAll()}return r}}
+window.__g.setEmote=(id,kind,t)=>{const av=avatars[id];if(!av)return false;av.emote=kind;av.emoteT=Math.max(0.01,emoteDur(kind)-t);return true};
+window.__g.xc=()=>XCATS.map(c=>({id:c.id,x:c.x,z:c.z,y:c.y,h:c.h,ok:!!c.obj}));window.__g.gata=()=>({x:GATA.x,z:GATA.z,ok:!!GATA.obj,st:GATA.st});window.__g.petme=()=>!!PETME;
+window.__g.cols=()=>COLLIDERS.filter(b=>(b.minz+b.maxz)/2<-1.5&&b.maxy>0.5).map(b=>[b.minx,b.maxx,b.minz,b.maxz,b.maxy].map(v=>+v.toFixed(2)));
+window.__g.loadTest=u=>new Promise(r=>{try{gltfLoader.load(u,g=>r('ok '+g.animations.length),undefined,e=>r('err '+(e&&e.message||e)))}catch(e){r('throw '+e.message)}setTimeout(()=>r('timeout'),30000)});
+window.__g.petDbg=()=>({cp:PETME&&PETME.cp,cam:camera.position.toArray().map(v=>+v.toFixed(2)),me:[me.x,me.z].map(v=>+v.toFixed(2)),p:!!PETME,mode,ko:me.ko,t:PETME?((performance.now()-PETME.t0)/1000).toFixed(2):null,av:!!(avatars[myId]&&avatars[myId].pet)});

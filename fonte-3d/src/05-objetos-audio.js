@@ -109,7 +109,7 @@ function placeHeld(pr){
 
 /* ================= ÁUDIO ================= */
 let actx=null,noiseBuf=null,soundsLoaded=false,sfxN=0;const sndBuf={};
-const SND={dardo:'dardo',queda:'queda',passo:'passo',abertura:'abertura',cue:'tacada',ball:'bola',rail:'tabela',pocket:'cacapa',click:'clique',bang:'tiro',impacto:'impacto',vidro:'vidro',aplauso:'aplauso',tambor:'tambor'};
+const SND={dardo:'dardo',queda:'queda',passo:'passo',abertura:'abertura',cue:'tacada',ball:'bola',rail:'tabela',pocket:'cacapa',click:'clique',bang:'tiro',impacto:'impacto',vidro:'vidro',aplauso:'aplauso',tambor:'tambor',miau:'gato_miado',ronrom:'gato_ronrom',bravo:'gato_bravo',ronco:'gato_ronco',bocejo:'gato_bocejo',oiia:'gato_oiia'};
 function initAudio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}
     noiseBuf=actx.createBuffer(1,actx.sampleRate,actx.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   if(actx.state==='suspended')actx.resume();
@@ -118,7 +118,7 @@ function initAudio(){if(!actx){try{actx=new (window.AudioContext||window.webkitA
 let ambG=null;
 function getBuf(url){return fetch(url).then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(ab=>new Promise((a,b)=>actx.decodeAudioData(ab,a,b)))}
 /* só os arquivos que existem na pasta sons (antes ele tentava 15 nomes que não existem e enchia o console de erro 404) */
-const SND_FILES={abertura:1,tacada:1,bola:4,tabela:2,cacapa:3,clique:1,dardo:3,passo:3,queda:1,tambor:1,tiro:1,vidro:2,aplauso:1};
+const SND_FILES={abertura:1,tacada:1,bola:4,tabela:2,cacapa:3,clique:1,dardo:3,passo:3,queda:1,tambor:1,tiro:1,vidro:2,aplauso:1,gato_miado:14,gato_ronrom:3,gato_bravo:6,gato_ronco:2,gato_bocejo:1,gato_oiia:2};
 function loadSnd(base){const n=SND_FILES[base];if(!n)return;sndBuf[base]=[];for(let i=1;i<=n;i++)getBuf('sons/'+base+(i>1?i:'')+'.mp3').then(b=>sndBuf[base].push(b)).catch(()=>{})}
 function env(g,t,v,a,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,v),t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+d)}
 function noise(t,v,type,f,q,d){const s=actx.createBufferSource();s.buffer=noiseBuf;const fl=actx.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=actx.createGain();env(g,t,v,0.002,d);s.connect(fl).connect(g).connect(master());s.start(t,Math.random()*0.5);s.stop(t+d+0.05)}
