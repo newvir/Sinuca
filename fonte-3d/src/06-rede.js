@@ -10,7 +10,7 @@ let wheel=null; // roda de ações
 /* ================= REDE ================= */
 let online=false,isHost=false,roomCode='',peer=null,hostConn=null,bc=null;const conns={};
 let lobbyPlayers=[],settings={mode:'9',fb:false,timer:0,felt:'azul',stake:0};
-function netSend(msg){if(!online)return;msg.from=msg.from||myId;
+function netSend(msg){if(!online)return;if(msg&&msg.t==='emote'&&!(Number.isFinite(+msg.dur)&&+msg.dur>0))msg.dur=emoteDur(msg.kind);msg.from=msg.from||myId;
   if(NETKIND==='bc'){bc.postMessage(JSON.parse(JSON.stringify({to:isHost?'all':'host',from:myId,d:msg})));return}
   if(isHost){for(const id in conns)try{conns[id].send(msg)}catch(e){}}else if(hostConn)try{hostConn.send(msg)}catch(e){}}
 function relay(msg,except){if(!isHost)return;
@@ -112,8 +112,9 @@ function onNet(m,fromConn,noRelay){
     case 'rest':{const pr=props[m.id];if(pr&&!pr.holder){pr.p.set(m.p[0],m.p[1],m.p[2]);pr.v.set(0,0,0);pr.resting=true;pr.mesh.position.copy(pr.p)}break}
     case 'break':{const pr=props[m.id];if(pr)breakProp(pr);break}
     case 'hit':onHit(m.victim,m.by,m.item,m.dx,m.dz);break;
-    case 'emote':doEmote(m.from,m.kind);break;
+    case 'emote':doEmote(m.from,m.kind,m.dur);break;
     case 'anim':playAnim(m.from,m.kind);break;
+    case 'cueInspect':beginCueInspect(m.from,m.duration);break;
     case 'gun':onGun(m.from,m);break;
     case 'dart':if(!darts[m.id])spawnDart(m.id,m.from,m.p,m.v,m.col);break;
     case 'dartHit':{const d=darts[m.id];if(d){d.p={x:m.p[0],y:m.p[1],z:m.p[2]};stickDart(d,m.label,m.pts)}if(S&&S.players[m.from]&&m.pts>=40)log(esc(S.players[m.from].name)+' acertou '+esc(m.label)+' no dardo.');break}

@@ -1,0 +1,19 @@
+CORREÇÕES DE ANIMAÇÕES — SINUCA ONLINE
+
+Arquivos principais atualizados:
+- sinuca3d.html (versão executada pelo jogo)
+- fonte-3d/src/04-personagens.js
+- fonte-3d/src/06-rede.js
+- fonte-3d/src/08-fluxo-roleta.js
+- fonte-3d/src/11-hud-loop-lobby.js
+
+O que foi corrigido:
+1. Eventos de gesto agora transportam a duração calculada pelo jogador que iniciou a animação; observadores não escolhem uma duração diferente conforme o carregamento local dos modelos.
+2. O gesto reinicia sua fase procedural no início, em vez de depender do tempo total desde que a página abriu.
+3. O rótulo do gesto não é apagado por um temporizador antigo quando outro gesto começa em seguida.
+4. Animações de arremesso/dardo ficam pendentes até o clipe 3D carregar, e então começam no ponto correto considerando o tempo já decorrido.
+5. Os gestos dancar2, vitoria, provocar, conversar, pose e pose2 também têm poses alternativas no rig procedural, para não ficarem sem resposta quando o rig Mixamo não está disponível.
+
+Validação executada: sintaxe JavaScript dos módulos-fonte e do módulo principal embutido em sinuca3d.html; verificação estrutural do catálogo de animações.
+
+Observação: sincronização visual entre máquinas ainda depende da latência da conexão P2P; esta atualização padroniza duração e início local do ciclo, mas não implementa sincronização de relógio de rede.

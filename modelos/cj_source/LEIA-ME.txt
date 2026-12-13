@@ -1,0 +1,8 @@
+CJ — modelo de origem recebido
+
+O pacote enviado contém CarlJohnson-GTASA.FBX (FBX 6.1.0), OBJ e as quatro texturas.
+A versão de runtime continua sendo modelos/cj.glb: é a representação GLB já usada pelo jogo, com o mesmo conjunto de textura e hierarquia humanoide. O carregador FBX do Three.js pode rejeitar FBX 6.1.0; por isso o arquivo FBX é preservado aqui como fonte, não como formato carregado diretamente.
+
+Correção aplicada no rig: o mapeador agora reconhece nomes do CJ (root hips, spine lower/upper, head neck lower/upper, arm left/right shoulder 1/2, elbow, wrist, leg thigh/knee/ankle), além dos nomes Mixamo. A validação do rig exige os 17 slots essenciais antes de ativar a captura de movimento.
+
+O mapeamento usa +X como lado esquerdo (P) e -X como lado direito (N), conforme as posições do esqueleto no GLB. Isso também coloca os pontos de fixação de objetos nas mãos corretas.
